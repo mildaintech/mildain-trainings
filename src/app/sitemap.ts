@@ -54,19 +54,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       Course.find({ isActive: { $ne: false } }).lean(),
     ]);
 
-    const categorySlugMap = new Map<string, string>();
-
     for (const cat of categories as any[]) {
       const catSlug = (cat.slug || toSlug(cat.name || "")).trim();
       if (!catSlug) continue;
-
-      if (cat._id) {
-        categorySlugMap.set(cat._id.toString(), catSlug);
-      }
-      if (cat.name) {
-        categorySlugMap.set(cat.name.trim().toLowerCase(), catSlug);
-      }
-      categorySlugMap.set(catSlug.toLowerCase(), catSlug);
 
       addEntry(`/${catSlug}`, cat.updatedAt || cat.createdAt, "weekly", 0.85);
     }
@@ -75,30 +65,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       const courseSlug = (course.slug || "").trim();
       if (!courseSlug) continue;
 
-      const rawCat =
-        typeof course.category === "string"
-          ? course.category.trim().toLowerCase()
-          : course.category?._id?.toString() || "";
-
-      const resolvedCategorySlug =
-        categorySlugMap.get(rawCat) ||
-        (typeof course.category === "string" ? toSlug(course.category) : "");
-
-      if (resolvedCategorySlug) {
-        addEntry(
-          `/${resolvedCategorySlug}/${courseSlug}`,
-          course.updatedAt || course.createdAt,
-          "weekly",
-          0.9
-        );
-      } else {
-        addEntry(
-          `/courses/${courseSlug}`,
-          course.updatedAt || course.createdAt,
-          "weekly",
-          0.8
-        );
-      }
+      addEntry(
+        `/courses/${courseSlug}`,
+        course.updatedAt || course.createdAt,
+        "weekly",
+        0.9
+      );
     }
   } catch (error) {
     console.error("Sitemap generation error:", error);
