@@ -2,16 +2,18 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { 
-  LayoutDashboard, 
-  BookOpen, 
-  Users, 
+import {
+  LayoutDashboard,
+  BookOpen,
+  Users,
   CreditCard,
   Tag,
-  Settings, 
+  Settings,
   LogOut,
   Currency,
-  ShieldCheck
+  ShieldCheck,
+  FileText,
+  UserCheck
 } from "lucide-react";
 
 export default function AdminSidebar() {
@@ -20,11 +22,13 @@ export default function AdminSidebar() {
   const navItems = [
     { name: "Dashboard", href: "/admin", icon: LayoutDashboard },
     { name: "Manage Courses", href: "/admin/courses", icon: BookOpen },
+    { name: "Manage Blogs", href: "/admin/blogs", icon: FileText },
+    { name: "Blog Authors", href: "/admin/authors", icon: UserCheck },
     { name: "Users & Students", href: "/admin/users", icon: Users },
     { name: "Transactions", href: "/admin/transactions", icon: CreditCard },
     { name: "Coupons & Offers", href: "/admin/coupons", icon: Tag },
     { name: "Settings", href: "/admin/settings", icon: Settings },
-    { name: "Currency", href: "/admin/currency", icon: Currency  },
+    { name: "Currency", href: "/admin/currency", icon: Currency },
   ];
 
   return (
@@ -40,18 +44,18 @@ export default function AdminSidebar() {
         <div className="text-[11px] font-bold text-gray-500 uppercase tracking-widest mb-4 px-4">
           Main Menu
         </div>
-        
+
         {navItems.map((item) => {
           const isActive = pathname === item.href || pathname.startsWith(`${item.href}/`);
           const Icon = item.icon;
-          
+
           return (
             <Link
               key={item.name}
               href={item.href}
               className={`flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium transition-all ${
-                isActive 
-                  ? "bg-[#1e293b] text-white shadow-sm border border-gray-700" 
+                isActive
+                  ? "bg-[#1e293b] text-white shadow-sm border border-gray-700"
                   : "text-gray-400 hover:bg-[#131c31] hover:text-white"
               }`}
             >

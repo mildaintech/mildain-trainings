@@ -167,7 +167,7 @@ import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { createPortal } from 'react-dom';
 import { Button } from '@/components/ui/button';
-import { CheckCircle2, Star, Shield, Users, ChevronRight } from 'lucide-react';
+import { CheckCircle2, Star, Shield, ChevronRight } from 'lucide-react';
 import QuickInquiry from '@/components/shared/QuickInquiry';
 
 export default function PMPHeroSection({ course, formattedCategory }: { course?: any, formattedCategory?: string }) {
@@ -274,7 +274,6 @@ export default function PMPHeroSection({ course, formattedCategory }: { course?:
                 </div>
               )}
             </div>
-
             <div className="relative flex justify-center items-end w-full min-h-[180px] sm:h-auto sm:min-h-[400px] lg:min-h-[500px] order-2 lg:order-2 pb-6 lg:pb-0">
               {course?.heroBannerImage && (
                 <div className="relative w-full z-10 flex justify-center items-end h-full">
@@ -332,9 +331,16 @@ export default function PMPHeroSection({ course, formattedCategory }: { course?:
                 {course?.learnerCount && (
                   <div className="flex items-center gap-2 sm:gap-3">
                     <div className="flex -space-x-2">
-                      {[1, 2, 3, 4].map((i) => (
-                        <div key={i} className="w-5 h-5 sm:w-7 sm:h-7 rounded-full bg-muted border-2 border-background overflow-hidden flex items-center justify-center">
-                          <Users className="w-2.5 h-2.5 sm:w-3 sm:h-3 text-muted-foreground" />
+                      {[1, 2, 3, 4, 5].map((i) => (
+                        <div
+                          key={i}
+                          className="w-5 h-5 sm:w-7 sm:h-7 rounded-full bg-muted border-2 border-background overflow-hidden shrink-0"
+                        >
+                          <img
+                            src={`/images/studetnt-reviews/review-${i}.webp`}
+                            alt={`Student Review ${i}`}
+                            className="w-full h-full object-cover"
+                          />
                         </div>
                       ))}
                     </div>

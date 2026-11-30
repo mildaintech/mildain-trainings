@@ -61,7 +61,7 @@ export default function CourseFAQ({ course }: { course?: any }) {
         
         <div className="mb-8">
           <h2 className="mb-0">
-            {heading} <span className="text-primary">(FAQ)</span>
+            {heading}
           </h2>
         </div>
 

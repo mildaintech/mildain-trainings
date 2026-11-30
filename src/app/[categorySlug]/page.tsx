@@ -5,6 +5,7 @@ import { connectToDatabase } from "@/lib/db";
 import Category from "@/models/Category";
 import SubCategory from "@/models/SubCategory";
 import CategoryPageClient from "@/components/category/CategoryPageClient";
+import CategoryBlogsSection from "@/components/blogs/CategoryBlogsSection";
 
 export const dynamic = "force-dynamic";
 
@@ -92,6 +93,12 @@ export default async function DynamicCategoryPage({
         />
       )}
       <CategoryPageClient category={category} subcategories={subcategories} />
+      <CategoryBlogsSection
+        categoryId={category._id}
+        categorySlug={categorySlug}
+        categoryName={category.name}
+        limit={6}
+      />
     </>
   );
 }
