@@ -3,7 +3,6 @@ import { connectToDatabase } from "@/lib/db";
 import Course from "@/models/Course";
 import Category from "@/models/Category";
 import Blog from "@/models/Blog";
-import Author from "@/models/Author";
 
 export const dynamic = "force-dynamic";
 
@@ -52,11 +51,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   try {
     await connectToDatabase();
 
-    const [categories, courses, blogs, authors] = await Promise.all([
+    const [categories, courses, blogs] = await Promise.all([
       Category.find({ isActive: { $ne: false } }).lean(),
       Course.find({ isActive: { $ne: false } }).lean(),
       Blog.find({ status: "published" }).select("slug updatedAt publishedAt").lean(),
-      Author.find({ isActive: { $ne: false } }).select("slug updatedAt").lean(),
     ]);
 
     for (const cat of categories as any[]) {
@@ -87,18 +85,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         blog.updatedAt || blog.publishedAt,
         "weekly",
         0.85
-      );
-    }
-
-    for (const author of authors as any[]) {
-      const authorSlug = (author.slug || "").trim();
-      if (!authorSlug) continue;
-
-      addEntry(
-        `/blogs/author/${authorSlug}`,
-        author.updatedAt,
-        "monthly",
-        0.6
       );
     }
   } catch (error) {

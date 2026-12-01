@@ -32,7 +32,7 @@ export default async function BlogsPage({
 
   const [categories, subcategories] = await Promise.all([
     Category.find({ isActive: { $ne: false } }).select("name slug").sort({ name: 1 }).lean(),
-    SubCategory.find({ isActive: { $ne: false } }).select("name slug category").sort({ name: 1 }).lean(),
+    SubCategory.find({ isActive: { $ne: false } }).select("name slug parentCategory category").sort({ name: 1 }).lean(),
   ]);
 
   const filter: Record<string, any> = { status: "published" };
@@ -79,10 +79,8 @@ export default async function BlogsPage({
 
   const visibleSubcategories = matchedCategory
     ? subcategories.filter((sub: any) => {
-        const subCatId =
-          typeof sub.category === "object"
-            ? sub.category?._id?.toString()
-            : sub.category?.toString();
+        const ref = sub.parentCategory ?? sub.category;
+        const subCatId = typeof ref === "object" ? ref?._id?.toString() : ref?.toString();
         return subCatId === matchedCategory._id.toString();
       })
     : [];
@@ -232,7 +230,7 @@ export default async function BlogsPage({
               <div className="flex flex-wrap items-center justify-between gap-4 pt-4 border-t border-border text-xs text-muted-foreground">
                 {featuredBlog.author && (
                   <Link
-                    href={`/blogs/author/${featuredBlog.author.slug}`}
+                    href={`/author/${featuredBlog.author.slug}`}
                     className="flex items-center gap-2.5 text-foreground font-semibold hover:text-primary"
                   >
                     {featuredBlog.author.image && (
@@ -336,7 +334,7 @@ export default async function BlogsPage({
                   <div className="mt-auto pt-4 border-t border-border flex items-center justify-between text-xs text-muted-foreground">
                     {blog.author ? (
                       <Link
-                        href={`/blogs/author/${blog.author.slug}`}
+                        href={`/author/${blog.author.slug}`}
                         className="flex items-center gap-2 font-medium text-foreground hover:text-primary truncate max-w-[150px]"
                       >
                         {blog.author.image && (

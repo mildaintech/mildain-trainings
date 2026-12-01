@@ -28,7 +28,7 @@ export async function generateMetadata({
       author.description ||
       `Read all articles and certification guides published by ${author.name} on Mildain Trainings.`,
     alternates: {
-      canonical: `https://mildaintrainings.com/blogs/author/${author.slug}`,
+      canonical: `https://mildaintrainings.com/author/${author.slug}`,
     },
   };
 }

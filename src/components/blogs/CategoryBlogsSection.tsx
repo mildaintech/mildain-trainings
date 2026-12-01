@@ -163,7 +163,7 @@ export default async function CategoryBlogsSection({
                 <div className="mt-auto pt-4 border-t border-border flex items-center justify-between text-xs text-muted-foreground">
                   {blog.author ? (
                     <Link
-                      href={`/blogs/author/${blog.author.slug}`}
+                      href={`/author/${blog.author.slug}`}
                       className="font-medium text-foreground hover:text-primary truncate max-w-[140px]"
                     >
                       {blog.author.name}

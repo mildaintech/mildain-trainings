@@ -107,7 +107,7 @@ export default async function BlogDetailPage({
       ? {
           "@type": "Person",
           name: blog.author.name,
-          url: `https://mildaintrainings.com/blogs/author/${blog.author.slug}`,
+          url: `https://mildaintrainings.com/author/${blog.author.slug}`,
         }
       : {
           "@type": "Organization",
@@ -198,7 +198,7 @@ export default async function BlogDetailPage({
           <div className="flex flex-wrap items-center justify-between gap-4 text-sm text-muted-foreground">
             {blog.author && (
               <Link
-                href={`/blogs/author/${blog.author.slug}`}
+                href={`/author/${blog.author.slug}`}
                 className="flex items-center gap-3 group"
               >
                 {blog.author.image ? (
@@ -298,7 +298,7 @@ export default async function BlogDetailPage({
                 About the Author
               </p>
               <Link
-                href={`/blogs/author/${blog.author.slug}`}
+                href={`/author/${blog.author.slug}`}
                 className="text-xl font-bold text-foreground hover:text-primary"
               >
                 {blog.author.name}
@@ -310,7 +310,7 @@ export default async function BlogDetailPage({
                 <p className="text-sm text-muted-foreground mb-3">{blog.author.description}</p>
               )}
               <Link
-                href={`/blogs/author/${blog.author.slug}`}
+                href={`/author/${blog.author.slug}`}
                 className="text-xs font-semibold text-primary hover:underline"
               >
                 View all articles by {blog.author.name} →

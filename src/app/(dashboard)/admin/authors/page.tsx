@@ -329,11 +329,11 @@ export default function AdminAuthorsPage() {
                         </p>
                       )}
                       <Link
-                        href={`/blogs/author/${author.slug}`}
+                        href={`/author/${author.slug}`}
                         target="_blank"
                         className="text-xs text-primary hover:underline"
                       >
-                        /blogs/author/{author.slug}
+                        /author/{author.slug}
                       </Link>
                     </div>
                   </div>
