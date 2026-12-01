@@ -73,11 +73,12 @@ export default function AdminAuthorsPage() {
     if (!file) return;
     setUploading(true);
     try {
-      const formData = new FormData();
-      formData.append("file", file);
-      const res = await fetch("/api/upload", { method: "POST", body: formData });
+      const res = await fetch(`/api/upload?filename=${encodeURIComponent(file.name)}`, {
+        method: "POST",
+        body: file,
+      });
       const data = await res.json();
-      const uploadedUrl = data.url || data.fileUrl || data.secure_url;
+      const uploadedUrl = data.url || data.pathname;
       if (res.ok && uploadedUrl) {
         setImage(uploadedUrl);
       } else {
@@ -85,6 +86,9 @@ export default function AdminAuthorsPage() {
       }
     } finally {
       setUploading(false);
+      if (fileRef.current) {
+        fileRef.current.value = "";
+      }
     }
   };
 

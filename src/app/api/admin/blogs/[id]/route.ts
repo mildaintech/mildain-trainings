@@ -73,10 +73,6 @@ export async function PUT(
         ? body.tags.split(",").map((t: string) => t.trim()).filter(Boolean)
         : [];
 
-    const normalizedFaqs = Array.isArray(body.faqs)
-      ? body.faqs.filter((f: any) => f?.question?.trim() && f?.answer?.trim())
-      : [];
-
     const updated = await Blog.findByIdAndUpdate(
       id,
       {
@@ -105,7 +101,6 @@ export async function PUT(
         ogImageTitle: body.ogImageTitle || "",
         ogImageAlt: body.ogImageAlt || "",
         customSchema: body.customSchema || "",
-        faqs: normalizedFaqs,
       },
       { new: true }
     );

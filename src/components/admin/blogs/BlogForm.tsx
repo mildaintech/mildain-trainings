@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { ArrowLeft, Plus, Trash2, Upload, Save } from "lucide-react";
+import { ArrowLeft, Upload, Save } from "lucide-react";
 import BlogRichEditor from "./BlogRichEditor";
 
 interface BlogFormProps {
@@ -26,12 +26,14 @@ interface SubCategoryOption {
   _id: string;
   name: string;
   slug: string;
+  parentCategory?: string | { _id: string };
   category?: string | { _id: string };
 }
 
-interface FaqItem {
-  question: string;
-  answer: string;
+function extractParentCategoryId(sub: SubCategoryOption): string {
+  const ref = sub.parentCategory ?? sub.category;
+  if (!ref) return "";
+  return typeof ref === "object" ? String(ref._id || "") : String(ref);
 }
 
 export default function BlogForm({ blogId }: BlogFormProps) {
@@ -78,7 +80,6 @@ export default function BlogForm({ blogId }: BlogFormProps) {
   const [ogImageTitle, setOgImageTitle] = useState("");
   const [ogImageAlt, setOgImageAlt] = useState("");
   const [customSchema, setCustomSchema] = useState("");
-  const [faqs, setFaqs] = useState<FaqItem[]>([]);
 
   useEffect(() => {
     const loadInitialData = async () => {
@@ -152,7 +153,6 @@ export default function BlogForm({ blogId }: BlogFormProps) {
             setOgImageTitle(b.ogImageTitle || "");
             setOgImageAlt(b.ogImageAlt || "");
             setCustomSchema(b.customSchema || "");
-            setFaqs(Array.isArray(b.faqs) ? b.faqs : []);
           }
         }
       } catch {
@@ -186,14 +186,12 @@ export default function BlogForm({ blogId }: BlogFormProps) {
     else setUploadingOg(true);
 
     try {
-      const formData = new FormData();
-      formData.append("file", file);
-      const res = await fetch("/api/upload", {
+      const res = await fetch(`/api/upload?filename=${encodeURIComponent(file.name)}`, {
         method: "POST",
-        body: formData,
+        body: file,
       });
       const data = await res.json();
-      const uploadedUrl = data.url || data.fileUrl || data.secure_url;
+      const uploadedUrl = data.url || data.pathname;
       if (res.ok && uploadedUrl) {
         if (target === "cover") {
           setCoverImage(uploadedUrl);
@@ -209,33 +207,42 @@ export default function BlogForm({ blogId }: BlogFormProps) {
     } finally {
       if (target === "cover") setUploadingCover(false);
       else setUploadingOg(false);
+      if (target === "cover" && coverInputRef.current) {
+        coverInputRef.current.value = "";
+      }
+      if (target === "og" && ogInputRef.current) {
+        ogInputRef.current.value = "";
+      }
     }
   };
 
   const toggleCategory = (catId: string) => {
-    setSelectedCategories((prev) =>
-      prev.includes(catId) ? prev.filter((id) => id !== catId) : [...prev, catId]
-    );
+    const isCurrentlySelected = selectedCategories.includes(catId);
+    const childSubIds = subcategories
+      .filter((sub) => extractParentCategoryId(sub) === catId)
+      .map((sub) => sub._id);
+
+    if (isCurrentlySelected) {
+      setSelectedCategories((prev) => prev.filter((id) => id !== catId));
+      if (childSubIds.length > 0) {
+        setSelectedSubcategories((prev) =>
+          prev.filter((id) => !childSubIds.includes(id))
+        );
+      }
+    } else {
+      setSelectedCategories((prev) => [...prev, catId]);
+      if (childSubIds.length > 0) {
+        setSelectedSubcategories((prev) =>
+          Array.from(new Set([...prev, ...childSubIds]))
+        );
+      }
+    }
   };
 
   const toggleSubcategory = (subId: string) => {
     setSelectedSubcategories((prev) =>
       prev.includes(subId) ? prev.filter((id) => id !== subId) : [...prev, subId]
     );
-  };
-
-  const addFaq = () => {
-    setFaqs((prev) => [...prev, { question: "", answer: "" }]);
-  };
-
-  const updateFaq = (index: number, field: "question" | "answer", value: string) => {
-    setFaqs((prev) =>
-      prev.map((item, idx) => (idx === index ? { ...item, [field]: value } : item))
-    );
-  };
-
-  const removeFaq = (index: number) => {
-    setFaqs((prev) => prev.filter((_, idx) => idx !== index));
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -292,7 +299,6 @@ export default function BlogForm({ blogId }: BlogFormProps) {
           ogImageTitle,
           ogImageAlt,
           customSchema,
-          faqs,
         }),
       });
 
@@ -383,7 +389,7 @@ export default function BlogForm({ blogId }: BlogFormProps) {
               : "border-transparent text-muted-foreground hover:text-foreground"
           }`}
         >
-          3. SEO, OG Tags, Schema & FAQs
+          3. SEO, OG Tags & Schema
         </button>
       </div>
 
@@ -504,7 +510,7 @@ export default function BlogForm({ blogId }: BlogFormProps) {
 
             <div>
               <label className="block text-sm font-medium mb-1.5">
-                Blog Content (Paste formatted text or insert images & links)<span className="text-destructive">*</span>
+                Blog Content (Paste formatted text, build tables, or insert images & links)<span className="text-destructive">*</span>
               </label>
               <BlogRichEditor value={content} onChange={setContent} />
             </div>
@@ -638,7 +644,7 @@ export default function BlogForm({ blogId }: BlogFormProps) {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div className="border border-border rounded-lg p-4">
                 <h3 className="font-semibold text-sm mb-3">
-                  Assign Categories (Shows on Category & Course pages)
+                  Assign Categories (Auto-selects all Subcategories)
                 </h3>
                 <div className="max-h-60 overflow-y-auto space-y-2">
                   {categories.map((cat) => (
@@ -663,7 +669,7 @@ export default function BlogForm({ blogId }: BlogFormProps) {
 
               <div className="border border-border rounded-lg p-4">
                 <h3 className="font-semibold text-sm mb-3">
-                  Assign Subcategories (Save by Subcategory)
+                  Assigned Subcategories ({selectedSubcategories.length} selected)
                 </h3>
                 <div className="max-h-60 overflow-y-auto space-y-2">
                   {subcategories.map((sub) => (
@@ -780,6 +786,17 @@ export default function BlogForm({ blogId }: BlogFormProps) {
                   />
                 </div>
               </div>
+
+              {ogImage && (
+                <div className="pt-2">
+                  <img
+                    src={ogImage}
+                    alt={ogImageAlt || title}
+                    title={ogImageTitle}
+                    className="h-32 w-auto rounded-lg object-cover border border-border"
+                  />
+                </div>
+              )}
             </div>
 
             <div>
@@ -793,51 +810,6 @@ export default function BlogForm({ blogId }: BlogFormProps) {
                 placeholder='{"@context":"https://schema.org","@type":"BlogPosting","headline":"..."}'
                 className="w-full p-3 border border-border rounded-lg bg-background font-mono text-xs"
               />
-            </div>
-
-            <div className="space-y-3 border-t border-border pt-5">
-              <div className="flex items-center justify-between">
-                <h3 className="font-semibold text-sm">Blog FAQs</h3>
-                <button
-                  type="button"
-                  onClick={addFaq}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-primary text-primary-foreground rounded-md"
-                >
-                  <Plus size={14} />
-                  <span>Add FAQ</span>
-                </button>
-              </div>
-
-              {faqs.map((faq, idx) => (
-                <div key={idx} className="p-4 border border-border rounded-lg space-y-3 bg-muted/10">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-semibold text-muted-foreground">
-                      FAQ #{idx + 1}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => removeFaq(idx)}
-                      className="text-destructive hover:opacity-80"
-                    >
-                      <Trash2 size={15} />
-                    </button>
-                  </div>
-                  <input
-                    type="text"
-                    value={faq.question}
-                    onChange={(e) => updateFaq(idx, "question", e.target.value)}
-                    placeholder="Question"
-                    className="w-full p-2.5 border border-border rounded-md bg-background text-sm"
-                  />
-                  <textarea
-                    value={faq.answer}
-                    onChange={(e) => updateFaq(idx, "answer", e.target.value)}
-                    rows={2}
-                    placeholder="Answer"
-                    className="w-full p-2.5 border border-border rounded-md bg-background text-sm"
-                  />
-                </div>
-              ))}
             </div>
           </div>
         )}

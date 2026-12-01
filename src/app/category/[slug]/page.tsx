@@ -2,17 +2,18 @@ import React from 'react';
 import { connectToDatabase } from "@/lib/db";
 import Course from "@/models/Course";
 import Navbar from "@/components/layout/Navbar";
+import CategoryBlogsSection from "@/components/blogs/CategoryBlogsSection";
 import Link from "next/link";
 
 export default async function CategoryPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const decodedSlug = decodeURIComponent(slug);
-  const categoryName = decodedSlug.replace(/-/g, ' '); 
+  const categoryName = decodedSlug.replace(/-/g, ' ');
 
   await connectToDatabase();
-  
-  const courses = await Course.find({ 
-    category: { $regex: new RegExp(`^${categoryName}$`, 'i') } 
+
+  const courses = await Course.find({
+    category: { $regex: new RegExp(`^${categoryName}$`, 'i') }
   }).lean() as any[];
 
   return (
@@ -43,7 +44,7 @@ export default async function CategoryPage({ params }: { params: Promise<{ slug:
                   <h3 className="text-[20px] font-bold text-slate-900 leading-[1.3] mb-4 line-clamp-2">
                     {course.title}
                   </h3>
-                  <Link 
+                  <Link
                     href={`/courses/${course.slug}`}
                     className="mt-auto block w-full py-2.5 bg-white border border-primary text-primary text-center rounded-[4px] font-semibold text-[15px] hover:bg-primary hover:text-white transition-colors"
                   >
@@ -55,6 +56,11 @@ export default async function CategoryPage({ params }: { params: Promise<{ slug:
           </div>
         )}
       </div>
+      <CategoryBlogsSection
+        categorySlug={decodedSlug}
+        categoryName={categoryName}
+        limit={6}
+      />
     </div>
   );
 }

@@ -69,7 +69,6 @@ export async function POST(req: Request) {
       ogImageTitle,
       ogImageAlt,
       customSchema,
-      faqs,
     } = body;
 
     if (!title || !title.trim()) {
@@ -100,10 +99,6 @@ export async function POST(req: Request) {
         ? tags.split(",").map((t) => t.trim()).filter(Boolean)
         : [];
 
-    const normalizedFaqs = Array.isArray(faqs)
-      ? faqs.filter((f: any) => f?.question?.trim() && f?.answer?.trim())
-      : [];
-
     const blog = await Blog.create({
       title: title.trim(),
       slug: finalSlug,
@@ -130,7 +125,6 @@ export async function POST(req: Request) {
       ogImageTitle: ogImageTitle || "",
       ogImageAlt: ogImageAlt || "",
       customSchema: customSchema || "",
-      faqs: normalizedFaqs,
     });
 
     return NextResponse.json({ blog }, { status: 201 });

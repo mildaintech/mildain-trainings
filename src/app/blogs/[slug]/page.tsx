@@ -124,22 +124,6 @@ export default async function BlogDetailPage({
     },
   };
 
-  const faqSchema =
-    Array.isArray(blog.faqs) && blog.faqs.length > 0
-      ? {
-          "@context": "https://schema.org",
-          "@type": "FAQPage",
-          mainEntity: blog.faqs.map((f: any) => ({
-            "@type": "Question",
-            name: f.question,
-            acceptedAnswer: {
-              "@type": "Answer",
-              text: f.answer,
-            },
-          })),
-        }
-      : null;
-
   let parsedCustomSchema: any = null;
   if (blog.customSchema && blog.customSchema.trim()) {
     try {
@@ -155,12 +139,6 @@ export default async function BlogDetailPage({
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(articleSchema) }}
       />
-      {faqSchema && (
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(faqSchema) }}
-        />
-      )}
       {parsedCustomSchema && (
         <script
           type="application/ld+json"
@@ -283,7 +261,7 @@ export default async function BlogDetailPage({
         )}
 
         <article
-          className="prose prose-slate max-w-none text-foreground leading-relaxed text-[16px] [&_h2]:text-2xl [&_h2]:font-bold [&_h2]:mt-8 [&_h2]:mb-3 [&_h3]:text-xl [&_h3]:font-semibold [&_h3]:mt-6 [&_h3]:mb-2 [&_p]:mb-4 [&_ul]:list-disc [&_ul]:pl-6 [&_ul]:mb-4 [&_ol]:list-decimal [&_ol]:pl-6 [&_ol]:mb-4 [&_a]:text-primary [&_a]:font-medium [&_a]:underline [&_img]:rounded-xl [&_img]:my-6 [&_blockquote]:border-l-4 [&_blockquote]:border-primary [&_blockquote]:pl-4 [&_blockquote]:italic [&_table]:w-full [&_table]:border-collapse [&_th]:border [&_th]:border-border [&_th]:p-2.5 [&_td]:border [&_td]:border-border [&_td]:p-2.5"
+          className="prose prose-slate max-w-none text-foreground leading-relaxed text-[16px] [&_h1]:text-3xl [&_h1]:font-bold [&_h1]:mt-8 [&_h1]:mb-3 [&_h2]:text-2xl [&_h2]:font-bold [&_h2]:mt-8 [&_h2]:mb-3 [&_h3]:text-xl [&_h3]:font-semibold [&_h3]:mt-6 [&_h3]:mb-2 [&_h4]:text-lg [&_h4]:font-semibold [&_h4]:mt-5 [&_h4]:mb-2 [&_p]:mb-4 [&_ul]:list-disc [&_ul]:pl-6 [&_ul]:mb-4 [&_ol]:list-decimal [&_ol]:pl-6 [&_ol]:mb-4 [&_a]:text-primary [&_a]:font-medium [&_a]:underline [&_img]:rounded-xl [&_img]:my-6 [&_blockquote]:border-l-4 [&_blockquote]:border-primary [&_blockquote]:pl-4 [&_blockquote]:italic [&_table]:w-full [&_table]:border-collapse [&_table]:my-6 [&_th]:border [&_th]:border-border [&_th]:bg-muted/60 [&_th]:p-3 [&_th]:text-left [&_th]:font-semibold [&_td]:border [&_td]:border-border [&_td]:p-3"
           dangerouslySetInnerHTML={{ __html: blog.content }}
         />
 
@@ -299,20 +277,6 @@ export default async function BlogDetailPage({
               </span>
             ))}
           </div>
-        )}
-
-        {Array.isArray(blog.faqs) && blog.faqs.length > 0 && (
-          <section className="mt-12 pt-8 border-t border-border">
-            <h2 className="text-2xl font-bold mb-5">Frequently Asked Questions</h2>
-            <div className="space-y-4">
-              {blog.faqs.map((faq: any, idx: number) => (
-                <div key={idx} className="p-5 rounded-xl bg-card border border-border">
-                  <h3 className="font-bold text-base text-foreground mb-2">{faq.question}</h3>
-                  <p className="text-sm text-muted-foreground leading-relaxed">{faq.answer}</p>
-                </div>
-              ))}
-            </div>
-          </section>
         )}
 
         {blog.author && (

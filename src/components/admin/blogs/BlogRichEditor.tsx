@@ -5,8 +5,7 @@ import {
   Bold,
   Italic,
   Underline,
-  Heading2,
-  Heading3,
+  Strikethrough,
   List,
   ListOrdered,
   Quote,
@@ -16,6 +15,18 @@ import {
   RemoveFormatting,
   Upload,
   X,
+  Table as TableIcon,
+  AlignLeft,
+  AlignCenter,
+  AlignRight,
+  AlignJustify,
+  Undo2,
+  Redo2,
+  Minus,
+  Indent,
+  Outdent,
+  Plus,
+  Trash2,
 } from "lucide-react";
 
 interface BlogRichEditorProps {
@@ -35,6 +46,10 @@ function sanitizePastedHtml(html: string): string {
     "I",
     "EM",
     "U",
+    "S",
+    "STRIKE",
+    "SUB",
+    "SUP",
     "H1",
     "H2",
     "H3",
@@ -53,6 +68,7 @@ function sanitizePastedHtml(html: string): string {
     "TD",
     "CODE",
     "PRE",
+    "HR",
   ]);
 
   const cleanNode = (node: Element) => {
@@ -78,6 +94,12 @@ function sanitizePastedHtml(html: string): string {
           ) {
             continue;
           }
+          if (
+            (child.tagName === "TD" || child.tagName === "TH") &&
+            (name === "colspan" || name === "rowspan")
+          ) {
+            continue;
+          }
           child.removeAttribute(attr.name);
         }
         if (child.tagName === "A") {
@@ -98,6 +120,10 @@ export default function BlogRichEditor({ value, onChange }: BlogRichEditorProps)
   const savedRangeRef = useRef<Range | null>(null);
 
   const [sourceMode, setSourceMode] = useState(false);
+  const [blockType, setBlockType] = useState("P");
+  const [textColor, setTextColor] = useState("#0f172a");
+  const [highlightColor, setHighlightColor] = useState("#fef08a");
+
   const [showLinkModal, setShowLinkModal] = useState(false);
   const [linkUrl, setLinkUrl] = useState("");
   const [linkText, setLinkText] = useState("");
@@ -107,6 +133,11 @@ export default function BlogRichEditor({ value, onChange }: BlogRichEditorProps)
   const [imageAlt, setImageAlt] = useState("");
   const [imageTitle, setImageTitle] = useState("");
   const [uploadingImage, setUploadingImage] = useState(false);
+
+  const [showTableModal, setShowTableModal] = useState(false);
+  const [tableRows, setTableRows] = useState(3);
+  const [tableCols, setTableCols] = useState(3);
+  const [tableHasHeader, setTableHasHeader] = useState(true);
 
   useEffect(() => {
     if (editorRef.current && !sourceMode && editorRef.current.innerHTML !== value) {
@@ -141,12 +172,176 @@ export default function BlogRichEditor({ value, onChange }: BlogRichEditorProps)
     syncHtml();
   };
 
+  const handleBlockChange = (tag: string) => {
+    setBlockType(tag);
+    if (tag === "PRE") {
+      execCmd("formatBlock", "<pre>");
+    } else if (tag === "BLOCKQUOTE") {
+      execCmd("formatBlock", "<blockquote>");
+    } else {
+      execCmd("formatBlock", `<${tag.toLowerCase()}>`);
+    }
+  };
+
   const handlePaste = (e: React.ClipboardEvent<HTMLDivElement>) => {
     const htmlData = e.clipboardData.getData("text/html");
     if (htmlData) {
       e.preventDefault();
       const cleaned = sanitizePastedHtml(htmlData);
       document.execCommand("insertHTML", false, cleaned);
+      syncHtml();
+    }
+  };
+
+  const getActiveCell = (): HTMLTableCellElement | null => {
+    const selection = window.getSelection();
+    if (!selection || selection.rangeCount === 0) return null;
+    let node: Node | null = selection.anchorNode;
+    while (node && node !== editorRef.current) {
+      if (node.nodeName === "TD" || node.nodeName === "TH") {
+        return node as HTMLTableCellElement;
+      }
+      node = node.parentNode;
+    }
+    return null;
+  };
+
+  const openTableModal = () => {
+    saveSelection();
+    setTableRows(3);
+    setTableCols(3);
+    setTableHasHeader(true);
+    setShowTableModal(true);
+  };
+
+  const insertTable = () => {
+    const rows = Math.max(1, Math.min(30, Number(tableRows) || 3));
+    const cols = Math.max(1, Math.min(12, Number(tableCols) || 3));
+
+    let html = "<table>";
+    if (tableHasHeader) {
+      html += "<thead><tr>";
+      for (let c = 0; c < cols; c++) {
+        html += `<th>Header ${c + 1}</th>`;
+      }
+      html += "</tr></thead>";
+    }
+    html += "<tbody>";
+    const bodyRows = tableHasHeader ? Math.max(1, rows - 1) : rows;
+    for (let r = 0; r < bodyRows; r++) {
+      html += "<tr>";
+      for (let c = 0; c < cols; c++) {
+        html += "<td>Cell</td>";
+      }
+      html += "</tr>";
+    }
+    html += "</tbody></table><p><br/></p>";
+
+    editorRef.current?.focus();
+    restoreSelection();
+    document.execCommand("insertHTML", false, html);
+    syncHtml();
+    setShowTableModal(false);
+  };
+
+  const addTableRow = (position: "above" | "below") => {
+    const cell = getActiveCell();
+    if (!cell) {
+      alert("Click inside a table cell first.");
+      return;
+    }
+    const row = cell.parentElement as HTMLTableRowElement;
+    const table = row.closest("table");
+    if (!table) return;
+
+    const colCount = row.cells.length;
+    const newRow = document.createElement("tr");
+    for (let i = 0; i < colCount; i++) {
+      const td = document.createElement("td");
+      td.textContent = "Cell";
+      newRow.appendChild(td);
+    }
+
+    if (position === "above") {
+      row.parentNode?.insertBefore(newRow, row);
+    } else {
+      row.parentNode?.insertBefore(newRow, row.nextSibling);
+    }
+    syncHtml();
+  };
+
+  const addTableColumn = (position: "left" | "right") => {
+    const cell = getActiveCell();
+    if (!cell) {
+      alert("Click inside a table cell first.");
+      return;
+    }
+    const row = cell.parentElement as HTMLTableRowElement;
+    const table = row.closest("table");
+    if (!table) return;
+
+    const cellIndex = cell.cellIndex;
+    const allRows = Array.from(table.rows);
+    for (const r of allRows) {
+      const isHeader = r.parentElement?.tagName === "THEAD";
+      const newCell = document.createElement(isHeader ? "th" : "td");
+      newCell.textContent = isHeader ? "Header" : "Cell";
+      const refCell = position === "left" ? r.cells[cellIndex] : r.cells[cellIndex + 1];
+      r.insertBefore(newCell, refCell || null);
+    }
+    syncHtml();
+  };
+
+  const deleteTableRow = () => {
+    const cell = getActiveCell();
+    if (!cell) {
+      alert("Click inside a table cell first.");
+      return;
+    }
+    const row = cell.parentElement as HTMLTableRowElement;
+    const table = row.closest("table");
+    if (!table) return;
+
+    if (table.rows.length <= 1) {
+      table.remove();
+    } else {
+      row.remove();
+    }
+    syncHtml();
+  };
+
+  const deleteTableColumn = () => {
+    const cell = getActiveCell();
+    if (!cell) {
+      alert("Click inside a table cell first.");
+      return;
+    }
+    const row = cell.parentElement as HTMLTableRowElement;
+    const table = row.closest("table");
+    if (!table) return;
+
+    if (row.cells.length <= 1) {
+      table.remove();
+    } else {
+      const cellIndex = cell.cellIndex;
+      for (const r of Array.from(table.rows)) {
+        if (r.cells[cellIndex]) {
+          r.deleteCell(cellIndex);
+        }
+      }
+    }
+    syncHtml();
+  };
+
+  const deleteTable = () => {
+    const cell = getActiveCell();
+    if (!cell) {
+      alert("Click inside a table cell first.");
+      return;
+    }
+    const table = cell.closest("table");
+    if (table) {
+      table.remove();
       syncHtml();
     }
   };
@@ -192,16 +387,13 @@ export default function BlogRichEditor({ value, onChange }: BlogRichEditorProps)
 
     setUploadingImage(true);
     try {
-      const formData = new FormData();
-      formData.append("file", file);
-
-      const res = await fetch("/api/upload", {
+      const res = await fetch(`/api/upload?filename=${encodeURIComponent(file.name)}`, {
         method: "POST",
-        body: formData,
+        body: file,
       });
 
       const data = await res.json();
-      const uploadedUrl = data.url || data.fileUrl || data.secure_url;
+      const uploadedUrl = data.url || data.pathname;
       if (res.ok && uploadedUrl) {
         setImageUrl(uploadedUrl);
       } else {
@@ -240,28 +432,37 @@ export default function BlogRichEditor({ value, onChange }: BlogRichEditorProps)
           <>
             <button
               type="button"
-              onClick={() => execCmd("formatBlock", "<h2>")}
-              title="Heading 2"
+              onClick={() => execCmd("undo")}
+              title="Undo"
               className="p-2 rounded hover:bg-background text-foreground transition-colors"
             >
-              <Heading2 size={16} />
+              <Undo2 size={15} />
             </button>
             <button
               type="button"
-              onClick={() => execCmd("formatBlock", "<h3>")}
-              title="Heading 3"
+              onClick={() => execCmd("redo")}
+              title="Redo"
               className="p-2 rounded hover:bg-background text-foreground transition-colors"
             >
-              <Heading3 size={16} />
+              <Redo2 size={15} />
             </button>
-            <button
-              type="button"
-              onClick={() => execCmd("formatBlock", "<p>")}
-              title="Paragraph"
-              className="px-2 py-1 text-xs font-semibold rounded hover:bg-background text-foreground transition-colors"
+
+            <span className="h-5 w-px bg-border mx-1" />
+
+            <select
+              value={blockType}
+              onChange={(e) => handleBlockChange(e.target.value)}
+              title="Text Style"
+              className="px-2 py-1.5 text-xs font-semibold rounded border border-border bg-background text-foreground"
             >
-              P
-            </button>
+              <option value="P">Paragraph</option>
+              <option value="H1">Heading 1</option>
+              <option value="H2">Heading 2</option>
+              <option value="H3">Heading 3</option>
+              <option value="H4">Heading 4</option>
+              <option value="BLOCKQUOTE">Blockquote</option>
+              <option value="PRE">Code Block</option>
+            </select>
 
             <span className="h-5 w-px bg-border mx-1" />
 
@@ -271,7 +472,7 @@ export default function BlogRichEditor({ value, onChange }: BlogRichEditorProps)
               title="Bold"
               className="p-2 rounded hover:bg-background text-foreground transition-colors"
             >
-              <Bold size={16} />
+              <Bold size={15} />
             </button>
             <button
               type="button"
@@ -279,7 +480,7 @@ export default function BlogRichEditor({ value, onChange }: BlogRichEditorProps)
               title="Italic"
               className="p-2 rounded hover:bg-background text-foreground transition-colors"
             >
-              <Italic size={16} />
+              <Italic size={15} />
             </button>
             <button
               type="button"
@@ -287,7 +488,82 @@ export default function BlogRichEditor({ value, onChange }: BlogRichEditorProps)
               title="Underline"
               className="p-2 rounded hover:bg-background text-foreground transition-colors"
             >
-              <Underline size={16} />
+              <Underline size={15} />
+            </button>
+            <button
+              type="button"
+              onClick={() => execCmd("strikeThrough")}
+              title="Strikethrough"
+              className="p-2 rounded hover:bg-background text-foreground transition-colors"
+            >
+              <Strikethrough size={15} />
+            </button>
+
+            <label
+              title="Text Color"
+              className="inline-flex items-center gap-1 px-2 py-1 rounded hover:bg-background text-xs font-semibold cursor-pointer"
+            >
+              <span>A</span>
+              <input
+                type="color"
+                value={textColor}
+                onChange={(e) => {
+                  setTextColor(e.target.value);
+                  execCmd("foreColor", e.target.value);
+                }}
+                className="w-4 h-4 p-0 border-0 bg-transparent cursor-pointer"
+              />
+            </label>
+
+            <label
+              title="Highlight Color"
+              className="inline-flex items-center gap-1 px-2 py-1 rounded hover:bg-background text-xs font-semibold cursor-pointer"
+            >
+              <span className="px-1 bg-yellow-200 text-slate-900 rounded">H</span>
+              <input
+                type="color"
+                value={highlightColor}
+                onChange={(e) => {
+                  setHighlightColor(e.target.value);
+                  execCmd("hiliteColor", e.target.value);
+                }}
+                className="w-4 h-4 p-0 border-0 bg-transparent cursor-pointer"
+              />
+            </label>
+
+            <span className="h-5 w-px bg-border mx-1" />
+
+            <button
+              type="button"
+              onClick={() => execCmd("justifyLeft")}
+              title="Align Left"
+              className="p-2 rounded hover:bg-background text-foreground transition-colors"
+            >
+              <AlignLeft size={15} />
+            </button>
+            <button
+              type="button"
+              onClick={() => execCmd("justifyCenter")}
+              title="Align Center"
+              className="p-2 rounded hover:bg-background text-foreground transition-colors"
+            >
+              <AlignCenter size={15} />
+            </button>
+            <button
+              type="button"
+              onClick={() => execCmd("justifyRight")}
+              title="Align Right"
+              className="p-2 rounded hover:bg-background text-foreground transition-colors"
+            >
+              <AlignRight size={15} />
+            </button>
+            <button
+              type="button"
+              onClick={() => execCmd("justifyFull")}
+              title="Justify"
+              className="p-2 rounded hover:bg-background text-foreground transition-colors"
+            >
+              <AlignJustify size={15} />
             </button>
 
             <span className="h-5 w-px bg-border mx-1" />
@@ -298,7 +574,7 @@ export default function BlogRichEditor({ value, onChange }: BlogRichEditorProps)
               title="Bullet List"
               className="p-2 rounded hover:bg-background text-foreground transition-colors"
             >
-              <List size={16} />
+              <List size={15} />
             </button>
             <button
               type="button"
@@ -306,7 +582,23 @@ export default function BlogRichEditor({ value, onChange }: BlogRichEditorProps)
               title="Numbered List"
               className="p-2 rounded hover:bg-background text-foreground transition-colors"
             >
-              <ListOrdered size={16} />
+              <ListOrdered size={15} />
+            </button>
+            <button
+              type="button"
+              onClick={() => execCmd("indent")}
+              title="Increase Indent"
+              className="p-2 rounded hover:bg-background text-foreground transition-colors"
+            >
+              <Indent size={15} />
+            </button>
+            <button
+              type="button"
+              onClick={() => execCmd("outdent")}
+              title="Decrease Indent"
+              className="p-2 rounded hover:bg-background text-foreground transition-colors"
+            >
+              <Outdent size={15} />
             </button>
             <button
               type="button"
@@ -314,7 +606,77 @@ export default function BlogRichEditor({ value, onChange }: BlogRichEditorProps)
               title="Quote"
               className="p-2 rounded hover:bg-background text-foreground transition-colors"
             >
-              <Quote size={16} />
+              <Quote size={15} />
+            </button>
+            <button
+              type="button"
+              onClick={() => execCmd("insertHorizontalRule")}
+              title="Insert Horizontal Divider"
+              className="p-2 rounded hover:bg-background text-foreground transition-colors"
+            >
+              <Minus size={15} />
+            </button>
+
+            <span className="h-5 w-px bg-border mx-1" />
+
+            <button
+              type="button"
+              onClick={openTableModal}
+              title="Insert Table"
+              className="flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium rounded hover:bg-background text-foreground transition-colors"
+            >
+              <TableIcon size={15} />
+              <span>Table</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => addTableRow("below")}
+              title="Add Row Below"
+              className="flex items-center gap-0.5 px-2 py-1.5 text-xs rounded hover:bg-background text-foreground transition-colors"
+            >
+              <Plus size={12} />
+              <span>Row</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => addTableColumn("right")}
+              title="Add Column Right"
+              className="flex items-center gap-0.5 px-2 py-1.5 text-xs rounded hover:bg-background text-foreground transition-colors"
+            >
+              <Plus size={12} />
+              <span>Col</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={deleteTableRow}
+              title="Delete Current Row"
+              className="flex items-center gap-0.5 px-2 py-1.5 text-xs rounded hover:bg-background text-destructive transition-colors"
+            >
+              <Trash2 size={12} />
+              <span>Row</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={deleteTableColumn}
+              title="Delete Current Column"
+              className="flex items-center gap-0.5 px-2 py-1.5 text-xs rounded hover:bg-background text-destructive transition-colors"
+            >
+              <Trash2 size={12} />
+              <span>Col</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={deleteTable}
+              title="Delete Entire Table"
+              className="flex items-center gap-0.5 px-2 py-1.5 text-xs rounded hover:bg-background text-destructive transition-colors"
+            >
+              <Trash2 size={12} />
+              <span>Table</span>
             </button>
 
             <span className="h-5 w-px bg-border mx-1" />
@@ -343,7 +705,7 @@ export default function BlogRichEditor({ value, onChange }: BlogRichEditorProps)
               title="Clear Formatting"
               className="p-2 rounded hover:bg-background text-foreground transition-colors"
             >
-              <RemoveFormatting size={16} />
+              <RemoveFormatting size={15} />
             </button>
           </>
         )}
@@ -378,8 +740,74 @@ export default function BlogRichEditor({ value, onChange }: BlogRichEditorProps)
           contentEditable
           onInput={syncHtml}
           onPaste={handlePaste}
-          className="min-h-[380px] max-h-[650px] overflow-y-auto p-5 text-[15px] leading-relaxed text-foreground outline-none prose prose-slate max-w-none [&_h2]:text-2xl [&_h2]:font-bold [&_h2]:mt-6 [&_h2]:mb-3 [&_h3]:text-xl [&_h3]:font-semibold [&_h3]:mt-5 [&_h3]:mb-2 [&_p]:mb-3 [&_ul]:list-disc [&_ul]:pl-6 [&_ul]:mb-3 [&_ol]:list-decimal [&_ol]:pl-6 [&_ol]:mb-3 [&_a]:text-primary [&_a]:underline [&_blockquote]:border-l-4 [&_blockquote]:border-primary [&_blockquote]:pl-4 [&_blockquote]:italic"
+          className="min-h-[420px] max-h-[700px] overflow-y-auto p-5 text-[15px] leading-relaxed text-foreground outline-none prose prose-slate max-w-none [&_h1]:text-3xl [&_h1]:font-bold [&_h1]:mt-6 [&_h1]:mb-3 [&_h2]:text-2xl [&_h2]:font-bold [&_h2]:mt-6 [&_h2]:mb-3 [&_h3]:text-xl [&_h3]:font-semibold [&_h3]:mt-5 [&_h3]:mb-2 [&_h4]:text-lg [&_h4]:font-semibold [&_h4]:mt-4 [&_h4]:mb-2 [&_p]:mb-3 [&_ul]:list-disc [&_ul]:pl-6 [&_ul]:mb-3 [&_ol]:list-decimal [&_ol]:pl-6 [&_ol]:mb-3 [&_a]:text-primary [&_a]:underline [&_blockquote]:border-l-4 [&_blockquote]:border-primary [&_blockquote]:pl-4 [&_blockquote]:italic [&_pre]:bg-muted [&_pre]:p-3 [&_pre]:rounded-md [&_pre]:font-mono [&_pre]:text-xs [&_table]:w-full [&_table]:border-collapse [&_table]:my-4 [&_th]:border [&_th]:border-border [&_th]:bg-muted/60 [&_th]:p-2.5 [&_th]:text-left [&_th]:font-semibold [&_td]:border [&_td]:border-border [&_td]:p-2.5"
         />
+      )}
+
+      {showTableModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+          <div className="bg-card border border-border rounded-xl max-w-sm w-full p-5 shadow-xl space-y-4">
+            <div className="flex items-center justify-between">
+              <h3 className="font-bold text-base">Insert Table</h3>
+              <button
+                type="button"
+                onClick={() => setShowTableModal(false)}
+                className="text-muted-foreground hover:text-foreground"
+              >
+                <X size={18} />
+              </button>
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-medium mb-1">Rows</label>
+                <input
+                  type="number"
+                  min={1}
+                  max={30}
+                  value={tableRows}
+                  onChange={(e) => setTableRows(Number(e.target.value))}
+                  className="w-full p-2.5 border border-border rounded-md bg-background text-sm"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium mb-1">Columns</label>
+                <input
+                  type="number"
+                  min={1}
+                  max={12}
+                  value={tableCols}
+                  onChange={(e) => setTableCols(Number(e.target.value))}
+                  className="w-full p-2.5 border border-border rounded-md bg-background text-sm"
+                />
+              </div>
+            </div>
+            <label className="flex items-center gap-2 text-sm cursor-pointer">
+              <input
+                type="checkbox"
+                checked={tableHasHeader}
+                onChange={(e) => setTableHasHeader(e.target.checked)}
+                className="h-4 w-4 accent-primary"
+              />
+              <span>Include Header Row</span>
+            </label>
+            <div className="flex justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setShowTableModal(false)}
+                className="px-4 py-2 text-sm border border-border rounded-md"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={insertTable}
+                className="px-4 py-2 text-sm bg-primary text-primary-foreground rounded-md font-semibold"
+              >
+                Insert Table
+              </button>
+            </div>
+          </div>
+        </div>
       )}
 
       {showLinkModal && (

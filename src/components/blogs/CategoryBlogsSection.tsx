@@ -4,12 +4,15 @@ import { Calendar, Eye, ArrowRight } from "lucide-react";
 import { connectToDatabase } from "@/lib/db";
 import Blog from "@/models/Blog";
 import Category from "@/models/Category";
+import SubCategory from "@/models/SubCategory";
 import "@/models/Author";
 
 interface CategoryBlogsSectionProps {
   categoryId?: string;
   categorySlug?: string;
   categoryName?: string;
+  subcategoryId?: string;
+  subcategorySlug?: string;
   homeOnly?: boolean;
   limit?: number;
   title?: string;
@@ -20,8 +23,10 @@ export default async function CategoryBlogsSection({
   categoryId,
   categorySlug,
   categoryName,
+  subcategoryId,
+  subcategorySlug,
   homeOnly = false,
-  limit = 3,
+  limit = 6,
   title,
   subtitle,
 }: CategoryBlogsSectionProps) {
@@ -31,6 +36,18 @@ export default async function CategoryBlogsSection({
 
   if (homeOnly) {
     filter.showOnHome = true;
+  } else if (subcategoryId || subcategorySlug) {
+    let subDoc: any = null;
+    if (subcategoryId && mongoose.Types.ObjectId.isValid(subcategoryId)) {
+      subDoc = await SubCategory.findById(subcategoryId).lean();
+    } else if (subcategorySlug) {
+      subDoc = await SubCategory.findOne({ slug: subcategorySlug.toLowerCase() }).lean();
+    }
+    if (!subDoc) return null;
+    filter.$or = [
+      { subcategories: subDoc._id },
+      ...(subDoc.parentCategory ? [{ categories: subDoc.parentCategory }] : []),
+    ];
   } else if (categoryId && mongoose.Types.ObjectId.isValid(categoryId)) {
     filter.categories = categoryId;
   } else if (categorySlug || categoryName) {

@@ -1,10 +1,5 @@
 import mongoose, { Schema, Document } from "mongoose";
 
-export interface IBlogFaq {
-  question: string;
-  answer: string;
-}
-
 export interface IBlog extends Document {
   title: string;
   slug: string;
@@ -31,18 +26,9 @@ export interface IBlog extends Document {
   ogImageTitle: string;
   ogImageAlt: string;
   customSchema: string;
-  faqs: IBlogFaq[];
   createdAt: Date;
   updatedAt: Date;
 }
-
-const BlogFaqSchema = new Schema<IBlogFaq>(
-  {
-    question: { type: String, required: true, trim: true },
-    answer: { type: String, required: true, trim: true },
-  },
-  { _id: false }
-);
 
 const BlogSchema = new Schema<IBlog>(
   {
@@ -71,7 +57,6 @@ const BlogSchema = new Schema<IBlog>(
     ogImageTitle: { type: String, default: "" },
     ogImageAlt: { type: String, default: "" },
     customSchema: { type: String, default: "" },
-    faqs: { type: [BlogFaqSchema], default: [] },
   },
   { timestamps: true }
 );
