@@ -2,11 +2,13 @@
 
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import PhoneInput, { isValidPhoneNumber } from 'react-phone-number-input';
-import { CheckCircle2, ShieldCheck, Send } from 'lucide-react';
+import { ShieldCheck, Send } from 'lucide-react';
 import { useLeadSecurity } from '@/hooks/useLeadSecurity';
 
 export default function ContactForm() {
+  const router = useRouter();
   const [formData, setFormData] = useState({
     fullName: '',
     email: '',
@@ -15,7 +17,6 @@ export default function ContactForm() {
   });
   const [phone, setPhone] = useState<string | undefined>('');
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [isSuccess, setIsSuccess] = useState(false);
 
   const [userCountryCode, setUserCountryCode] = useState<any>('IN');
   const [userCountryName, setUserCountryName] = useState<string>('India');
@@ -58,13 +59,11 @@ export default function ContactForm() {
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
     setErrors({ ...errors, [e.target.name]: '', global: '' });
-    if (isSuccess) setIsSuccess(false);
   };
 
   const handlePhoneChange = (value: string | undefined) => {
     setPhone(value);
     setErrors({ ...errors, phone: '', global: '' });
-    if (isSuccess) setIsSuccess(false);
   };
 
   const validateForm = () => {
@@ -138,10 +137,15 @@ export default function ContactForm() {
       const result = await dbResponse.json().catch(() => ({}));
 
       if (dbResponse.ok && result.success !== false) {
+        const submittedName = formData.fullName.trim();
+        const submittedSubject = formData.subject.trim() || 'Contact Inquiry';
         setFormData({ fullName: '', email: '', subject: '', message: '' });
         setPhone('');
         resetSecurity();
-        setIsSuccess(true);
+        const params = new URLSearchParams();
+        if (submittedName) params.set('name', submittedName);
+        params.set('type', submittedSubject);
+        router.push(`/thank-you?${params.toString()}`);
       } else {
         setErrors({
           ...errors,
@@ -172,16 +176,6 @@ export default function ContactForm() {
             Fill in the details below and our team will get back to you.
           </p>
         </div>
-
-        {isSuccess && (
-          <div
-            role="status"
-            className="mb-6 flex items-start gap-3 bg-primary/10 border border-primary/20 text-primary text-[14px] p-4 rounded-xl font-medium"
-          >
-            <CheckCircle2 className="w-5 h-5 shrink-0 mt-0.5 text-primary" />
-            <span>Thank you! Your message has been sent successfully.</span>
-          </div>
-        )}
 
         <form onSubmit={handleSubmit} className="flex flex-col gap-5" noValidate>
           {SecurityElements}

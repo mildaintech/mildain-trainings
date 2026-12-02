@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { AlertCircle, Loader2 } from 'lucide-react';
 import PhoneInput, { isValidPhoneNumber } from 'react-phone-number-input';
 import { useLeadSecurity } from '@/hooks/useLeadSecurity';
@@ -34,6 +35,7 @@ function Label({ htmlFor, children, required }: { htmlFor: string; children: Rea
 }
 
 export default function QueryForm() {
+  const router = useRouter();
   const [formData, setFormData] = useState({
     fullName: '',
     email: '',
@@ -153,10 +155,14 @@ export default function QueryForm() {
       const result = await dbResponse.json().catch(() => ({}));
 
       if (dbResponse.ok && result.success !== false) {
+        const submittedName = formData.fullName.trim();
         setFormData({ fullName: '', email: '', message: '' });
         setPhone('');
         resetSecurity();
-        alert('Thank you! Your inquiry has been submitted.');
+        const params = new URLSearchParams();
+        if (submittedName) params.set('name', submittedName);
+        params.set('type', 'Course Inquiry');
+        router.push(`/thank-you?${params.toString()}`);
       } else {
         setErrors({
           ...errors,

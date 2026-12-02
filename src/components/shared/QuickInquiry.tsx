@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { X, Check, AlertCircle, Loader2 } from 'lucide-react';
 import PhoneInput, { isValidPhoneNumber } from 'react-phone-number-input';
 import { useLeadSecurity } from '@/hooks/useLeadSecurity';
@@ -46,6 +47,7 @@ function Label({ htmlFor, children, required }: { htmlFor: string; children: Rea
 }
 
 export default function QuickInquiry({ onClose }: QuickInquiryProps) {
+  const router = useRouter();
   const [formData, setFormData] = useState({
     fullName: '',
     email: '',
@@ -156,7 +158,6 @@ export default function QuickInquiry({ onClose }: QuickInquiryProps) {
           country: userCountryName,
           inquiryType: 'Advisor Quick Inquiry',
           source: 'Quick Inquiry Modal',
-          pageUrl: typeof window !== 'undefined' ? window.location.href : '',
           ...securityPayload,
         }),
       });
@@ -164,11 +165,15 @@ export default function QuickInquiry({ onClose }: QuickInquiryProps) {
       const result = await dbResponse.json().catch(() => ({}));
 
       if (dbResponse.ok && result.success !== false) {
+        const submittedName = formData.fullName.trim();
         setFormData({ fullName: '', email: '', message: '' });
         setPhone('');
         resetSecurity();
-        alert('Thank you! Your inquiry has been submitted.');
         if (onClose) onClose();
+        const params = new URLSearchParams();
+        if (submittedName) params.set('name', submittedName);
+        params.set('type', 'Advisor Quick Inquiry');
+        router.push(`/thank-you?${params.toString()}`);
       } else {
         setErrors({
           ...errors,

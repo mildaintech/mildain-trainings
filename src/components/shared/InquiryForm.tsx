@@ -2,11 +2,13 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { PhoneCall, Phone, MessageCircle } from 'lucide-react';
 import PhoneInput, { isValidPhoneNumber } from 'react-phone-number-input';
 import { useLeadSecurity } from '@/hooks/useLeadSecurity';
 
 export default function InquiryForm() {
+  const router = useRouter();
   const [formData, setFormData] = useState({
     fullName: '',
     email: '',
@@ -138,10 +140,14 @@ export default function InquiryForm() {
       const result = await dbResponse.json().catch(() => ({}));
 
       if (dbResponse.ok && result.success !== false) {
+        const submittedName = formData.fullName.trim();
         setFormData({ fullName: '', email: '', message: '' });
         setPhone('');
         resetSecurity();
-        alert('Thank you! Your inquiry has been submitted.');
+        const params = new URLSearchParams();
+        if (submittedName) params.set('name', submittedName);
+        params.set('type', 'Course Guidance Inquiry');
+        router.push(`/thank-you?${params.toString()}`);
       } else {
         setErrors({
           ...errors,
@@ -164,7 +170,6 @@ export default function InquiryForm() {
         >
           <div>
             <p className="text-[13px] font-medium text-primary-foreground/90 mb-1">Get Free Career Guidance</p>
-            {/* <p className="text-2xl lg:text-3xl font-bold text-primary-foreground tracking-tight">+91 <span className="ml-2">892-919-9704</span></p> */}
             <p className="text-[clamp(16px,5vw,30px)] font-bold text-primary-foreground tracking-tight whitespace-nowrap">
               +91 <span className="ml-1 sm:ml-2">892-919-9704</span>
             </p>
