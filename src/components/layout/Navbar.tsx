@@ -275,8 +275,6 @@ export default function Navbar() {
           </div>
         </div>
       </div>
-
-      {/* Extracted Mega Menu Component */}
       <MegaMenu 
         isMegaMenuOpen={isMegaMenuOpen}
         setIsMegaMenuOpen={setIsMegaMenuOpen}

@@ -22,7 +22,6 @@ export default function StickyBottomBar() {
   const [isVisible, setIsVisible] = useState(false);
   const pendingChatRef = useRef(false);
 
-  // Sticky Bottom Bar Scroll
   useEffect(() => {
     const handleScroll = () => {
       setIsVisible(window.scrollY > 500);
@@ -36,7 +35,6 @@ export default function StickyBottomBar() {
     };
   }, []);
 
-  // Tawk.to Integration
   useEffect(() => {
     const tawkWindow = window as TawkWindow;
 
@@ -49,19 +47,16 @@ export default function StickyBottomBar() {
     const previousOnLoad = api.onLoad;
     const previousOnChatMinimized = api.onChatMinimized;
 
-    // Hide widget before loading
     api.onBeforeLoad = () => {
       previousBeforeLoad?.();
       api.hideWidget?.();
     };
 
-    // Hide floating icon when widget loads
     api.onLoad = () => {
       previousOnLoad?.();
 
       api.hideWidget?.();
 
-      // Open only if user already clicked Live Chat
       if (pendingChatRef.current) {
         pendingChatRef.current = false;
 
@@ -70,19 +65,16 @@ export default function StickyBottomBar() {
       }
     };
 
-    // Hide widget completely when chat is minimized
     api.onChatMinimized = () => {
       previousOnChatMinimized?.();
 
       api.hideWidget?.();
     };
 
-    // Hide immediately if already loaded
     if (typeof api.hideWidget === 'function') {
       api.hideWidget();
     }
 
-    // Load Tawk.to script only once
     const scriptId = 'tawk-to-live-chat';
 
     if (!document.getElementById(scriptId)) {
@@ -100,7 +92,6 @@ export default function StickyBottomBar() {
     }
   }, []);
 
-  // Open chat only when Live Chat button is clicked
   const handleLiveChat = () => {
     const tawkWindow = window as TawkWindow;
     const api = tawkWindow.Tawk_API;
@@ -130,7 +121,6 @@ export default function StickyBottomBar() {
 
         <div className="flex items-center h-full gap-4 md:gap-8 px-4 sm:px-6 lg:px-12 xl:px-16 shrink-0">
 
-          {/* Request a Callback */}
           <a
             href="tel:+918929199704"
             rel="noopener noreferrer"
@@ -150,7 +140,6 @@ export default function StickyBottomBar() {
 
           <div className="w-px h-5 md:h-6 bg-border mx-1 shrink-0"></div>
 
-          {/* Call Us */}
           <a
             href="tel:+918929199704"
             rel="noopener noreferrer"
@@ -173,7 +162,6 @@ export default function StickyBottomBar() {
 
         </div>
 
-        {/* Live Chat Button */}
         <button
           type="button"
           onClick={handleLiveChat}

@@ -20,8 +20,6 @@ export default function CategoryHeader({
   bannerImage,
 }: CategoryHeaderProps) {
   const title = headerTitle || name;
-
-  // Last two words get the gradient accent (only when the title has 3+ words)
   const words = title.trim().split(/\s+/);
   const hasAccent = words.length >= 3;
   const leadText = hasAccent ? words.slice(0, -2).join(" ") : title;

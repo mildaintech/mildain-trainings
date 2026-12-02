@@ -5,7 +5,7 @@ import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { Play, X } from 'lucide-react';
-import CorporateQuickInquiry from '@/components/shared/CorporateQuickInquiry'; // path apne project ke hisaab se check kar lena
+import CorporateQuickInquiry from '@/components/shared/CorporateQuickInquiry';
 
 export default function CorporateSkillUp() {
   const [isVideoOpen, setIsVideoOpen] = useState(false);

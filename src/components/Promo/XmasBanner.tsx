@@ -22,10 +22,8 @@ export default function XmasBanner({ offer, showBanner, setIsVisible }: any) {
         showBanner ? 'max-h-[150px] opacity-100' : 'max-h-0 opacity-0'
       }`}
     >
-      {/* Classic Christmas Red & Green Gradient */}
       <div className="relative isolate w-full min-h-[85px] lg:min-h-[68px] overflow-hidden bg-gradient-to-r from-[#145C29] via-[#1A7431] to-[#C41E3A] text-white shadow-md">
         
-        {/* Snowy & Magical Background Effects */}
         <div className="pointer-events-none absolute inset-0">
           <div className="absolute -left-12 -top-16 h-36 w-44 rounded-full bg-white/20 blur-[55px]" />
           <div className="absolute right-[12%] -bottom-20 h-36 w-52 rounded-full bg-red-400/30 blur-[55px]" />

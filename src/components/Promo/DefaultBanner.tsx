@@ -24,7 +24,6 @@ export default function DefaultBanner({ offer, showBanner, setIsVisible }: any) 
     >
       <div className="relative isolate w-full min-h-[85px] lg:min-h-[68px] overflow-hidden bg-gradient-to-r from-[#0F172A] via-[#1E293B] to-[#334155] text-white shadow-md">
         
-        {/* Subtle Background Effects for Default Banner */}
         <div className="pointer-events-none absolute inset-0">
           <div className="absolute -left-12 -top-16 h-36 w-44 rounded-full bg-blue-400/10 blur-[55px]" />
           <div className="absolute right-[12%] -bottom-20 h-36 w-52 rounded-full bg-emerald-400/10 blur-[55px]" />

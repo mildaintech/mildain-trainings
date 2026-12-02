@@ -1,108 +1,6 @@
-// import type { NextConfig } from 'next';
-
-// const nextConfig: NextConfig = {
-//   typescript: {
-//     ignoreBuildErrors: true,
-//   },
-
-//   eslint: {
-//     ignoreDuringBuilds: true,
-//   },
-
-//   images: {
-//     remotePatterns: [
-//       {
-//         protocol: 'https',
-//         hostname: 'placehold.co',
-//         pathname: '/**',
-//       },
-//     ],
-//   },
-
-//   async redirects() {
-//     return [
-//       {
-//         source: '/cyber-security/cisa-certification-training',
-//         destination: '/courses/cisa-certification-training',
-//         permanent: true,
-//       },
-//       {
-//         source: '/cyber-security/cism-certification-training',
-//         destination: '/courses/cism-certification-training',
-//         permanent: true,
-//       },
-//       {
-//         source: '/cyber-security/crisc-certification-training',
-//         destination: '/courses/crisc-certification-training',
-//         permanent: true,
-//       },
-//       {
-//         source: '/comptia-a-plus-training-course',
-//         destination: '/courses/comptia-a-plus-certification-training',
-//         permanent: true,
-//       },
-//       {
-//         source: '/comptia-security-plus-training-course',
-//         destination: '/courses/comptia-security-plus-certification-training',
-//         permanent: true,
-//       },
-//       {
-//         source: '/courses/google-cloud-platform-training',
-//         destination: '/courses/gcp-course',
-//         permanent: true,
-//       },
-//       {
-//         source: '/courses/salesforce-administrator-and-developer-training',
-//         destination: '/courses/salesforce-course',
-//         permanent: true,
-//       },
-//       {
-//         source: '/ormb-training-orcale-rmb',
-//         destination: '/courses/ormb-training',
-//         permanent: true,
-//       },
-//       {
-//         source: '/guidewire-certification',
-//         destination: '/courses/guidewire-certification-course',
-//         permanent: true,
-//       },
-//       {
-//         source: '/courses/wso2-esb-training',
-//         destination: '/courses/wso2-training',
-//         permanent: true,
-//       },
-//       {
-//         source: '/wso2-training',
-//         destination: '/courses/wso2-training',
-//         permanent: true,
-//       },
-//       {
-//         source: '/telecom-training',
-//         destination: '/courses/telecom-course',
-//         permanent: true,
-//       },
-//       {
-//         source: '/ai/machine-learning',
-//         destination: '/courses/machine-learning-course',
-//         permanent: true,
-//       },
-//       {
-//         source: '/ai/deep-learning',
-//         destination: '/courses/deep-learning-course',
-//         permanent: true,
-//       },
-//     ];
-//   },
-// };
-
-// export default nextConfig;
-
-
-
 import type { NextConfig } from 'next';
 
 const redirectRules: [string, string][] = [
-  // Existing Specific Course & Guidewire Redirects
   ['/cyber-security/cisa-certification-training', '/courses/cisa-certification-training'],
   ['/cyber-security/cism-certification-training', '/courses/cism-certification-training'],
   ['/cyber-security/crisc-certification-training', '/courses/crisc-certification-training'],
@@ -124,7 +22,6 @@ const redirectRules: [string, string][] = [
   ['/ai/machine-learning', '/courses/machine-learning-course'],
   ['/ai/deep-learning', '/courses/deep-learning-course'],
 
-  // Cyber Security & CompTIA -> /cyber-security
   ['/cyber-security/oscp-certification-training', '/cyber-security'],
   ['/cyber-security/cyber-security-awareness-training', '/cyber-security'],
   ['/cyber-security/computer-hacking-forensic-investigator-chfi', '/cyber-security'],
@@ -143,7 +40,6 @@ const redirectRules: [string, string][] = [
   ['/comptia-network-plus-training-course', '/cyber-security'],
   ['/comptia-server-plus-training-course', '/cyber-security'],
 
-  // Telecom -> /telecom
   ['/telecom-training/4g-lte-optimization-training', '/telecom'],
   ['/telecom-training/5g-security-training', '/telecom'],
   ['/telecom-training/5g-technology-fundamentals', '/telecom'],
@@ -179,13 +75,11 @@ const redirectRules: [string, string][] = [
   ['/telecom-training/telecommunications-certification', '/telecom'],
   ['/telecom-training/vpn-training', '/telecom'],
 
-  // IBM -> /ibm
   ['/ibm-courses', '/ibm'],
   ['/ibm-courses/ibm-guardium-training', '/ibm'],
   ['/ibm-courses/ibm-maximo-asset-management-implementation', '/ibm'],
   ['/ibm-sterling-b2b-integrator-training', '/ibm'],
 
-  // Oracle -> /oracle
   ['/oracle-training', '/oracle'],
   ['/oracle-training/billing-and-revenue-management-convergent-charging', '/oracle'],
   ['/oracle-training/billing-and-revenue-management-functional', '/oracle'],
@@ -193,12 +87,10 @@ const redirectRules: [string, string][] = [
   ['/oracle-training/billing-and-revenue-management-system-administration', '/oracle'],
   ['/oracle-training/brm-pricing-foundation-7-5-with-pricing-design-center', '/oracle'],
 
-  // AI -> /ai
   ['/ai-deep-learning-using-tensorflow', '/ai'],
   ['/ai/artificial-neural-network-training-r-python', '/ai'],
   ['/ai/natural-language-processing', '/ai'],
 
-  // General Courses & Legacy Pages -> /courses
   ['/adavanced-java-training', '/courses'],
   ['/advanced-java-script-training', '/courses'],
   ['/anaplan-training', '/courses'],

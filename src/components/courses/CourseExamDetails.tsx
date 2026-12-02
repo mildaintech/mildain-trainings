@@ -7,7 +7,6 @@ import { MonitorPlay, Clock, ListChecks, FileQuestion, Globe2, X } from 'lucide-
 export default function CourseExamDetails({ course }: { course?: any }) {
   const [isZoomed, setIsZoomed] = useState(false);
 
-  // Optional: Modal open hone par background scroll lock karne ke liye
   useEffect(() => {
     if (isZoomed) {
       document.body.style.overflow = 'hidden';

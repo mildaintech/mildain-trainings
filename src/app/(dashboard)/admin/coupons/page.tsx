@@ -92,7 +92,6 @@ export default function AdminCoupons() {
   return (
     <div className="p-6 bg-[#f5f5f4] min-h-screen text-slate-900 font-sans">
       
-      {/* Header Section */}
       <div className="flex justify-between items-start mb-8">
         <div>
           <h1 className="text-2xl font-bold text-gray-900">Promo Banners</h1>
@@ -100,7 +99,6 @@ export default function AdminCoupons() {
         </div>
       </div>
 
-      {/* Stats/Counts (Matching Courses style) */}
       <div className="flex justify-between items-center mb-5">
         <p className="text-sm text-gray-500">
           Total Banners : <span className="font-bold text-gray-900">{coupons.length}</span>
@@ -111,7 +109,6 @@ export default function AdminCoupons() {
         </p>
       </div>
 
-      {/* Form Section */}
       <div className="bg-white border border-gray-300 rounded-2xl overflow-hidden shadow-sm mb-8">
         <div className="px-6 py-4 border-b border-gray-300 bg-gray-50 flex items-center gap-2">
           <Plus size={16} className="text-blue-600" />
