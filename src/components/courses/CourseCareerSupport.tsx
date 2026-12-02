@@ -3,28 +3,14 @@
 import React, { useState, useEffect } from 'react';
 import Image from 'next/image';
 import { Download } from 'lucide-react';
-import { useRouter, usePathname } from 'next/navigation';
+import QuickInquiry from '@/components/shared/QuickInquiry';
 
 export default function CourseCareerSupport({ course }: { course?: any }) {
-  const router = useRouter();
-  const pathname = usePathname();
-  const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [subcategoryData, setSubcategoryData] = useState<any>(null);
+  const [showBrochureModal, setShowBrochureModal] = useState(false);
+  const [brochureUnlocked, setBrochureUnlocked] = useState(false);
 
   useEffect(() => {
-    const token =
-      typeof window !== 'undefined'
-        ? localStorage.getItem('token') || localStorage.getItem('authToken') || localStorage.getItem('jwt')
-        : null;
-    const cookieToken =
-      typeof document !== 'undefined'
-        ? document.cookie.includes('token') || document.cookie.includes('auth')
-        : false;
-
-    if (token || cookieToken) {
-      setIsLoggedIn(true);
-    }
-
     if (!course?.subcategory && !course?.slug) return;
 
     let active = true;
@@ -88,30 +74,67 @@ export default function CourseCareerSupport({ course }: { course?: any }) {
 
   if (!title && !description && supportItems.length === 0) return null;
 
-  const handleDownload = (e: React.MouseEvent) => {
-    e.preventDefault();
-
-    if (!isLoggedIn) {
-      router.push(`/login?redirect=${encodeURIComponent(pathname)}`);
+  const openAndDownloadBrochure = () => {
+    if (!pdfUrl) {
+      alert('Brochure PDF is not available for download.');
       return;
     }
 
-    if (pdfUrl) {
-      const link = document.createElement('a');
-      link.href = pdfUrl;
-      link.download = 'Career_Support_Brochure.pdf';
+    const safeFileName = `${(course.title || 'Career_Support').replace(/[^a-zA-Z0-9]+/g, '_')}_Brochure.pdf`;
 
-      if (!pdfUrl.startsWith('data:')) {
-        link.target = '_blank';
-        link.rel = 'noopener noreferrer';
-      }
+    if (pdfUrl.startsWith('data:')) {
+      try {
+        const [meta, base64Data] = pdfUrl.split(',');
+        const mimeMatch = meta.match(/data:(.*?);/);
+        const mimeType = mimeMatch ? mimeMatch[1] : 'application/pdf';
+        const byteChars = atob(base64Data);
+        const byteNumbers = new Array(byteChars.length);
+        for (let i = 0; i < byteChars.length; i++) {
+          byteNumbers[i] = byteChars.charCodeAt(i);
+        }
+        const blob = new Blob([new Uint8Array(byteNumbers)], { type: mimeType });
+        const blobUrl = URL.createObjectURL(blob);
 
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-    } else {
-      alert('Brochure PDF is not available for download.');
+        window.open(blobUrl, '_blank', 'noopener,noreferrer');
+
+        const link = document.createElement('a');
+        link.href = blobUrl;
+        link.download = safeFileName;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+
+        setTimeout(() => URL.revokeObjectURL(blobUrl), 60000);
+        return;
+      } catch {}
     }
+
+    window.open(pdfUrl, '_blank', 'noopener,noreferrer');
+
+    const link = document.createElement('a');
+    link.href = pdfUrl;
+    link.download = safeFileName;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
+  const handleDownloadClick = (e: React.MouseEvent) => {
+    e.preventDefault();
+
+    if (!pdfUrl) {
+      alert('Brochure PDF is not available for download.');
+      return;
+    }
+
+    if (brochureUnlocked) {
+      openAndDownloadBrochure();
+      return;
+    }
+
+    setShowBrochureModal(true);
   };
 
   return (
@@ -144,7 +167,7 @@ export default function CourseCareerSupport({ course }: { course?: any }) {
             <div className="relative z-10 pt-8 mt-auto">
               <button
                 type="button"
-                onClick={handleDownload}
+                onClick={handleDownloadClick}
                 className="relative overflow-hidden group bg-background hover:bg-background/90 text-foreground font-bold px-6 py-3.5 rounded-md flex items-center justify-center gap-2 transition-all w-max shadow-md cursor-pointer"
               >
                 <span className="relative z-10 flex items-center gap-2">
@@ -180,6 +203,30 @@ export default function CourseCareerSupport({ course }: { course?: any }) {
           )}
         </div>
       </div>
+
+      {showBrochureModal && (
+        <div
+          className="fixed inset-0 z-[250] flex items-center justify-center bg-black/60 backdrop-blur-xs p-4"
+          onClick={() => setShowBrochureModal(false)}
+        >
+          <div className="w-full max-w-5xl" onClick={(e) => e.stopPropagation()}>
+            <QuickInquiry
+              title="Download Career Support Brochure"
+              subtitle="Fill in your details below to view and download the brochure immediately."
+              submitLabel="Submit & Download Brochure"
+              inquiryType={course.title ? `${course.title} - Brochure Download` : 'Brochure Download'}
+              source="Career Support Brochure Modal"
+              courseName={course.title || ''}
+              onClose={() => setShowBrochureModal(false)}
+              onSuccess={() => {
+                setBrochureUnlocked(true);
+                setShowBrochureModal(false);
+                openAndDownloadBrochure();
+              }}
+            />
+          </div>
+        </div>
+      )}
     </div>
   );
 }

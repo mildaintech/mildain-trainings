@@ -9,6 +9,13 @@ import { useLeadSecurity } from '@/hooks/useLeadSecurity';
 
 interface QuickInquiryProps {
   onClose?: () => void;
+  onSuccess?: (lead: { fullName: string; email: string; phone: string }) => void;
+  title?: string;
+  subtitle?: string;
+  submitLabel?: string;
+  inquiryType?: string;
+  source?: string;
+  courseName?: string;
 }
 
 const highlights = [
@@ -46,7 +53,16 @@ function Label({ htmlFor, children, required }: { htmlFor: string; children: Rea
   );
 }
 
-export default function QuickInquiry({ onClose }: QuickInquiryProps) {
+export default function QuickInquiry({
+  onClose,
+  onSuccess,
+  title = 'Talk to Our Advisor',
+  subtitle = 'Share Your Details, and Our Team Will Contact You!',
+  submitLabel = 'Submit Inquiry',
+  inquiryType = 'Advisor Quick Inquiry',
+  source = 'Quick Inquiry Modal',
+  courseName = '',
+}: QuickInquiryProps) {
   const router = useRouter();
   const [formData, setFormData] = useState({
     fullName: '',
@@ -156,28 +172,40 @@ export default function QuickInquiry({ onClose }: QuickInquiryProps) {
           ...formData,
           phone,
           country: userCountryName,
-          inquiryType: 'Advisor Quick Inquiry',
-          source: 'Quick Inquiry Modal',
+          course: courseName || undefined,
+          inquiryType,
+          source,
           ...securityPayload,
         }),
       });
 
       const result = await dbResponse.json().catch(() => ({}));
 
-      if (dbResponse.ok && result.success !== false) {
-        const submittedName = formData.fullName.trim();
+      if (dbResponse.ok && result.success === true) {
+        const submittedLead = {
+          fullName: formData.fullName.trim(),
+          email: formData.email.trim(),
+          phone: phone || '',
+        };
         setFormData({ fullName: '', email: '', message: '' });
         setPhone('');
         resetSecurity();
+
+        if (onSuccess) {
+          onSuccess(submittedLead);
+          return;
+        }
+
         if (onClose) onClose();
         const params = new URLSearchParams();
-        if (submittedName) params.set('name', submittedName);
-        params.set('type', 'Advisor Quick Inquiry');
+        if (submittedLead.fullName) params.set('name', submittedLead.fullName);
+        if (courseName) params.set('course', courseName);
+        params.set('type', inquiryType);
         router.push(`/thank-you?${params.toString()}`);
       } else {
         setErrors({
           ...errors,
-          global: result.message || 'Something went wrong. Please try again.',
+          global: result.message || 'Submission failed. Please check your details and try again.',
         });
       }
     } catch {
@@ -237,10 +265,10 @@ export default function QuickInquiry({ onClose }: QuickInquiryProps) {
 
           <div className="pr-8">
             <h3 id="quick-inquiry-title" className="text-2xl font-semibold text-foreground">
-              Talk to Our Advisor
+              {title}
             </h3>
             <p className="mt-1 text-sm text-foreground/60">
-              Share Your Details, and Our Team Will Contact You!
+              {subtitle}
             </p>
           </div>
 
@@ -341,7 +369,7 @@ export default function QuickInquiry({ onClose }: QuickInquiryProps) {
                 Sending...
               </>
             ) : (
-              'Submit Inquiry'
+              submitLabel
             )}
           </button>
 
