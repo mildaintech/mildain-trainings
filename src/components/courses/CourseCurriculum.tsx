@@ -3,12 +3,21 @@
 import React, { useState, useEffect } from 'react';
 import { ChevronDown, ArrowRight } from 'lucide-react';
 
-export default function CourseCurriculum({ course }: { course?: any }) {
+export default function CourseCurriculum({
+  course,
+  subcategoryData: initialSubcategoryData,
+}: {
+  course?: any;
+  subcategoryData?: any;
+}) {
   const [openIndex, setOpenIndex] = useState<number | null>(null);
-  const [subcategoryData, setSubcategoryData] = useState<any>(null);
+  const [fetchedSubcategoryData, setFetchedSubcategoryData] = useState<any>(null);
   const [visibleCount, setVisibleCount] = useState(5);
 
+  const hasServerSubcategory = initialSubcategoryData !== undefined;
+
   useEffect(() => {
+    if (hasServerSubcategory) return;
     if (!course?.subcategory && !course?.slug) return;
 
     let active = true;
@@ -35,16 +44,18 @@ export default function CourseCurriculum({ course }: { course?: any }) {
           matches[0] ||
           null;
 
-        setSubcategoryData(selectedSub);
+        setFetchedSubcategoryData(selectedSub);
       })
       .catch(() => {});
 
     return () => {
       active = false;
     };
-  }, [course?.subcategory, course?.slug]);
+  }, [hasServerSubcategory, course?.subcategory, course?.slug]);
 
   if (!course) return null;
+
+  const subcategoryData = hasServerSubcategory ? initialSubcategoryData : fetchedSubcategoryData;
 
   const modules =
     Array.isArray(subcategoryData?.curriculumModules) && subcategoryData.curriculumModules.length > 0

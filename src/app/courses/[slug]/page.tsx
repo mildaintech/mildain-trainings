@@ -2,8 +2,11 @@ import React from 'react';
 import { notFound } from 'next/navigation';
 import { cookies } from 'next/headers';
 import { Metadata } from 'next';
+import mongoose from 'mongoose';
 import { connectToDatabase } from "@/lib/db";
 import Course from "@/models/Course";
+import Category from "@/models/Category";
+import SubCategory from "@/models/SubCategory";
 import { generateCourseProductSchema } from '@/lib/schema';
 import PMPHeroSection from "@/components/courses/PMPHeroSection";
 import StickyBottomBar from '@/components/shared/StickyBottomBar';
@@ -24,6 +27,76 @@ import { ScrollButton } from '@/components/layout/ScrollButton';
 
 const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || 'https://mildaintrainings.com';
 
+const toSlug = (value: string) =>
+  (value || '')
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+
+const escapeRegex = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+function mergeMatchedSubcategories(matches: any[]) {
+  if (!matches || matches.length === 0) return null;
+  const base = { ...matches[0] };
+
+  const withCurriculum = matches.find(
+    (s) => Array.isArray(s.curriculumModules) && s.curriculumModules.length > 0
+  );
+  if (withCurriculum) {
+    base.curriculumModules = withCurriculum.curriculumModules;
+    if (withCurriculum.curriculumTitle) base.curriculumTitle = withCurriculum.curriculumTitle;
+    if (withCurriculum.curriculumDescription) base.curriculumDescription = withCurriculum.curriculumDescription;
+    if (withCurriculum.curriculumPdf) base.curriculumPdf = withCurriculum.curriculumPdf;
+  }
+
+  const withAdvisors = matches.find((s) => Array.isArray(s.advisors) && s.advisors.length > 0);
+  if (withAdvisors) {
+    base.advisors = withAdvisors.advisors;
+    if (withAdvisors.advisorHeading) base.advisorHeading = withAdvisors.advisorHeading;
+  }
+
+  const withReviews = matches.find(
+    (s) => (Array.isArray(s.reviews) && s.reviews.length > 0) || Boolean(s.successVideoUrl?.trim())
+  );
+  if (withReviews) {
+    base.reviews = withReviews.reviews;
+    if (withReviews.successVideoUrl) base.successVideoUrl = withReviews.successVideoUrl;
+    if (withReviews.successVideoImage) base.successVideoImage = withReviews.successVideoImage;
+    if (withReviews.successVideoImageAlt) base.successVideoImageAlt = withReviews.successVideoImageAlt;
+    if (withReviews.successVideoImageTitle) base.successVideoImageTitle = withReviews.successVideoImageTitle;
+  }
+
+  const withTools = matches.find((s) => Array.isArray(s.toolsList) && s.toolsList.length > 0);
+  if (withTools) {
+    base.toolsList = withTools.toolsList;
+    if (withTools.toolsHeading) base.toolsHeading = withTools.toolsHeading;
+  }
+
+  const withPathRoles = matches.find((s) => Array.isArray(s.pathRoles) && s.pathRoles.length > 0);
+  if (withPathRoles) {
+    base.pathRoles = withPathRoles.pathRoles;
+    if (withPathRoles.pathSalariesHeading) base.pathSalariesHeading = withPathRoles.pathSalariesHeading;
+    if (withPathRoles.pathSalariesDescription) base.pathSalariesDescription = withPathRoles.pathSalariesDescription;
+  }
+
+  const withCareerSupport = matches.find(
+    (s) =>
+      (Array.isArray(s.careerSupportItems) && s.careerSupportItems.length > 0) ||
+      Boolean(s.careerSupportTitle?.trim()) ||
+      Boolean(s.careerSupportDescription?.trim())
+  );
+  if (withCareerSupport) {
+    base.careerSupportItems = withCareerSupport.careerSupportItems;
+    if (withCareerSupport.careerSupportTitle) base.careerSupportTitle = withCareerSupport.careerSupportTitle;
+    if (withCareerSupport.careerSupportDescription) base.careerSupportDescription = withCareerSupport.careerSupportDescription;
+    if (withCareerSupport.careerSupportBrochurePdf) base.careerSupportBrochurePdf = withCareerSupport.careerSupportBrochurePdf;
+    if (withCareerSupport.careerSupportBgImage) base.careerSupportBgImage = withCareerSupport.careerSupportBgImage;
+  }
+
+  return base;
+}
+
 export async function generateMetadata({
   params
 }: {
@@ -38,10 +111,12 @@ export async function generateMetadata({
 
   const course = await Course.findOne({
     $or: [
-      { slug: { $regex: new RegExp(`^${decodedSlug}$`, 'i') } },
-      { urlSlug: { $regex: new RegExp(`^${decodedSlug}$`, 'i') } }
+      { slug: { $regex: new RegExp(`^${escapeRegex(decodedSlug)}$`, 'i') } },
+      { urlSlug: { $regex: new RegExp(`^${escapeRegex(decodedSlug)}$`, 'i') } }
     ]
-  }).lean() as any;
+  })
+    .select('title slug urlSlug metaTitle metaDescription focusKeyword ogImage bannerImage ogImageAlt')
+    .lean() as any;
 
   if (!course) {
     return { title: 'Course Not Found' };
@@ -99,8 +174,8 @@ export default async function CourseDetailPage({
 
   const course = await Course.findOne({
     $or: [
-      { slug: { $regex: new RegExp(`^${decodedSlug}$`, 'i') } },
-      { urlSlug: { $regex: new RegExp(`^${decodedSlug}$`, 'i') } }
+      { slug: { $regex: new RegExp(`^${escapeRegex(decodedSlug)}$`, 'i') } },
+      { urlSlug: { $regex: new RegExp(`^${escapeRegex(decodedSlug)}$`, 'i') } }
     ]
   }).lean() as any;
 
@@ -109,6 +184,125 @@ export default async function CourseDetailPage({
   }
 
   const plainCourse = JSON.parse(JSON.stringify(course));
+
+  const subId =
+    typeof plainCourse.subcategory === 'string'
+      ? plainCourse.subcategory.trim()
+      : String(plainCourse.subcategory?._id || '').trim();
+  const subName =
+    typeof plainCourse.subcategory === 'string'
+      ? plainCourse.subcategory.trim()
+      : String(plainCourse.subcategory?.name || '').trim();
+  const subTarget = subName.toLowerCase();
+  const slugTarget = (plainCourse.slug || '').trim().toLowerCase();
+
+  const subOrConditions: any[] = [];
+  if (subId && mongoose.Types.ObjectId.isValid(subId)) {
+    subOrConditions.push({ _id: subId });
+  }
+  if (subName) {
+    const subRegex = new RegExp(`^${escapeRegex(subName)}$`, 'i');
+    subOrConditions.push({ name: subRegex }, { slug: subRegex });
+  }
+  if (plainCourse.slug) {
+    const slugRegex = new RegExp(`^${escapeRegex(plainCourse.slug.trim())}$`, 'i');
+    subOrConditions.push({ slug: slugRegex }, { name: slugRegex });
+  }
+
+  const [matchedSubcategoriesRaw, subLogosRaw, allCategoriesRaw, candidateCoursesRaw] = await Promise.all([
+    subOrConditions.length > 0 ? SubCategory.find({ $or: subOrConditions }).lean() : Promise.resolve([]),
+    SubCategory.find().select('_id name slug logoImage image').lean(),
+    Category.find().select('_id name slug').lean(),
+    Course.find({
+      slug: { $ne: plainCourse.slug },
+      isActive: { $ne: false },
+    })
+      .select('title slug category subcategory duration inrPrice usdPrice heroSubtitleLines logoImage image heroProviderLogoUrl')
+      .lean(),
+  ]);
+
+  const matchedSubcategories = JSON.parse(JSON.stringify(matchedSubcategoriesRaw));
+  const subLogosList = JSON.parse(JSON.stringify(subLogosRaw));
+  const allCategories = JSON.parse(JSON.stringify(allCategoriesRaw));
+  const candidateCourses = JSON.parse(JSON.stringify(candidateCoursesRaw));
+
+  const resolvedSubcategory = mergeMatchedSubcategories(matchedSubcategories);
+
+  const subcategoriesLogoMap: Record<string, string> = {};
+  for (const sub of subLogosList) {
+    const logo = sub.logoImage || sub.image || '';
+    if (sub._id) subcategoriesLogoMap[String(sub._id)] = logo;
+    if (sub.name) subcategoriesLogoMap[sub.name.trim().toLowerCase()] = logo;
+    if (sub.slug) subcategoriesLogoMap[sub.slug.trim().toLowerCase()] = logo;
+  }
+
+  const categoriesSlugMap: Record<string, string> = {};
+  for (const cat of allCategories) {
+    if (cat._id && cat.slug) categoriesSlugMap[String(cat._id)] = cat.slug;
+    if (cat.name && cat.slug) categoriesSlugMap[cat.name.trim().toLowerCase()] = cat.slug;
+  }
+
+  const rawCategoryKey =
+    typeof plainCourse.category === 'string'
+      ? plainCourse.category.trim().toLowerCase()
+      : plainCourse.category?._id?.toString() || '';
+  const mainCatSlug =
+    categoriesSlugMap[rawCategoryKey] ||
+    (typeof plainCourse.category === 'string' ? toSlug(plainCourse.category) : '');
+
+  const targetSub = subTarget || (subId ? subId.toLowerCase() : '');
+  const targetCat = rawCategoryKey;
+
+  let filteredRelated = candidateCourses.filter((c: any) => {
+    if (!targetSub) return false;
+    const courseSub =
+      typeof c.subcategory === 'string'
+        ? c.subcategory.trim().toLowerCase()
+        : c.subcategory?._id?.toString().trim().toLowerCase() || '';
+    return courseSub === targetSub;
+  });
+
+  if (filteredRelated.length === 0 && targetCat) {
+    filteredRelated = candidateCourses.filter((c: any) => {
+      const courseCat =
+        typeof c.category === 'string'
+          ? c.category.trim().toLowerCase()
+          : c.category?._id?.toString().trim().toLowerCase() || '';
+      return courseCat === targetCat;
+    });
+  }
+
+  const relatedPrograms = filteredRelated.slice(0, 3).map((prog: any) => {
+    let subLogo = '';
+    if (prog.subcategory) {
+      const subIdStr =
+        typeof prog.subcategory === 'object'
+          ? prog.subcategory?._id?.toString()
+          : prog.subcategory?.toString();
+      const subNameStr =
+        typeof prog.subcategory === 'string' ? prog.subcategory.trim().toLowerCase() : '';
+
+      if (subIdStr && subcategoriesLogoMap[subIdStr]) {
+        subLogo = subcategoriesLogoMap[subIdStr];
+      } else if (subNameStr && subcategoriesLogoMap[subNameStr]) {
+        subLogo = subcategoriesLogoMap[subNameStr];
+      }
+    }
+
+    const progCatKey =
+      typeof prog.category === 'string'
+        ? prog.category.trim().toLowerCase()
+        : prog.category?._id?.toString() || '';
+    const progCategorySlug =
+      categoriesSlugMap[progCatKey] ||
+      (typeof prog.category === 'string' ? toSlug(prog.category) : mainCatSlug);
+
+    return {
+      ...prog,
+      resolvedLogo: subLogo || prog.logoImage || prog.image || prog.heroProviderLogoUrl,
+      resolvedCategorySlug: progCategorySlug,
+    };
+  });
 
   const isIndia = userRegion === 'IN';
   const amount = isIndia ? (plainCourse.inrPrice || 0) : (plainCourse.usdPrice || 0);
@@ -147,20 +341,22 @@ export default async function CourseDetailPage({
         <PMPHeroSection course={plainCourse} formattedCategory={plainCourse.category} />
         <StickyBottomBar />
         <CourseOverview course={plainCourse} />
-        <CourseCurriculum course={plainCourse} />
+        <CourseCurriculum course={plainCourse} subcategoryData={resolvedSubcategory} />
         <CourseTrainingOptions course={plainCourse} priceDetails={priceDetails} />
         <CourseExamDetails course={plainCourse} />
         <CourseBenefits course={plainCourse} isIndia={isIndia} />
-        <CourseAdvisor course={plainCourse} />
-        <CourseReviews course={plainCourse} />
-        <CourseTools course={plainCourse} />
-        <CoursePathSalaries course={plainCourse} isIndia={isIndia} />
-        <CourseCareerSupport course={plainCourse} />
+        <CourseAdvisor course={plainCourse} subcategoryData={resolvedSubcategory} />
+        <CourseReviews course={plainCourse} subcategoryData={resolvedSubcategory} />
+        <CourseTools course={plainCourse} subcategoryData={resolvedSubcategory} />
+        <CoursePathSalaries course={plainCourse} isIndia={isIndia} subcategoryData={resolvedSubcategory} />
+        <CourseCareerSupport course={plainCourse} subcategoryData={resolvedSubcategory} />
         <RelatedPrograms
           category={plainCourse.category}
           subcategory={plainCourse.subcategory}
           currentSlug={plainCourse.slug}
           isIndia={isIndia}
+          initialPrograms={relatedPrograms}
+          initialCategorySlug={mainCatSlug}
         />
         <CourseFAQ course={plainCourse} />
         <CategoryBlogsSection

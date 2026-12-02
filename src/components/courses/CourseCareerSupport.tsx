@@ -6,11 +6,19 @@ import Image from 'next/image';
 import { Download } from 'lucide-react';
 import QuickInquiry from '@/components/shared/QuickInquiry';
 
-export default function CourseCareerSupport({ course }: { course?: any }) {
+export default function CourseCareerSupport({
+  course,
+  subcategoryData: initialSubcategoryData,
+}: {
+  course?: any;
+  subcategoryData?: any;
+}) {
   const [mounted, setMounted] = useState(false);
-  const [subcategoryData, setSubcategoryData] = useState<any>(null);
+  const [fetchedSubcategoryData, setFetchedSubcategoryData] = useState<any>(null);
   const [showBrochureModal, setShowBrochureModal] = useState(false);
   const [brochureUnlocked, setBrochureUnlocked] = useState(false);
+
+  const hasServerSubcategory = initialSubcategoryData !== undefined;
 
   useEffect(() => {
     setMounted(true);
@@ -36,6 +44,7 @@ export default function CourseCareerSupport({ course }: { course?: any }) {
   }, [showBrochureModal]);
 
   useEffect(() => {
+    if (hasServerSubcategory) return;
     if (!course?.subcategory && !course?.slug) return;
 
     let active = true;
@@ -72,16 +81,18 @@ export default function CourseCareerSupport({ course }: { course?: any }) {
           matches[0] ||
           null;
 
-        setSubcategoryData(selectedSub);
+        setFetchedSubcategoryData(selectedSub);
       })
       .catch(() => {});
 
     return () => {
       active = false;
     };
-  }, [course?.subcategory, course?.slug]);
+  }, [hasServerSubcategory, course?.subcategory, course?.slug]);
 
   if (!course) return null;
+
+  const subcategoryData = hasServerSubcategory ? initialSubcategoryData : fetchedSubcategoryData;
 
   const supportItems =
     Array.isArray(subcategoryData?.careerSupportItems) && subcategoryData.careerSupportItems.length > 0

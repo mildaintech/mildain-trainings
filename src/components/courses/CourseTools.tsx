@@ -2,15 +2,24 @@
 
 import React, { useState, useEffect } from "react";
 
-export default function CourseTools({ course }: { course?: any }) {
-  const [subcategoryData, setSubcategoryData] = useState<any>(null);
+export default function CourseTools({
+  course,
+  subcategoryData: initialSubcategoryData,
+}: {
+  course?: any;
+  subcategoryData?: any;
+}) {
+  const [fetchedSubcategoryData, setFetchedSubcategoryData] = useState<any>(null);
+
+  const hasServerSubcategory = initialSubcategoryData !== undefined;
 
   useEffect(() => {
+    if (hasServerSubcategory) return;
     if (course?.subcategory) {
       const cached = sessionStorage.getItem(`subcat_${course.subcategory}`);
       if (cached) {
         try {
-          setSubcategoryData(JSON.parse(cached));
+          setFetchedSubcategoryData(JSON.parse(cached));
         } catch (e) {}
       }
 
@@ -19,24 +28,26 @@ export default function CourseTools({ course }: { course?: any }) {
         .then(data => {
           const subcategories = Array.isArray(data) ? data : (data.data || []);
           const target = course.subcategory.trim().toLowerCase();
-          
+
           const selectedSub = subcategories.find(
             (s: any) =>
               s.name?.trim().toLowerCase() === target ||
               s.slug?.trim().toLowerCase() === target ||
               s._id === course.subcategory
           );
-          
+
           if (selectedSub) {
-            setSubcategoryData(selectedSub);
+            setFetchedSubcategoryData(selectedSub);
             sessionStorage.setItem(`subcat_${course.subcategory}`, JSON.stringify(selectedSub));
           }
         })
         .catch(() => {});
     }
-  }, [course?.subcategory]);
+  }, [hasServerSubcategory, course?.subcategory]);
 
   if (!course) return null;
+
+  const subcategoryData = hasServerSubcategory ? initialSubcategoryData : fetchedSubcategoryData;
 
   const toolsList =
     subcategoryData?.toolsList?.length > 0
@@ -65,6 +76,8 @@ export default function CourseTools({ course }: { course?: any }) {
                   src={tool.logo}
                   alt={tool.logoAlt || "Tool"}
                   title={tool.logoTitle || ""}
+                  loading="lazy"
+                  decoding="async"
                   className="h-14 w-full object-contain transition-transform duration-300 hover:scale-105"
                 />
               )}

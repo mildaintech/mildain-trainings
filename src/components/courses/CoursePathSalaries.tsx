@@ -2,10 +2,21 @@
 
 import React, { useState, useEffect } from 'react';
 
-export default function CoursePathSalaries({ course, isIndia }: { course?: any; isIndia?: boolean }) {
-  const [subcategoryData, setSubcategoryData] = useState<any>(null);
+export default function CoursePathSalaries({
+  course,
+  isIndia,
+  subcategoryData: initialSubcategoryData,
+}: {
+  course?: any;
+  isIndia?: boolean;
+  subcategoryData?: any;
+}) {
+  const [fetchedSubcategoryData, setFetchedSubcategoryData] = useState<any>(null);
+
+  const hasServerSubcategory = initialSubcategoryData !== undefined;
 
   useEffect(() => {
+    if (hasServerSubcategory) return;
     if (!course?.subcategory && !course?.slug) return;
 
     let active = true;
@@ -37,16 +48,18 @@ export default function CoursePathSalaries({ course, isIndia }: { course?: any; 
           matches[0] ||
           null;
 
-        setSubcategoryData(selectedSub);
+        setFetchedSubcategoryData(selectedSub);
       })
       .catch(() => {});
 
     return () => {
       active = false;
     };
-  }, [course?.subcategory, course?.slug]);
+  }, [hasServerSubcategory, course?.subcategory, course?.slug]);
 
   if (!course) return null;
+
+  const subcategoryData = hasServerSubcategory ? initialSubcategoryData : fetchedSubcategoryData;
 
   const heading =
     subcategoryData?.pathSalariesHeading?.trim() || course?.pathSalariesHeading || 'Path & Salaries';
@@ -90,7 +103,7 @@ export default function CoursePathSalaries({ course, isIndia }: { course?: any; 
             let displaySalary = salaryValue ? String(salaryValue) : 'N/A';
 
             if (displaySalary !== 'N/A') {
-              const symbol = isIndia ? '₹' : '$';
+              const symbol = isIndia ? '\u20B9' : '$';
               if (!displaySalary.includes(symbol)) {
                 displaySalary = `${symbol} ${displaySalary}`;
               }

@@ -16,17 +16,26 @@ export default function RelatedPrograms({
   subcategory,
   currentSlug,
   isIndia,
+  initialPrograms,
+  initialCategorySlug,
 }: {
   category?: string;
   subcategory?: string;
   currentSlug?: string;
   isIndia?: boolean;
+  initialPrograms?: any[];
+  initialCategorySlug?: string;
 }) {
-  const [programs, setPrograms] = useState<any[]>([]);
-  const [resolvedCategorySlug, setResolvedCategorySlug] = useState<string>('');
-  const [loading, setLoading] = useState(true);
+  const hasServerData = initialPrograms !== undefined;
+  const [programs, setPrograms] = useState<any[]>(initialPrograms || []);
+  const [resolvedCategorySlug, setResolvedCategorySlug] = useState<string>(
+    initialCategorySlug || (typeof category === 'string' ? toSlug(category) : '')
+  );
+  const [loading, setLoading] = useState(!hasServerData);
 
   useEffect(() => {
+    if (hasServerData) return;
+
     let active = true;
 
     async function fetchRelatedData() {
@@ -177,11 +186,11 @@ export default function RelatedPrograms({
     return () => {
       active = false;
     };
-  }, [category, subcategory, currentSlug]);
+  }, [hasServerData, category, subcategory, currentSlug]);
 
   const formatPrice = (inrPrice: number, usdPrice: number) => {
     if (isIndia) {
-      return inrPrice ? `₹${inrPrice.toLocaleString('en-IN')}` : 'Contact for Price';
+      return inrPrice ? `\u20B9${inrPrice.toLocaleString('en-IN')}` : 'Contact for Price';
     }
     return usdPrice ? `$${usdPrice.toLocaleString('en-US')}` : 'Contact for Price';
   };

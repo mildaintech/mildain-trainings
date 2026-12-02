@@ -1,70 +1,45 @@
-import { headers } from 'next/headers';
+import { connectToDatabase } from '@/lib/db';
+import Course from '@/models/Course';
+import Category from '@/models/Category';
 import ExplorePrograms from './ExplorePrograms';
 import type { ProgramCourse, ProgramCategory } from '@/lib/usePrograms';
 
-const COURSE_FIELDS = [
-  '_id',
-  'title',
-  'slug',
-  'category',
-  'provider',
-  'duration',
-  'cohortStarts',
-  'badge',
-  'image',
-  'bannerImage',
-  'logoImage',
-  'isMostPopular',
-  'popularOrder',
-  'displayOrder',
-] as const;
+const COURSE_SELECT =
+  '_id title slug category provider duration cohortStarts badge image bannerImage logoImage isMostPopular popularOrder displayOrder';
 
-const CATEGORY_FIELDS = ['_id', 'name', 'displayOrder'] as const;
-
-const pick = (source: Record<string, unknown>, fields: readonly string[]) => {
-  const result: Record<string, unknown> = {};
-  for (const key of fields) {
-    if (source[key] !== undefined) result[key] = source[key];
-  }
-  return result;
-};
-
-async function getBaseUrl() {
-  const h = await headers();
-  const host = h.get('x-forwarded-host') ?? h.get('host') ?? 'localhost:3000';
-  const proto = h.get('x-forwarded-proto') ?? (host.startsWith('localhost') ? 'http' : 'https');
-  return `${proto}://${host}`;
-}
-
-async function getList(base: string, path: string): Promise<Record<string, unknown>[]> {
-  try {
-    const res = await fetch(`${base}${path}`, { next: { revalidate: 60 } });
-    if (!res.ok) return [];
-    const data = await res.json();
-    return Array.isArray(data) ? data : [];
-  } catch {
-    return [];
-  }
-}
+const CATEGORY_SELECT = '_id name displayOrder';
 
 export default async function ExploreProgramsServer() {
-  const base = await getBaseUrl();
+  try {
+    await connectToDatabase();
 
-  const [courses, categories] = await Promise.all([
-    getList(base, '/api/admin/courses?view=cards'),
-    getList(base, '/api/admin/categories'),
-  ]);
+    const [coursesRaw, categoriesRaw] = await Promise.all([
+      Course.find({ isActive: { $ne: false } })
+        .select(COURSE_SELECT)
+        .sort({ displayOrder: 1, createdAt: -1 })
+        .lean(),
+      Category.find({ isActive: { $ne: false } })
+        .select(CATEGORY_SELECT)
+        .sort({ displayOrder: 1, name: 1 })
+        .lean(),
+    ]);
 
-  if (courses.length === 0) {
+    const courses = JSON.parse(JSON.stringify(coursesRaw)) as ProgramCourse[];
+    const categories = JSON.parse(JSON.stringify(categoriesRaw)) as ProgramCategory[];
+
+    if (courses.length === 0) {
+      return <ExplorePrograms />;
+    }
+
+    return (
+      <ExplorePrograms
+        initialData={{
+          courses,
+          categories,
+        }}
+      />
+    );
+  } catch {
     return <ExplorePrograms />;
   }
-
-  return (
-    <ExplorePrograms
-      initialData={{
-        courses: courses.map((c) => pick(c, COURSE_FIELDS)) as unknown as ProgramCourse[],
-        categories: categories.map((c) => pick(c, CATEGORY_FIELDS)) as unknown as ProgramCategory[],
-      }}
-    />
-  );
 }

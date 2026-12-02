@@ -4,12 +4,20 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import Image from 'next/image';
 import { Play, ChevronLeft, ChevronRight, Quote, X } from 'lucide-react';
 
-export default function CourseReviews({ course }: { course?: any }) {
+export default function CourseReviews({
+  course,
+  subcategoryData: initialSubcategoryData,
+}: {
+  course?: any;
+  subcategoryData?: any;
+}) {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isMobile, setIsMobile] = useState(false);
   const [isVideoOpen, setIsVideoOpen] = useState(false);
-  const [subcategoryData, setSubcategoryData] = useState<any>(null);
+  const [fetchedSubcategoryData, setFetchedSubcategoryData] = useState<any>(null);
   const [isPaused, setIsPaused] = useState(false);
+
+  const hasServerSubcategory = initialSubcategoryData !== undefined;
 
   const touchStartX = useRef<number | null>(null);
   const touchEndX = useRef<number | null>(null);
@@ -24,6 +32,7 @@ export default function CourseReviews({ course }: { course?: any }) {
   }, []);
 
   useEffect(() => {
+    if (hasServerSubcategory) return;
     if (!course?.subcategory && !course?.slug) return;
 
     let active = true;
@@ -58,14 +67,16 @@ export default function CourseReviews({ course }: { course?: any }) {
           matches[0] ||
           null;
 
-        setSubcategoryData(selectedSub);
+        setFetchedSubcategoryData(selectedSub);
       })
       .catch(() => {});
 
     return () => {
       active = false;
     };
-  }, [course?.subcategory, course?.slug]);
+  }, [hasServerSubcategory, course?.subcategory, course?.slug]);
+
+  const subcategoryData = hasServerSubcategory ? initialSubcategoryData : fetchedSubcategoryData;
 
   const reviews =
     Array.isArray(subcategoryData?.reviews) && subcategoryData.reviews.length > 0

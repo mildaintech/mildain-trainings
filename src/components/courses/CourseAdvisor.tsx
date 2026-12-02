@@ -5,11 +5,20 @@ import Image from 'next/image';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 
-export default function CourseAdvisor({ course }: { course?: any }) {
+export default function CourseAdvisor({
+  course,
+  subcategoryData: initialSubcategoryData,
+}: {
+  course?: any;
+  subcategoryData?: any;
+}) {
   const [currentIndex, setCurrentIndex] = useState(0);
-  const [subcategoryData, setSubcategoryData] = useState<any>(null);
+  const [fetchedSubcategoryData, setFetchedSubcategoryData] = useState<any>(null);
+
+  const hasServerSubcategory = initialSubcategoryData !== undefined;
 
   useEffect(() => {
+    if (hasServerSubcategory) return;
     if (!course?.subcategory && !course?.slug) return;
 
     let active = true;
@@ -36,14 +45,16 @@ export default function CourseAdvisor({ course }: { course?: any }) {
           matches[0] ||
           null;
 
-        setSubcategoryData(selectedSub);
+        setFetchedSubcategoryData(selectedSub);
       })
       .catch(() => {});
 
     return () => {
       active = false;
     };
-  }, [course?.subcategory, course?.slug]);
+  }, [hasServerSubcategory, course?.subcategory, course?.slug]);
+
+  const subcategoryData = hasServerSubcategory ? initialSubcategoryData : fetchedSubcategoryData;
 
   const advisors =
     Array.isArray(subcategoryData?.advisors) && subcategoryData.advisors.length > 0
