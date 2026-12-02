@@ -6,7 +6,7 @@ import { connectToDatabase } from "@/lib/db";
 import Course from "@/models/Course";
 import { generateCourseProductSchema } from '@/lib/schema';
 import PMPHeroSection from "@/components/courses/PMPHeroSection";
-import CourseStickyNav from '@/components/courses/CourseStickyNav';
+import StickyBottomBar from '@/components/shared/StickyBottomBar';
 import CourseOverview from '@/components/courses/CourseOverview';
 import CourseCurriculum from '@/components/courses/CourseCurriculum';
 import CourseTrainingOptions from '@/components/courses/CourseTrainingOptions';
@@ -145,7 +145,7 @@ export default async function CourseDetailPage({
 
       <div className="flex-grow bg-gradient-to-r from-[#ebf7f3]">
         <PMPHeroSection course={plainCourse} formattedCategory={plainCourse.category} />
-        <CourseStickyNav />
+        <StickyBottomBar />
         <CourseOverview course={plainCourse} />
         <CourseCurriculum course={plainCourse} />
         <CourseTrainingOptions course={plainCourse} priceDetails={priceDetails} />

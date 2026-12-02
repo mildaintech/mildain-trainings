@@ -137,15 +137,10 @@ export default function ContactForm() {
       const result = await dbResponse.json().catch(() => ({}));
 
       if (dbResponse.ok && result.success !== false) {
-        const submittedName = formData.fullName.trim();
-        const submittedSubject = formData.subject.trim() || 'Contact Inquiry';
         setFormData({ fullName: '', email: '', subject: '', message: '' });
         setPhone('');
         resetSecurity();
-        const params = new URLSearchParams();
-        if (submittedName) params.set('name', submittedName);
-        params.set('type', submittedSubject);
-        router.push(`/thank-you?${params.toString()}`);
+        router.push('/thank-you');
       } else {
         setErrors({
           ...errors,

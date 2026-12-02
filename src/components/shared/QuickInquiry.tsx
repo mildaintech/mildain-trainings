@@ -197,11 +197,7 @@ export default function QuickInquiry({
         }
 
         if (onClose) onClose();
-        const params = new URLSearchParams();
-        if (submittedLead.fullName) params.set('name', submittedLead.fullName);
-        if (courseName) params.set('course', courseName);
-        params.set('type', inquiryType);
-        router.push(`/thank-you?${params.toString()}`);
+        router.push('/thank-you');
       } else {
         setErrors({
           ...errors,

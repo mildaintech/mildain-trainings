@@ -1,9 +1,17 @@
+
 import type { NextConfig } from 'next';
 
 const redirectRules: [string, string][] = [
+  // Cyber Security
   ['/cyber-security/cisa-certification-training', '/courses/cisa-certification-training'],
   ['/cyber-security/cism-certification-training', '/courses/cism-certification-training'],
   ['/cyber-security/crisc-certification-training', '/courses/crisc-certification-training'],
+
+  // New 301 Redirects
+  ['/courses/cisa-certification-course', '/courses/cisa-certification-training'],
+  ['/courses/cism-certification-course', '/courses/cism-certification-training'],
+  ['/telecom-training/interconnect-billing', '/courses/interconnect-billing-training'],
+
   ['/comptia-a-plus-training-course', '/courses/comptia-a-plus-certification-training'],
   ['/comptia-security-plus-training-course', '/courses/comptia-security-plus-certification-training'],
   ['/courses/google-cloud-platform-training', '/courses/gcp-course'],

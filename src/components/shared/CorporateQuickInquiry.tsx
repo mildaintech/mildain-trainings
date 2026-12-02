@@ -171,15 +171,11 @@ export default function CorporateQuickInquiry({ onClose }: CorporateQuickInquiry
       const result = await dbResponse.json().catch(() => ({}));
 
       if (dbResponse.ok && result.success !== false) {
-        const submittedName = formData.fullName.trim();
         setFormData({ fullName: '', email: '', message: '' });
         setPhone('');
         resetSecurity();
         if (onClose) onClose();
-        const params = new URLSearchParams();
-        if (submittedName) params.set('name', submittedName);
-        params.set('type', 'Corporate Training');
-        router.push(`/thank-you?${params.toString()}`);
+        router.push('/thank-you');
       } else {
         setErrors({
           ...errors,

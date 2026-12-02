@@ -140,14 +140,10 @@ export default function InquiryForm() {
       const result = await dbResponse.json().catch(() => ({}));
 
       if (dbResponse.ok && result.success !== false) {
-        const submittedName = formData.fullName.trim();
         setFormData({ fullName: '', email: '', message: '' });
         setPhone('');
         resetSecurity();
-        const params = new URLSearchParams();
-        if (submittedName) params.set('name', submittedName);
-        params.set('type', 'Course Guidance Inquiry');
-        router.push(`/thank-you?${params.toString()}`);
+        router.push('/thank-you');
       } else {
         setErrors({
           ...errors,
