@@ -33,6 +33,11 @@ export async function POST(req: Request) {
       );
     }
 
+    const pageUrl =
+      typeof body.pageUrl === 'string' && body.pageUrl.trim()
+        ? body.pageUrl.trim()
+        : req.headers.get('referer') || 'Direct / Unknown';
+
     await connectToDatabase();
 
     const newInquiry = await Inquiry.create({
@@ -60,8 +65,8 @@ export async function POST(req: Request) {
         country: body.country,
         inquiryType: body.inquiryType || 'Course Inquiry',
         source: body.source || 'Website',
+        pageUrl,
         message: body.message,
-        ip: guard.ip,
       }),
     ]);
 
