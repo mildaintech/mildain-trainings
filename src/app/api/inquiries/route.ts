@@ -4,6 +4,7 @@ import Inquiry from '@/models/Inquiry';
 import { verifyLeadRequest } from '@/lib/leadGuard';
 import { pushLeadToZoho } from '@/lib/zohoLead';
 import { sendLeadEmails } from '@/lib/leadMailer';
+import { resolveIpLocation } from '@/lib/ipGeo';
 
 export async function GET() {
   try {
@@ -36,39 +37,66 @@ export async function POST(req: Request) {
     const pageUrl =
       typeof body.pageUrl === 'string' && body.pageUrl.trim()
         ? body.pageUrl.trim()
-        : req.headers.get('referer') || 'Direct / Unknown';
+        : req.headers.get('referer') || '';
+
+    const landingUrl =
+      typeof body.landingUrl === 'string' && body.landingUrl.trim()
+        ? body.landingUrl.trim()
+        : pageUrl;
+
+    const referrer = typeof body.referrer === 'string' ? body.referrer.trim() : '';
 
     await connectToDatabase();
 
-    const newInquiry = await Inquiry.create({
+    const [newInquiry, geo] = await Promise.all([
+      Inquiry.create({
+        fullName: body.fullName,
+        email: body.email,
+        phone: body.phone,
+        country: body.country,
+        message: body.message,
+      }),
+      resolveIpLocation(guard.ip),
+    ]);
+
+    const resolvedCountry = (body.country || '').trim() || geo?.country || '';
+
+    const zohoSynced = await pushLeadToZoho({
       fullName: body.fullName,
       email: body.email,
       phone: body.phone,
-      country: body.country,
+      country: resolvedCountry,
+      company: body.company,
+      participants: body.participants,
+      batch: body.batch,
       message: body.message,
+      inquiryType: body.course || body.inquiryType || 'Course Inquiry',
+      source: body.source || 'Website',
+      landingUrl,
+      pageUrl,
+      referrer,
+      ip: geo?.ip || guard.ip,
+      location: geo?.formatted || '',
     });
 
-    await Promise.allSettled([
-      pushLeadToZoho({
-        fullName: body.fullName,
-        email: body.email,
-        phone: body.phone,
-        country: body.country,
-        message: body.message,
-        inquiryType: body.inquiryType || 'Course Inquiry',
-        source: body.source || 'Website',
-      }),
-      sendLeadEmails({
-        fullName: body.fullName,
-        email: body.email,
-        phone: body.phone,
-        country: body.country,
-        inquiryType: body.inquiryType || 'Course Inquiry',
-        source: body.source || 'Website',
-        pageUrl,
-        message: body.message,
-      }),
-    ]);
+    await sendLeadEmails({
+      fullName: body.fullName,
+      email: body.email,
+      phone: body.phone,
+      country: resolvedCountry,
+      company: body.company,
+      participants: body.participants,
+      batch: body.batch,
+      inquiryType: body.course || body.inquiryType || 'Course Inquiry',
+      source: body.source || 'Website',
+      landingUrl,
+      pageUrl,
+      referrer,
+      message: body.message,
+      ip: geo?.ip || guard.ip,
+      location: geo?.formatted || '',
+      zohoSynced,
+    });
 
     return NextResponse.json(
       { success: true, data: newInquiry },

@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { captureClientAttribution } from '@/lib/leadTracking';
 
 declare global {
   interface Window {
@@ -68,6 +69,7 @@ export function useLeadSecurity() {
 
   useEffect(() => {
     formLoadedAtRef.current = Date.now();
+    captureClientAttribution();
     if (!siteKey) return;
 
     let cancelled = false;
@@ -137,10 +139,15 @@ export function useLeadSecurity() {
       });
     }
 
+    const attribution = captureClientAttribution();
+
     return {
       website: honeypot,
       formLoadedAt: formLoadedAtRef.current,
       recaptchaToken,
+      landingUrl: attribution.landingUrl,
+      pageUrl: attribution.pageUrl,
+      referrer: attribution.referrer,
     };
   }, [honeypot, siteKey]);
 

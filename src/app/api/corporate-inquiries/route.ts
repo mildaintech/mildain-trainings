@@ -4,6 +4,7 @@ import CorporateInquiry from '@/models/CorporateInquiry';
 import { verifyLeadRequest } from '@/lib/leadGuard';
 import { pushLeadToZoho } from '@/lib/zohoLead';
 import { sendLeadEmails } from '@/lib/leadMailer';
+import { resolveIpLocation } from '@/lib/ipGeo';
 
 export async function POST(req: Request) {
   try {
@@ -20,39 +21,69 @@ export async function POST(req: Request) {
       );
     }
 
+    const pageUrl =
+      typeof body.pageUrl === 'string' && body.pageUrl.trim()
+        ? body.pageUrl.trim()
+        : req.headers.get('referer') || '';
+
+    const landingUrl =
+      typeof body.landingUrl === 'string' && body.landingUrl.trim()
+        ? body.landingUrl.trim()
+        : pageUrl;
+
+    const referrer = typeof body.referrer === 'string' ? body.referrer.trim() : '';
+
     await connectToDatabase();
 
-    const newInquiry = await CorporateInquiry.create({
+    const [newInquiry, geo] = await Promise.all([
+      CorporateInquiry.create({
+        fullName: body.fullName,
+        email: body.email,
+        phone: body.phone,
+        country: body.country,
+        message: body.message,
+        inquiryType: body.inquiryType || 'Corporate Training',
+        source: body.source || 'Corporate Page',
+      }),
+      resolveIpLocation(guard.ip),
+    ]);
+
+    const resolvedCountry = (body.country || '').trim() || geo?.country || '';
+
+    const zohoSynced = await pushLeadToZoho({
       fullName: body.fullName,
       email: body.email,
       phone: body.phone,
-      country: body.country,
+      country: resolvedCountry,
+      company: body.company,
+      participants: body.participants,
       message: body.message,
-      inquiryType: body.inquiryType || 'Corporate',
+      inquiryType: body.inquiryType || 'Corporate Training',
       source: body.source || 'Corporate Page',
+      landingUrl,
+      pageUrl,
+      referrer,
+      ip: geo?.ip || guard.ip,
+      location: geo?.formatted || '',
     });
 
-    await Promise.allSettled([
-      pushLeadToZoho({
-        fullName: body.fullName,
-        email: body.email,
-        phone: body.phone,
-        country: body.country,
-        message: body.message,
-        inquiryType: body.inquiryType || 'Corporate',
-        source: body.source || 'Corporate Page',
-      }),
-      sendLeadEmails({
-        fullName: body.fullName,
-        email: body.email,
-        phone: body.phone,
-        country: body.country,
-        inquiryType: body.inquiryType || 'Corporate',
-        source: body.source || 'Corporate Page',
-        message: body.message,
-        ip: guard.ip,
-      }),
-    ]);
+    await sendLeadEmails({
+      fullName: body.fullName,
+      email: body.email,
+      phone: body.phone,
+      country: resolvedCountry,
+      company: body.company,
+      participants: body.participants,
+      inquiryType: body.inquiryType || 'Corporate Training',
+      source: body.source || 'Corporate Page',
+      landingUrl,
+      pageUrl,
+      referrer,
+      message: body.message,
+      ip: geo?.ip || guard.ip,
+      location: geo?.formatted || '',
+      zohoSynced,
+    });
 
     return NextResponse.json({ success: true, data: newInquiry }, { status: 201 });
   } catch {

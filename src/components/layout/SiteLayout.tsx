@@ -1,16 +1,24 @@
 'use client';
 
+import { useEffect } from 'react';
 import { usePathname } from 'next/navigation';
 import PromoBanner from '@/components/layout/PromoBanner';
 import SnowEffect from '@/components/SnowEffect';
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
 import WhatsAppWidget from '../shared/WhatsAppWidget';
+import { captureClientAttribution } from '@/lib/leadTracking';
 
 export function SiteLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const excludedRoutes = ['/admin', '/student', '/login', '/register','/checkout'];
+  const excludedRoutes = ['/admin', '/student', '/login', '/register', '/checkout'];
   const isExcluded = excludedRoutes.some(route => pathname === route || pathname.startsWith(`${route}/`));
+
+  useEffect(() => {
+    if (!isExcluded) {
+      captureClientAttribution();
+    }
+  }, [pathname, isExcluded]);
 
   if (isExcluded) return <>{children}</>;
 

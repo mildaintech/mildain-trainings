@@ -1,16 +1,24 @@
 import nodemailer from 'nodemailer';
+import { cleanTrackingUrl, parseTrafficAttribution } from './leadTracking';
 
 export interface LeadEmailPayload {
   fullName: string;
   email: string;
   phone: string;
   country?: string;
+  company?: string;
+  participants?: string | number;
+  batch?: string;
   subject?: string;
   inquiryType?: string;
   source?: string;
+  landingUrl?: string;
   pageUrl?: string;
+  referrer?: string;
   message?: string;
   ip?: string;
+  location?: string;
+  zohoSynced?: boolean;
 }
 
 function escapeHtml(value: string): string {
@@ -22,12 +30,13 @@ function escapeHtml(value: string): string {
     .replace(/'/g, '&#039;');
 }
 
-function sanitizeUrl(value?: string): string {
-  const trimmed = (value || '').trim();
-  if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
-    return trimmed;
+function buildWhatsAppUrl(phone: string, country?: string): string {
+  const digits = (phone || '').replace(/\D/g, '');
+  if (digits.length < 7) return '';
+  if (digits.length === 10 && (!country || /india|^in$/i.test(country.trim()))) {
+    return `https://wa.me/91${digits}`;
   }
-  return '';
+  return `https://wa.me/${digits}`;
 }
 
 function createTransporter() {
@@ -46,29 +55,169 @@ function createTransporter() {
   });
 }
 
+function renderOptionalRow(label: string, valueHtml: string): string {
+  return `
+    <tr>
+      <td style="padding: 11px 0; border-bottom: 1px solid #f1f5f9; width: 165px; font-weight: 600; color: #64748b; vertical-align: top;">
+        ${escapeHtml(label)}
+      </td>
+      <td style="padding: 11px 0; border-bottom: 1px solid #f1f5f9; color: #0f172a; font-size: 14px;">
+        ${valueHtml}
+      </td>
+    </tr>
+  `;
+}
+
 export async function sendLeadEmails(lead: LeadEmailPayload): Promise<void> {
   const transporter = createTransporter();
   if (!transporter) return;
 
   const fromAddress = `"Mildain Trainings" <${process.env.SMTP_USER}>`;
   const adminEmail = process.env.ADMIN_NOTIFICATION_EMAIL || process.env.SMTP_USER;
+
   const safeName = escapeHtml(lead.fullName);
   const safeEmail = escapeHtml(lead.email);
   const safePhone = escapeHtml(lead.phone);
-  const safeCountry = escapeHtml(lead.country || 'Not Specified');
-  const safeType = escapeHtml(lead.subject || lead.inquiryType || 'General Inquiry');
-  const safeSource = escapeHtml(lead.source || 'Website Form');
-  const safeMessage = escapeHtml(lead.message?.trim() || 'No message provided');
-  const validPageUrl = sanitizeUrl(lead.pageUrl);
-  const safePageUrl = escapeHtml(lead.pageUrl?.trim() || 'Direct / Unknown');
-  const pageUrlCell = validPageUrl
-    ? `<a href="${escapeHtml(validPageUrl)}" target="_blank" rel="noopener noreferrer" style="color: #1d4ed8; text-decoration: none; font-weight: 500; word-break: break-all;">${safePageUrl}</a>`
-    : `<span style="color: #475569;">${safePageUrl}</span>`;
+  const cleanTel = (lead.phone || '').replace(/[^\d+]/g, '');
+  const whatsappUrl = buildWhatsAppUrl(lead.phone, lead.country);
+
+  const courseOrSubject = (lead.subject || lead.inquiryType || '').trim();
+  const safeType = escapeHtml(courseOrSubject || 'General Inquiry');
+  const safeSource = escapeHtml((lead.source || 'Website Form').trim());
+  const trimmedMessage = (lead.message || '').trim();
+  const safeMessage = escapeHtml(trimmedMessage);
+
+  const cleanedLanding = cleanTrackingUrl(lead.landingUrl);
+  const cleanedPage = cleanTrackingUrl(lead.pageUrl);
+  const primaryTrackingUrl = cleanedLanding || cleanedPage;
+  const hasDistinctSubmittedPage = Boolean(
+    cleanedLanding && cleanedPage && cleanedLanding !== cleanedPage
+  );
+
+  const traffic = parseTrafficAttribution(cleanedLanding, cleanedPage, lead.referrer);
+
   const submittedAt = new Date().toLocaleString('en-IN', {
     timeZone: 'Asia/Kolkata',
     dateStyle: 'medium',
     timeStyle: 'short',
   });
+
+  const adminRows: string[] = [];
+
+  adminRows.push(renderOptionalRow('Full Name', `<strong>${safeName}</strong>`));
+  adminRows.push(
+    renderOptionalRow(
+      'Email Address',
+      `<a href="mailto:${safeEmail}" style="color: #1d4ed8; text-decoration: none; font-weight: 500;">${safeEmail}</a>`
+    )
+  );
+  adminRows.push(
+    renderOptionalRow(
+      'Phone Number',
+      `<a href="tel:${escapeHtml(cleanTel)}" style="color: #1d4ed8; text-decoration: none; font-weight: 600;">${safePhone}</a>`
+    )
+  );
+
+  if (courseOrSubject) {
+    adminRows.push(renderOptionalRow('Course / Interest', `<strong>${safeType}</strong>`));
+  }
+
+  if (lead.company && lead.company.trim()) {
+    adminRows.push(renderOptionalRow('Company', escapeHtml(lead.company.trim())));
+  }
+
+  if (lead.participants !== undefined && lead.participants !== null && String(lead.participants).trim() !== '') {
+    adminRows.push(renderOptionalRow('Participants', escapeHtml(String(lead.participants).trim())));
+  }
+
+  if (lead.batch && lead.batch.trim()) {
+    adminRows.push(renderOptionalRow('Preferred Batch', escapeHtml(lead.batch.trim())));
+  }
+
+  if (lead.country && lead.country.trim()) {
+    adminRows.push(renderOptionalRow('Country', escapeHtml(lead.country.trim())));
+  }
+
+  adminRows.push(
+    renderOptionalRow(
+      'Form Source',
+      `<span style="display: inline-block; background-color: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; padding: 2px 10px; border-radius: 999px; font-size: 12px; font-weight: 600;">${safeSource}</span>`
+    )
+  );
+
+  const badgeBg = traffic.isPaid ? '#fef3c7' : '#f1f5f9';
+  const badgeColor = traffic.isPaid ? '#92400e' : '#334155';
+  const badgeBorder = traffic.isPaid ? '#fcd34d' : '#cbd5e1';
+  const trafficHtml = `
+    <span style="display: inline-block; background-color: ${badgeBg}; color: ${badgeColor}; border: 1px solid ${badgeBorder}; padding: 2px 10px; border-radius: 999px; font-size: 12px; font-weight: 700;">
+      ${escapeHtml(traffic.sourceLabel)}
+    </span>
+    ${
+      traffic.campaignDetail
+        ? `<div style="margin-top: 4px; font-size: 12px; color: #475569;">${escapeHtml(traffic.campaignDetail)}</div>`
+        : ''
+    }
+  `;
+  adminRows.push(renderOptionalRow('Traffic Source', trafficHtml));
+
+  if (primaryTrackingUrl) {
+    const label = hasDistinctSubmittedPage ? 'Landing URL (First Touch)' : 'Tracking / Page URL';
+    adminRows.push(
+      renderOptionalRow(
+        label,
+        `<a href="${escapeHtml(primaryTrackingUrl)}" target="_blank" rel="noopener noreferrer" style="color: #1d4ed8; text-decoration: none; font-size: 13px; word-break: break-all;">${escapeHtml(primaryTrackingUrl)}</a>`
+      )
+    );
+  }
+
+  if (hasDistinctSubmittedPage) {
+    adminRows.push(
+      renderOptionalRow(
+        'Submitted Page',
+        `<a href="${escapeHtml(cleanedPage)}" target="_blank" rel="noopener noreferrer" style="color: #1d4ed8; text-decoration: none; font-size: 13px; word-break: break-all;">${escapeHtml(cleanedPage)}</a>`
+      )
+    );
+  }
+
+  const trimmedIp = (lead.ip || '').trim();
+  const trimmedLoc = (lead.location || '').trim();
+  if (trimmedIp || trimmedLoc) {
+    const ipDisplay =
+      trimmedIp && trimmedLoc
+        ? `${escapeHtml(trimmedIp)} <span style="color: #475569;">(${escapeHtml(trimmedLoc)})</span>`
+        : escapeHtml(trimmedIp || trimmedLoc);
+    adminRows.push(renderOptionalRow('User IP & Location', ipDisplay));
+  }
+
+  const messageSectionHtml = trimmedMessage
+    ? `
+      <tr>
+        <td style="padding: 12px 32px 24px;">
+          <p style="margin: 0 0 8px; font-size: 12px; font-weight: 700; letter-spacing: 0.6px; text-transform: uppercase; color: #64748b;">
+            Message
+          </p>
+          <div style="background-color: #f8fafc; border-left: 4px solid #1d4ed8; border-top: 1px solid #e2e8f0; border-right: 1px solid #e2e8f0; border-bottom: 1px solid #e2e8f0; padding: 14px 16px; border-radius: 6px; font-size: 14px; line-height: 1.6; color: #0f172a; white-space: pre-wrap;">${safeMessage}</div>
+        </td>
+      </tr>
+    `
+    : '<tr><td style="padding-bottom: 16px;"></td></tr>';
+
+  const whatsappButtonHtml = whatsappUrl
+    ? `
+      <td style="padding-left: 10px;">
+        <a href="${escapeHtml(whatsappUrl)}" target="_blank" rel="noopener noreferrer" style="display: inline-block; background-color: #15803d; color: #ffffff; text-decoration: none; font-size: 13px; font-weight: 600; padding: 10px 18px; border-radius: 6px;">
+          WhatsApp Lead
+        </a>
+      </td>
+    `
+    : '';
+
+  const zohoStatusBadge =
+    typeof lead.zohoSynced === 'boolean'
+      ? lead.zohoSynced
+        ? ' &bull; Zoho CRM: <strong style="color: #15803d;">Synced</strong>'
+        : ' &bull; Zoho CRM: <strong style="color: #b45309;">Check Logs</strong>'
+      : '';
 
   const userHtml = `
     <!DOCTYPE html>
@@ -119,13 +268,17 @@ export async function sendLeadEmails(lead: LeadEmailPayload): Promise<void> {
                             <td style="padding: 5px 0;">${safePhone}</td>
                           </tr>
                           <tr>
-                            <td style="padding: 5px 0; color: #64748b; font-weight: 600;">Inquiry Type</td>
+                            <td style="padding: 5px 0; color: #64748b; font-weight: 600;">Program</td>
                             <td style="padding: 5px 0;">${safeType}</td>
                           </tr>
-                          <tr>
-                            <td style="padding: 5px 0; vertical-align: top; color: #64748b; font-weight: 600;">Message</td>
-                            <td style="padding: 5px 0; white-space: pre-wrap;">${safeMessage}</td>
-                          </tr>
+                          ${
+                            trimmedMessage
+                              ? `<tr>
+                                  <td style="padding: 5px 0; vertical-align: top; color: #64748b; font-weight: 600;">Message</td>
+                                  <td style="padding: 5px 0; white-space: pre-wrap;">${safeMessage}</td>
+                                </tr>`
+                              : ''
+                          }
                         </table>
                       </td>
                     </tr>
@@ -188,81 +341,17 @@ export async function sendLeadEmails(lead: LeadEmailPayload): Promise<void> {
               </tr>
               <tr>
                 <td style="background-color: #f8fafc; padding: 12px 32px; border-bottom: 1px solid #e2e8f0; font-size: 12px; color: #64748b;">
-                  Submitted on <strong style="color: #0f172a;">${submittedAt} IST</strong> &bull; Captured via <strong style="color: #0f172a;">${safeSource}</strong>
+                  Submitted on <strong style="color: #0f172a;">${submittedAt} IST</strong> &bull; Via <strong style="color: #0f172a;">${safeSource}</strong>
                 </td>
               </tr>
               <tr>
-                <td style="padding: 24px 32px 12px;">
+                <td style="padding: 20px 32px 8px;">
                   <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border-collapse: collapse; font-size: 14px;">
-                    <tr>
-                      <td style="padding: 12px 0; border-bottom: 1px solid #f1f5f9; width: 160px; font-weight: 600; color: #64748b;">
-                        Full Name
-                      </td>
-                      <td style="padding: 12px 0; border-bottom: 1px solid #f1f5f9; font-weight: 600; color: #0f172a;">
-                        ${safeName}
-                      </td>
-                    </tr>
-                    <tr>
-                      <td style="padding: 12px 0; border-bottom: 1px solid #f1f5f9; font-weight: 600; color: #64748b;">
-                        Email Address
-                      </td>
-                      <td style="padding: 12px 0; border-bottom: 1px solid #f1f5f9;">
-                        <a href="mailto:${safeEmail}" style="color: #1d4ed8; text-decoration: none; font-weight: 500;">${safeEmail}</a>
-                      </td>
-                    </tr>
-                    <tr>
-                      <td style="padding: 12px 0; border-bottom: 1px solid #f1f5f9; font-weight: 600; color: #64748b;">
-                        Phone Number
-                      </td>
-                      <td style="padding: 12px 0; border-bottom: 1px solid #f1f5f9;">
-                        <a href="tel:${safePhone}" style="color: #1d4ed8; text-decoration: none; font-weight: 500;">${safePhone}</a>
-                      </td>
-                    </tr>
-                    <tr>
-                      <td style="padding: 12px 0; border-bottom: 1px solid #f1f5f9; font-weight: 600; color: #64748b;">
-                        Country
-                      </td>
-                      <td style="padding: 12px 0; border-bottom: 1px solid #f1f5f9; color: #1e293b;">
-                        ${safeCountry}
-                      </td>
-                    </tr>
-                    <tr>
-                      <td style="padding: 12px 0; border-bottom: 1px solid #f1f5f9; font-weight: 600; color: #64748b;">
-                        Inquiry Type
-                      </td>
-                      <td style="padding: 12px 0; border-bottom: 1px solid #f1f5f9; color: #1e293b;">
-                        ${safeType}
-                      </td>
-                    </tr>
-                    <tr>
-                      <td style="padding: 12px 0; border-bottom: 1px solid #f1f5f9; font-weight: 600; color: #64748b;">
-                        Source
-                      </td>
-                      <td style="padding: 12px 0; border-bottom: 1px solid #f1f5f9;">
-                        <span style="display: inline-block; background-color: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600;">
-                          ${safeSource}
-                        </span>
-                      </td>
-                    </tr>
-                    <tr>
-                      <td style="padding: 12px 0; border-bottom: 1px solid #f1f5f9; font-weight: 600; color: #64748b; vertical-align: top;">
-                        Page URL
-                      </td>
-                      <td style="padding: 12px 0; border-bottom: 1px solid #f1f5f9; font-size: 13px;">
-                        ${pageUrlCell}
-                      </td>
-                    </tr>
+                    ${adminRows.join('')}
                   </table>
                 </td>
               </tr>
-              <tr>
-                <td style="padding: 12px 32px 24px;">
-                  <p style="margin: 0 0 8px; font-size: 12px; font-weight: 700; letter-spacing: 0.6px; text-transform: uppercase; color: #64748b;">
-                    Message / Course Interest
-                  </p>
-                  <div style="background-color: #f8fafc; border-left: 4px solid #1d4ed8; border-top: 1px solid #e2e8f0; border-right: 1px solid #e2e8f0; border-bottom: 1px solid #e2e8f0; padding: 14px 16px; border-radius: 6px; font-size: 14px; line-height: 1.6; color: #0f172a; white-space: pre-wrap;">${safeMessage}</div>
-                </td>
-              </tr>
+              ${messageSectionHtml}
               <tr>
                 <td style="padding: 0 32px 28px;">
                   <table role="presentation" cellspacing="0" cellpadding="0">
@@ -273,17 +362,18 @@ export async function sendLeadEmails(lead: LeadEmailPayload): Promise<void> {
                         </a>
                       </td>
                       <td>
-                        <a href="tel:${safePhone}" style="display: inline-block; background-color: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; text-decoration: none; font-size: 13px; font-weight: 600; padding: 10px 18px; border-radius: 6px;">
+                        <a href="tel:${escapeHtml(cleanTel)}" style="display: inline-block; background-color: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; text-decoration: none; font-size: 13px; font-weight: 600; padding: 10px 18px; border-radius: 6px;">
                           Call Lead
                         </a>
                       </td>
+                      ${whatsappButtonHtml}
                     </tr>
                   </table>
                 </td>
               </tr>
               <tr>
-                <td style="background-color: #f8fafc; padding: 16px 32px; border-top: 1px solid #e2e8f0; text-align: center; font-size: 12px; color: #94a3b8;">
-                  Automated lead notification from <strong style="color: #64748b;">mildaintrainings.com</strong>
+                <td style="background-color: #f8fafc; padding: 16px 32px; border-top: 1px solid #e2e8f0; text-align: center; font-size: 12px; color: #64748b;">
+                  Automated lead notification from <strong>mildaintrainings.com</strong>${zohoStatusBadge}
                 </td>
               </tr>
             </table>
