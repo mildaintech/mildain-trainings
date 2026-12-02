@@ -1,14 +1,39 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import Image from 'next/image';
 import { Download } from 'lucide-react';
 import QuickInquiry from '@/components/shared/QuickInquiry';
 
 export default function CourseCareerSupport({ course }: { course?: any }) {
+  const [mounted, setMounted] = useState(false);
   const [subcategoryData, setSubcategoryData] = useState<any>(null);
   const [showBrochureModal, setShowBrochureModal] = useState(false);
   const [brochureUnlocked, setBrochureUnlocked] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  useEffect(() => {
+    if (!showBrochureModal) return;
+
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setShowBrochureModal(false);
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [showBrochureModal]);
 
   useEffect(() => {
     if (!course?.subcategory && !course?.slug) return;
@@ -204,29 +229,32 @@ export default function CourseCareerSupport({ course }: { course?: any }) {
         </div>
       </div>
 
-      {showBrochureModal && (
-        <div
-          className="fixed inset-0 z-[250] flex items-center justify-center bg-black/60 backdrop-blur-xs p-4"
-          onClick={() => setShowBrochureModal(false)}
-        >
-          <div className="w-full max-w-5xl" onClick={(e) => e.stopPropagation()}>
-            <QuickInquiry
-              title="Download Career Support Brochure"
-              subtitle="Fill in your details below to view and download the brochure immediately."
-              submitLabel="Submit & Download Brochure"
-              inquiryType={course.title ? `${course.title} - Brochure Download` : 'Brochure Download'}
-              source="Career Support Brochure Modal"
-              courseName={course.title || ''}
-              onClose={() => setShowBrochureModal(false)}
-              onSuccess={() => {
-                setBrochureUnlocked(true);
-                setShowBrochureModal(false);
-                openAndDownloadBrochure();
-              }}
-            />
-          </div>
-        </div>
-      )}
+      {mounted &&
+        showBrochureModal &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 overflow-y-auto"
+            onClick={() => setShowBrochureModal(false)}
+          >
+            <div className="w-full max-w-5xl my-auto" onClick={(e) => e.stopPropagation()}>
+              <QuickInquiry
+                title="Download Career Support Brochure"
+                subtitle="Fill in your details below to view and download the brochure immediately."
+                submitLabel="Submit & Download Brochure"
+                inquiryType={course.title ? `${course.title} - Brochure Download` : 'Brochure Download'}
+                source="Career Support Brochure Modal"
+                courseName={course.title || ''}
+                onClose={() => setShowBrochureModal(false)}
+                onSuccess={() => {
+                  setBrochureUnlocked(true);
+                  setShowBrochureModal(false);
+                  openAndDownloadBrochure();
+                }}
+              />
+            </div>
+          </div>,
+          document.body
+        )}
     </div>
   );
 }
