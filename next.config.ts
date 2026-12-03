@@ -2,12 +2,10 @@
 import type { NextConfig } from 'next';
 
 const redirectRules: [string, string][] = [
-  // Cyber Security
   ['/cyber-security/cisa-certification-training', '/courses/cisa-certification-training'],
   ['/cyber-security/cism-certification-training', '/courses/cism-certification-training'],
   ['/cyber-security/crisc-certification-training', '/courses/crisc-certification-training'],
 
-  // New 301 Redirects
   ['/courses/cisa-certification-course', '/courses/cisa-certification-training'],
   ['/courses/cism-certification-course', '/courses/cism-certification-training'],
   ['/telecom-training/interconnect-billing', '/courses/interconnect-billing-training'],
@@ -87,6 +85,9 @@ const redirectRules: [string, string][] = [
   ['/ibm-courses/ibm-guardium-training', '/ibm'],
   ['/ibm-courses/ibm-maximo-asset-management-implementation', '/ibm'],
   ['/ibm-sterling-b2b-integrator-training', '/ibm'],
+  ['/ibm-sterling-course', '/ibm-sterling-training'],
+  ['/guidewire-certification-course', '/guidewire-certification-training'],
+
 
   ['/oracle-training', '/oracle'],
   ['/oracle-training/billing-and-revenue-management-convergent-charging', '/oracle'],
