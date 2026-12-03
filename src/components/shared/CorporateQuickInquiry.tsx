@@ -9,6 +9,8 @@ import { useLeadSecurity } from '@/hooks/useLeadSecurity';
 
 interface CorporateQuickInquiryProps {
   onClose?: () => void;
+  source?: string;
+  courseName?: string;
 }
 
 const highlights = [
@@ -48,10 +50,14 @@ function Label({ htmlFor, children, required }: { htmlFor: string; children: Rea
   );
 }
 
-export default function CorporateQuickInquiry({ onClose }: CorporateQuickInquiryProps) {
+export default function CorporateQuickInquiry({
+  onClose,
+  source = 'Corporate Page',
+  courseName = '',
+}: CorporateQuickInquiryProps) {
   const router = useRouter();
   const [formData, setFormData] = useState({
-    fullName: '',
+    companyName: '',
     email: '',
     message: '',
   });
@@ -62,7 +68,7 @@ export default function CorporateQuickInquiry({ onClose }: CorporateQuickInquiry
   const [userCountryName, setUserCountryName] = useState<string>('India');
 
   const [errors, setErrors] = useState({
-    fullName: '',
+    companyName: '',
     email: '',
     phone: '',
     message: '',
@@ -107,14 +113,14 @@ export default function CorporateQuickInquiry({ onClose }: CorporateQuickInquiry
 
   const validateForm = () => {
     let isValid = true;
-    const newErrors = { fullName: '', email: '', phone: '', message: '', global: '' };
+    const newErrors = { companyName: '', email: '', phone: '', message: '', global: '' };
 
-    const nameRegex = /^[A-Za-z\s]{3,50}$/;
-    if (!formData.fullName.trim()) {
-      newErrors.fullName = 'Full Name is required';
+    const companyRegex = /^[A-Za-z0-9\s&.,'-]{2,80}$/;
+    if (!formData.companyName.trim()) {
+      newErrors.companyName = 'Company name is required';
       isValid = false;
-    } else if (!nameRegex.test(formData.fullName)) {
-      newErrors.fullName = 'Please enter a valid name';
+    } else if (!companyRegex.test(formData.companyName.trim())) {
+      newErrors.companyName = 'Please enter a valid company name';
       isValid = false;
     }
 
@@ -154,11 +160,15 @@ export default function CorporateQuickInquiry({ onClose }: CorporateQuickInquiry
       const securityPayload = await executeSecurity();
 
       const payload = {
-        ...formData,
+        fullName: formData.companyName.trim(),
+        companyName: formData.companyName.trim(),
+        email: formData.email,
+        message: formData.message,
         phone,
         country: userCountryName,
+        courseName,
         inquiryType: 'Corporate',
-        source: 'Corporate Page',
+        source,
         ...securityPayload,
       };
 
@@ -171,7 +181,7 @@ export default function CorporateQuickInquiry({ onClose }: CorporateQuickInquiry
       const result = await dbResponse.json().catch(() => ({}));
 
       if (dbResponse.ok && result.success !== false) {
-        setFormData({ fullName: '', email: '', message: '' });
+        setFormData({ companyName: '', email: '', message: '' });
         setPhone('');
         resetSecurity();
         if (onClose) onClose();
@@ -200,7 +210,7 @@ export default function CorporateQuickInquiry({ onClose }: CorporateQuickInquiry
           type="button"
           onClick={onClose}
           aria-label="Close"
-          className="absolute right-4 top-4 z-20 rounded-full p-1.5 text-foreground/50 transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+          className="absolute right-4 top-4 z-20 cursor-pointer rounded-full p-1.5 text-foreground/50 transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
         >
           <X size={20} />
         </button>
@@ -258,20 +268,20 @@ export default function CorporateQuickInquiry({ onClose }: CorporateQuickInquiry
 
           <div className="grid gap-4 lg:grid-cols-2">
             <div>
-              <Label htmlFor="cqi-fullName" required>Full name</Label>
+              <Label htmlFor="cqi-companyName" required>Company name</Label>
               <input
-                id="cqi-fullName"
+                id="cqi-companyName"
                 type="text"
-                name="fullName"
-                autoComplete="name"
-                value={formData.fullName}
+                name="companyName"
+                autoComplete="organization"
+                value={formData.companyName}
                 onChange={handleChange}
-                placeholder="Enter your full name"
-                aria-invalid={!!errors.fullName}
-                aria-describedby={errors.fullName ? 'cqi-fullName-error' : undefined}
-                className={`${inputBase} ${fieldState(!!errors.fullName)}`}
+                placeholder="Enter your company name"
+                aria-invalid={!!errors.companyName}
+                aria-describedby={errors.companyName ? 'cqi-companyName-error' : undefined}
+                className={`${inputBase} ${fieldState(!!errors.companyName)}`}
               />
-              <FieldError id="cqi-fullName-error" message={errors.fullName} />
+              <FieldError id="cqi-companyName-error" message={errors.companyName} />
             </div>
 
             <div>
@@ -336,7 +346,7 @@ export default function CorporateQuickInquiry({ onClose }: CorporateQuickInquiry
           <button
             type="submit"
             disabled={isSubmitting}
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-btn-gradient text-sm font-semibold text-primary-foreground shadow-sm transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 focus-visible:ring-offset-card disabled:cursor-not-allowed disabled:opacity-70"
+            className="flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-lg bg-btn-gradient text-sm font-semibold text-primary-foreground shadow-sm transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 focus-visible:ring-offset-card disabled:cursor-not-allowed disabled:opacity-70"
           >
             {isSubmitting ? (
               <>

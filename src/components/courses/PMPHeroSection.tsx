@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { CheckCircle2, Star, Shield, ChevronRight } from 'lucide-react';
 import HeroInquiryModalButton from './HeroInquiryModalButton';
+import CorporateQuoteModalButton from './CorporateQuoteModalButton';
 
 export default function PMPHeroSection({
   course,
@@ -103,13 +104,11 @@ export default function PMPHeroSection({
             {(course?.quoteText || course?.quoteLinkText) && (
               <div className="text-[12px] sm:text-[14px] text-muted-foreground font-medium text-center sm:text-left w-full sm:w-auto">
                 {course?.quoteText}
-                {course?.quoteLinkUrl && course?.quoteLinkText && (
-                  <Link
-                    href="/corporate-training"
-                    className="text-primary hover:underline ml-1"
-                  >
-                    {course.quoteLinkText}
-                  </Link>
+                {course?.quoteLinkText && (
+                  <CorporateQuoteModalButton
+                    label={course.quoteLinkText}
+                    courseName={pageName || ''}
+                  />
                 )}
               </div>
             )}
