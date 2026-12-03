@@ -15,7 +15,7 @@ const redirectRules: [string, string][] = [
   ['/courses/google-cloud-platform-training', '/courses/gcp-course'],
   ['/courses/salesforce-administrator-and-developer-training', '/courses/salesforce-course'],
   ['/ormb-training-orcale-rmb', '/courses/ormb-training'],
-  ['/guidewire-certification', '/courses/guidewire-certification-course'],
+  ['/guidewire-certification', '/courses/guidewire-certification-training'],
   ['/guidewire-certification/configuration-and-integration-training', '/guidewire'],
   ['/guidewire-certification/guidewire-billing-center-training', '/guidewire'],
   ['/guidewire-certification/guidewire-claimcenter-training', '/guidewire'],
@@ -85,8 +85,8 @@ const redirectRules: [string, string][] = [
   ['/ibm-courses/ibm-guardium-training', '/ibm'],
   ['/ibm-courses/ibm-maximo-asset-management-implementation', '/ibm'],
   ['/ibm-sterling-b2b-integrator-training', '/ibm'],
-  ['/ibm-sterling-course', '/ibm-sterling-training'],
-  ['/guidewire-certification-course', '/guidewire-certification-training'],
+  ['/courses/ibm-sterling-course', '/courses/ibm-sterling-training'],
+  ['/courses/guidewire-certification-course', '/courses/guidewire-certification-training'],
 
 
   ['/oracle-training', '/oracle'],
