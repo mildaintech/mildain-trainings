@@ -12,12 +12,15 @@ export async function GET(request: Request) {
     const view = new URL(request.url).searchParams.get("view");
 
     if (view === "cards") {
-      const cards = await Course.find({ isLocationPage: { $ne: true } }, CARD_FIELDS)
+      const cards = await Course.find(
+        { isActive: { $ne: false }, isLocationPage: { $ne: true } },
+        CARD_FIELDS
+      )
         .sort({ createdAt: -1 })
         .lean();
       return NextResponse.json(cards, {
         status: 200,
-        headers: { "Cache-Control": "public, s-maxage=60, stale-while-revalidate=300" },
+        headers: { "Cache-Control": "no-store, max-age=0" },
       });
     }
 

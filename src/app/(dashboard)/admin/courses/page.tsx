@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
-import { Plus, Edit2, Trash2, Search, Eye, EyeOff, ChevronLeft, ChevronRight } from "lucide-react";
+import { Plus, Edit2, Trash2, Search, ChevronLeft, ChevronRight, AlertTriangle } from "lucide-react";
 
 interface Course {
   _id: string;
@@ -18,6 +18,9 @@ export default function AdminCoursesPage() {
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
+  const [togglingId, setTogglingId] = useState<string | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<Course | null>(null);
+  const [deleting, setDeleting] = useState(false);
   const itemsPerPage = 20;
 
   useEffect(() => {
@@ -40,30 +43,62 @@ export default function AdminCoursesPage() {
     fetchCourses();
   }, []);
 
-  const handleDelete = async (id: string) => {
-    if (!confirm("Are you sure you want to delete this course?")) return;
-    
+  const clearFrontendCache = () => {
     try {
-      const res = await fetch(`/api/admin/courses/${id}`, { method: "DELETE" });
+      localStorage.removeItem("programs-data-v1");
+      sessionStorage.removeItem("nav_courses_cache");
+      sessionStorage.removeItem("nav_courses_cache_v2");
+    } catch {}
+  };
+
+  const confirmDelete = async () => {
+    if (!deleteTarget) return;
+    setDeleting(true);
+
+    try {
+      const res = await fetch(`/api/admin/courses/${deleteTarget._id}`, { method: "DELETE" });
       if (res.ok) {
-        setCourses(courses.filter(course => course._id !== id));
+        setCourses(prev => prev.filter(course => course._id !== deleteTarget._id));
+        clearFrontendCache();
+        setDeleteTarget(null);
       }
-    } catch (err) {}
+    } catch (err) {
+    } finally {
+      setDeleting(false);
+    }
   };
 
   const handleToggleStatus = async (id: string, currentStatus: boolean) => {
-    setCourses(courses.map(course => 
-      course._id === id ? { ...course, isActive: !currentStatus } : course
-    ));
-    
+    if (togglingId === id) return;
+    const nextStatus = !currentStatus;
+    setTogglingId(id);
+
+    setCourses(prev =>
+      prev.map(course =>
+        course._id === id ? { ...course, isActive: nextStatus } : course
+      )
+    );
+
     try {
-      await fetch(`/api/admin/courses/${id}/status`, {
+      const res = await fetch(`/api/admin/courses/${id}/status`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ isActive: !currentStatus })
+        body: JSON.stringify({ isActive: nextStatus })
       });
+
+      if (!res.ok) {
+        throw new Error("Failed to update course status");
+      }
+
+      clearFrontendCache();
     } catch (err) {
-      console.error(err);
+      setCourses(prev =>
+        prev.map(course =>
+          course._id === id ? { ...course, isActive: currentStatus } : course
+        )
+      );
+    } finally {
+      setTogglingId(null);
     }
   };
 
@@ -129,7 +164,7 @@ export default function AdminCoursesPage() {
             <thead>
               <tr className="bg-gray-100 text-gray-600 text-[11px] uppercase tracking-wider font-bold border-b border-gray-200">
                 <th className="px-4 py-3 w-16">Sr No.</th>
-                <th className="px-4 py-3 w-24">Status</th>
+                <th className="px-4 py-3 w-36">Visibility</th>
                 <th className="px-4 py-3">Course Title</th>
                 <th className="px-4 py-3">Category</th>
                 <th className="px-4 py-3">Provider</th>
@@ -155,17 +190,31 @@ export default function AdminCoursesPage() {
                     <tr key={course._id} className="hover:bg-gray-50">
                       <td className="px-4 py-2.5 font-medium text-gray-500">{srNo}</td>
                       <td className="px-4 py-2.5">
-                        <button 
-                          onClick={() => handleToggleStatus(course._id, isLive)}
-                          className={`flex items-center gap-1.5 px-2 py-1 rounded text-[11px] font-bold uppercase border ${
-                            isLive 
-                              ? "bg-green-50 text-green-700 border-green-200" 
-                              : "bg-gray-100 text-gray-500 border-gray-300"
-                          }`}
-                        >
-                          {isLive ? <Eye size={12} /> : <EyeOff size={12} />}
-                          {isLive ? "Live" : "Hidden"}
-                        </button>
+                        <div className="flex items-center gap-2.5">
+                          <button
+                            type="button"
+                            role="switch"
+                            aria-checked={isLive}
+                            disabled={togglingId === course._id}
+                            onClick={() => handleToggleStatus(course._id, isLive)}
+                            className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full transition-colors duration-200 focus:outline-none disabled:opacity-60 ${
+                              isLive ? "bg-green-600" : "bg-gray-300"
+                            }`}
+                          >
+                            <span
+                              className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white shadow transition-transform duration-200 ${
+                                isLive ? "translate-x-5" : "translate-x-0.5"
+                              }`}
+                            />
+                          </button>
+                          <span
+                            className={`text-[11px] font-bold uppercase tracking-wide ${
+                              isLive ? "text-green-700" : "text-gray-500"
+                            }`}
+                          >
+                            {isLive ? "Show" : "Hidden"}
+                          </span>
+                        </div>
                       </td>
                       <td className="px-4 py-2.5 font-semibold line-clamp-1">{course.title}</td>
                       <td className="px-4 py-2.5 text-gray-600">{course.category}</td>
@@ -175,7 +224,11 @@ export default function AdminCoursesPage() {
                         <Link href={`/admin/courses/${course._id}`} className="inline-flex text-gray-500 hover:text-black">
                           <Edit2 size={15} />
                         </Link>
-                        <button onClick={() => handleDelete(course._id)} className="inline-flex text-gray-400 hover:text-red-600">
+                        <button
+                          type="button"
+                          onClick={() => setDeleteTarget(course)}
+                          className="inline-flex text-gray-400 hover:text-red-600"
+                        >
                           <Trash2 size={15} />
                         </button>
                       </td>
@@ -227,6 +280,43 @@ export default function AdminCoursesPage() {
           </div>
         )}
       </div>
+
+      {deleteTarget && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4">
+          <div className="w-full max-w-md bg-white border border-gray-200 rounded-sm shadow-xl p-6 space-y-4">
+            <div className="flex items-start gap-3">
+              <div className="w-10 h-10 rounded-full bg-red-50 text-red-600 flex items-center justify-center shrink-0">
+                <AlertTriangle size={20} />
+              </div>
+              <div>
+                <h3 className="text-[16px] font-bold text-gray-900">Delete Course?</h3>
+                <p className="text-[13px] text-gray-600 mt-1">
+                  Are you sure you want to delete <span className="font-semibold text-gray-900">{deleteTarget.title}</span>? This action cannot be undone.
+                </p>
+              </div>
+            </div>
+
+            <div className="flex justify-end gap-3 pt-2 border-t border-gray-100">
+              <button
+                type="button"
+                disabled={deleting}
+                onClick={() => setDeleteTarget(null)}
+                className="px-4 py-2 text-[13px] font-semibold text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-sm transition-colors disabled:opacity-60"
+              >
+                No
+              </button>
+              <button
+                type="button"
+                disabled={deleting}
+                onClick={confirmDelete}
+                className="px-5 py-2 text-[13px] font-bold text-white bg-red-600 hover:bg-red-700 rounded-sm transition-colors disabled:opacity-60"
+              >
+                {deleting ? "Deleting..." : "Yes, Delete"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

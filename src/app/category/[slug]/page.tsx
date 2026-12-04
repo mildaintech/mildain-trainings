@@ -14,6 +14,7 @@ export default async function CategoryPage({ params }: { params: Promise<{ slug:
 
   const courses = await Course.find({
     category: { $regex: new RegExp(`^${categoryName}$`, 'i') },
+    isActive: { $ne: false },
     isLocationPage: { $ne: true },
   }).lean() as any[];
 
