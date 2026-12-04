@@ -20,7 +20,13 @@ interface Course {
   image?: string;
   logoImage?: string;
   bannerImage?: string;
+  isLocationPage?: boolean;
+  isMostPopular?: boolean;
+  popularOrder?: number;
+  displayOrder?: number;
 }
+
+const NAV_CACHE_KEY = "nav_courses_cache_v2";
 
 export default function Navbar() {
   const [courses, setCourses] = useState<Course[]>([]);
@@ -88,32 +94,41 @@ export default function Navbar() {
   useEffect(() => {
     async function fetchCourses() {
       try {
-        const cachedData = sessionStorage.getItem("nav_courses_cache");
+        sessionStorage.removeItem("nav_courses_cache");
+        const cachedData = sessionStorage.getItem(NAV_CACHE_KEY);
         if (cachedData) {
           const { cachedCourses, cachedCategories } = JSON.parse(cachedData);
-          setCourses(cachedCourses);
-          setCategories(cachedCategories);
-          if (cachedCategories.length > 0) setActiveCategory(cachedCategories[0]);
+          const filteredCached = Array.isArray(cachedCourses)
+            ? cachedCourses.filter((c: Course) => !c.isLocationPage)
+            : [];
+          setCourses(filteredCached);
+          setCategories(cachedCategories || []);
+          if (Array.isArray(cachedCategories) && cachedCategories.length > 0) {
+            setActiveCategory(cachedCategories[0]);
+          }
         }
       } catch (e) {
         console.warn("Session storage error", e);
       }
 
       try {
-        const res = await fetch("/api/admin/courses", { cache: 'force-cache' });
+        const res = await fetch("/api/admin/courses?view=cards");
         const contentType = res.headers.get("content-type");
 
         if (contentType && contentType.includes("application/json")) {
           const data = await res.json();
-          if (res.ok) {
-            setCourses(data);
-            const uniqueCategories = Array.from(new Set(data.map((c: Course) => c.category))) as string[];
+          if (res.ok && Array.isArray(data)) {
+            const visibleCourses = data.filter((c: Course) => !c.isLocationPage);
+            setCourses(visibleCourses);
+            const uniqueCategories = Array.from(new Set(visibleCourses.map((c: Course) => c.category))) as string[];
             setCategories(uniqueCategories);
-            if (uniqueCategories.length > 0 && !activeCategory) setActiveCategory(uniqueCategories[0]);
+            if (uniqueCategories.length > 0) {
+              setActiveCategory((prev) => (prev && uniqueCategories.includes(prev) ? prev : uniqueCategories[0]));
+            }
             
             try {
-              sessionStorage.setItem("nav_courses_cache", JSON.stringify({
-                cachedCourses: data,
+              sessionStorage.setItem(NAV_CACHE_KEY, JSON.stringify({
+                cachedCourses: visibleCourses,
                 cachedCategories: uniqueCategories
               }));
             } catch(err) { console.warn(err); }
@@ -146,7 +161,7 @@ export default function Navbar() {
     } catch (error) {}
   };
 
-  const activeCourses = courses.filter(c => c.category === activeCategory);
+  const activeCourses = courses.filter(c => c.category === activeCategory && !c.isLocationPage);
 
   const getBadgeColor = (badgeText: string) => {
     const lower = badgeText.toLowerCase();
