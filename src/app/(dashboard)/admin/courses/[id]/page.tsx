@@ -40,6 +40,7 @@ export default function EditCoursePage() {
     cohortStarts: "",
     badge: "",
     isMostPopular: false,
+    isLocationPage: false,
     popularOrder: "",
     displayOrder: "",
     bannerImage: "",
@@ -145,6 +146,7 @@ export default function EditCoursePage() {
             cohortStarts: data.cohortStarts || "",
             badge: data.badge || "",
             isMostPopular: Boolean(data.isMostPopular),
+            isLocationPage: Boolean(data.isLocationPage),
             popularOrder:
               data.popularOrder !== undefined && data.popularOrder !== 999
                 ? String(data.popularOrder)
@@ -266,6 +268,7 @@ export default function EditCoursePage() {
           inrPrice: Number(formData.inrPrice),
           usdPrice: Number(formData.usdPrice),
           isMostPopular: Boolean(formData.isMostPopular),
+          isLocationPage: Boolean(formData.isLocationPage),
           popularOrder: formData.popularOrder !== "" ? Number(formData.popularOrder) : 999,
           displayOrder: formData.displayOrder !== "" ? Number(formData.displayOrder) : 999,
           cpeCredits: formData.cpeCredits ? Number(formData.cpeCredits) : undefined,
@@ -426,8 +429,7 @@ export default function EditCoursePage() {
             <button
               key={tab.id}
               onClick={() => setActiveTab(tab.id)}
-              className={`flex items-center gap-2.5 px-4 py-3 text-[13px] font-bold rounded-sm transition-all text-left ${
-                activeTab === tab.id 
+              className={`flex items-center gap-2.5 px-4 py-3 text-[13px] font-bold rounded-sm transition-all text-left ${                activeTab === tab.id 
                   ? "bg-gray-900 text-white shadow-sm" 
                   : "bg-white text-gray-600 border border-gray-200 hover:bg-gray-50"
               }`}
