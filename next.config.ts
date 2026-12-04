@@ -96,6 +96,10 @@ const redirectRules: [string, string][] = [
   ['/oracle-training/billing-and-revenue-management-system-administration', '/oracle'],
   ['/oracle-training/brm-pricing-foundation-7-5-with-pricing-design-center', '/oracle'],
 
+
+  ['/courses/agentic-ai-training-course', '/courses/agentic-ai-course'],
+
+
   ['/ai-deep-learning-using-tensorflow', '/ai'],
   ['/ai/artificial-neural-network-training-r-python', '/ai'],
   ['/ai/natural-language-processing', '/ai'],
