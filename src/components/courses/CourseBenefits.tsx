@@ -7,8 +7,8 @@ export default function CourseBenefits({ course, isIndia }: { course?: any, isIn
 
   if (!course) return null;
 
-  const heading = course.benefitsHeading || "Benefits";
-  const desc = course.benefitsDescription || "The PMP® certification can help you land lucrative roles in IT, manufacturing, finance, healthcare, and other exciting industries. PMP® certified project managers drive better project performance and are often rewarded with substantial pay raises as shown below.";
+  const heading = course.benefitsHeading ;
+  const desc = course.benefitsDescription ;
   
   const tabs = Array.isArray(course.benefitsTabs) ? course.benefitsTabs : [];
 

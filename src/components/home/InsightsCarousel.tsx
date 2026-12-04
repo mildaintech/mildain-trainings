@@ -2,76 +2,76 @@
 
 import React, { useState, useEffect } from 'react';
 import Image from 'next/image';
+import Link from 'next/link';
 import { ArrowRight, ChevronLeft, ChevronRight } from 'lucide-react';
 
-const articles = [
-  {
-    id: 1,
-    title: "Cyber Security Interview Questions and Answers",
-    description: "A decade ago, if someone had told you that your online shopping history or the way you scroll through Instagram was worth millions, you'd probably laugh it off. Yet here we are where data is as valuable as gold.",
-    bgOverlay: "from-[#005A9C] via-[#005A9C]/90 to-transparent",
-    image: "/images/blog/blog-1.webp"
-  },
-  {
-    id: 2,
-    title: "Workday Interview Questions and Answers",
-    description: "A decade ago, if someone had told you that your online shopping history or the way you scroll through Instagram was worth millions, you'd probably laugh it off. Yet here we are where data is as valuable as gold.",
-    bgOverlay: "from-[#7A1F3D] via-[#7A1F3D]/90 to-transparent",
-    image: "/images/blog/blog-2.webp"  },
-  {
-    id: 3,
-    title: "Guidewire Interview Questions and Answers",
-    description: "A decade ago, if someone had told you that your online shopping history or the way you scroll through Instagram was worth millions, you'd probably laugh it off. Yet here we are where data is as valuable as gold.",
-    bgOverlay: "from-[#8B6508] via-[#8B6508]/90 to-transparent",
-    image: "/images/blog/blog-3.webp"
-  },
-  {
-    id: 4,
-    title: "Mastering Cloud Architecture: AWS vs Azure vs Google Cloud.",
-    description: "Navigate the cloud computing ecosystem. Understand the core differences, pricing models, and specific enterprise use cases for the big three cloud providers in today's market.",
-    bgOverlay: "from-[#005A9C] via-[#005A9C]/90 to-transparent",
-    image: "/images/blog/blog-4.webp"
-  },
-  {
-    id: 5,
-    title: "The Future of AI in Enterprise Software Development.",
-    description: "Explore how generative AI and machine learning models are fundamentally changing the software development life cycle, from automated testing to intelligent code generation.",
-    bgOverlay: "from-[#7A1F3D] via-[#7A1F3D]/90 to-transparent",
-    image: "/images/blog/blog-5.webp"
-  },
-  {
-    id: 6,
-    title: "Building Resilient Data Pipelines with Modern Big Data Tools.",
-    description: "Learn the best practices for structuring, transforming, and managing large-scale data systems to ensure high availability and actionable insights for your business intelligence teams.",
-    bgOverlay: "from-[#8B6508] via-[#8B6508]/90 to-transparent",
-    image: "/images/blog/blog-6.webp"
-  },
-  {
-    id: 7,
-    title: "Agile Leadership: Navigating Remote and Hybrid Teams.",
-    description: "Discover proven strategies and agile methodologies that empower engineering managers to maintain high productivity and team morale in distributed work environments.",
-    bgOverlay: "from-[#005A9C] via-[#005A9C]/90 to-transparent",
-    image: "/images/blog/blog-7.webp"
-  },
-  {
-    id: 8,
-    title: "Zero Trust Security Model: Implementation Strategies for 2026.",
-    description: "Break down the core pillars of the Zero Trust framework. Learn how to secure your enterprise networks against sophisticated modern cyber threats and internal vulnerabilities.",
-    bgOverlay: "from-[#7A1F3D] via-[#7A1F3D]/90 to-transparent",
-    image: "/images/blog/blog-8.webp"
-  },
-  {
-    id: 9,
-    title: "Data Privacy Regulations and Compliance for Global Tech.",
-    description: "Stay ahead of legal requirements. A comprehensive overview of how modern data science and business analytics teams must adapt to stringent global privacy laws like GDPR and CCPA.",
-    bgOverlay: "from-[#8B6508] via-[#8B6508]/90 to-transparent",
-    image: "/images/blog/blog-9.webp"
-  }
+interface CarouselArticle {
+  id: string;
+  title: string;
+  slug: string;
+  description: string;
+  bgOverlay: string;
+  image: string;
+}
+
+interface DynamicBlog {
+  _id: string;
+  title: string;
+  slug: string;
+  excerpt?: string;
+  metaDescription?: string;
+  coverImage?: string;
+}
+
+const OVERLAY_GRADIENTS = [
+  "from-[#005A9C] via-[#005A9C]/90 to-transparent",
+  "from-[#7A1F3D] via-[#7A1F3D]/90 to-transparent",
+  "from-[#8B6508] via-[#8B6508]/90 to-transparent",
 ];
 
 export default function InsightsCarousel() {
+  const [articles, setArticles] = useState<CarouselArticle[]>([]);
+  const [loading, setLoading] = useState(true);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [cardsToShow, setCardsToShow] = useState(3);
+
+  useEffect(() => {
+    let active = true;
+
+    async function loadBlogs() {
+      try {
+        let res = await fetch("/api/blogs?home=true", { cache: "no-store" });
+        let data = res.ok ? await res.json() : null;
+        let list: DynamicBlog[] = Array.isArray(data?.blogs) ? data.blogs : [];
+
+        if (list.length === 0) {
+          res = await fetch("/api/blogs?limit=9", { cache: "no-store" });
+          data = res.ok ? await res.json() : null;
+          list = Array.isArray(data?.blogs) ? data.blogs : [];
+        }
+
+        if (active && list.length > 0) {
+          const mapped: CarouselArticle[] = list.map((blog, index) => ({
+            id: blog._id,
+            title: blog.title,
+            slug: blog.slug,
+            description: blog.excerpt || blog.metaDescription || "",
+            bgOverlay: OVERLAY_GRADIENTS[index % OVERLAY_GRADIENTS.length],
+            image: blog.coverImage || `/images/blog/blog-${(index % 9) + 1}.webp`,
+          }));
+          setArticles(mapped);
+          setCurrentIndex(0);
+        }
+      } catch {} finally {
+        if (active) setLoading(false);
+      }
+    }
+
+    loadBlogs();
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     const handleResize = () => {
@@ -89,7 +89,11 @@ export default function InsightsCarousel() {
     return () => window.removeEventListener('resize', handleResize);
   }, []);
 
-  const maxIndex = articles.length - cardsToShow;
+  if (!loading && articles.length === 0) {
+    return null;
+  }
+
+  const maxIndex = Math.max(0, articles.length - cardsToShow);
 
   const handlePrev = () => {
     setCurrentIndex((prev) => (prev === 0 ? maxIndex : prev - 1));
@@ -110,62 +114,90 @@ export default function InsightsCarousel() {
 
       <div className="w-full relative group/carousel">
         <div className="w-full overflow-hidden">
-          <div 
-            className="flex transition-transform duration-500 ease-in-out"
-            style={{ transform: `translateX(-${currentIndex * (100 / cardsToShow)}%)` }}
-          >
-            {articles.map((article) => (
-              <div 
-                key={article.id} 
-                className="w-full sm:w-1/2 lg:w-1/3 flex-none relative h-[20rem] md:h-[26rem] overflow-hidden group border-r border-border/20 last:border-r-0 text-white"
-              >
-                <Image
-                  src={article.image}
-                  alt={article.title}
-                  fill
-                  className="object-cover transition-transform duration-700 group-hover:scale-110"
-                />
-                
-                <div className={`absolute inset-0 bg-gradient-to-r ${article.bgOverlay} transition-opacity duration-500 group-hover:opacity-0`} />
-                
-                <div className="absolute inset-0 bg-gradient-to-r from-primary via-primary/90 to-transparent opacity-0 transition-opacity duration-500 group-hover:opacity-100" />
-                
-                <div className="absolute inset-0 p-6 md:p-10 flex flex-col z-10 w-full md:w-11/12">
-                  <h3 className=" text-xl sm:text-2xl lg:text-3xl mb-4 line-clamp-3 text-white">
-                    {article.title}
-                  </h3>
+          {loading ? (
+            <div className="flex">
+              {[0, 1, 2].map((item) => (
+                <div
+                  key={item}
+                  className="w-full sm:w-1/2 lg:w-1/3 flex-none h-[20rem] md:h-[26rem] bg-muted/60 animate-pulse border-r border-border/20 last:border-r-0 p-6 md:p-10 flex flex-col"
+                >
+                  <div className="h-8 bg-muted rounded w-3/4 mb-4" />
+                  <div className="w-16 h-1 bg-muted mb-5" />
+                  <div className="space-y-2 mb-6">
+                    <div className="h-4 bg-muted rounded w-full" />
+                    <div className="h-4 bg-muted rounded w-5/6" />
+                    <div className="h-4 bg-muted rounded w-2/3" />
+                  </div>
+                  <div className="mt-auto h-11 bg-muted rounded-sm w-[150px]" />
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div 
+              className="flex transition-transform duration-500 ease-in-out"
+              style={{ transform: `translateX(-${currentIndex * (100 / cardsToShow)}%)` }}
+            >
+              {articles.map((article) => (
+                <div 
+                  key={article.id} 
+                  className="w-full sm:w-1/2 lg:w-1/3 flex-none relative h-[20rem] md:h-[26rem] overflow-hidden group border-r border-border/20 last:border-r-0 text-white"
+                >
+                  <Image
+                    src={article.image}
+                    alt={article.title}
+                    fill
+                    unoptimized
+                    className="object-cover transition-transform duration-700 group-hover:scale-110"
+                  />
                   
-                  <div className="w-16 h-1 bg-[#199d5a] mb-5" />
+                  <div className={`absolute inset-0 bg-gradient-to-r ${article.bgOverlay} transition-opacity duration-500 group-hover:opacity-0`} />
                   
-                  <p className=" text-lg sm:text-xl lg:text-xl line-clamp-4 mb-6 text-white/90">
-                    {article.description}
-                  </p>
+                  <div className="absolute inset-0 bg-gradient-to-r from-primary via-primary/90 to-transparent opacity-0 transition-opacity duration-500 group-hover:opacity-100" />
                   
-                  <div className="mt-auto">
-                    <button className="bg-btn-gradient text-primary-foreground hover:opacity-95 transition-all px-2 py-2.5 rounded-sm flex items-center justify-center gap-2 shadow-sm w-[150px]">
-                      Read More <ArrowRight size={20} strokeWidth={2.5} />
-                    </button>
+                  <div className="absolute inset-0 p-6 md:p-10 flex flex-col z-10 w-full md:w-11/12">
+                    <h3 className=" text-xl sm:text-2xl lg:text-3xl mb-4 line-clamp-3 text-white">
+                      {article.title}
+                    </h3>
+                    
+                    <div className="w-16 h-1 bg-[#199d5a] mb-5" />
+                    
+                    <p className=" text-lg sm:text-xl lg:text-xl line-clamp-4 mb-6 text-white/90">
+                      {article.description}
+                    </p>
+                    
+                    <div className="mt-auto">
+                      <Link
+                        href={`/blogs/${article.slug}`}
+                        className="bg-btn-gradient text-primary-foreground hover:opacity-95 transition-all px-2 py-2.5 rounded-sm flex items-center justify-center gap-2 shadow-sm w-[150px]"
+                      >
+                        Read More <ArrowRight size={20} strokeWidth={2.5} />
+                      </Link>
+                    </div>
                   </div>
                 </div>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          )}
         </div>
 
-        <button 
-          onClick={handlePrev}
-          className="absolute left-4 top-1/2 -translate-y-1/2 w-12 h-12 rounded-full bg-background flex items-center justify-center text-primary hover:bg-primary hover:text-primary-foreground transition-all shadow-lg z-20 opacity-0 group-hover/carousel:opacity-100 disabled:opacity-0 border border-border"
-          disabled={currentIndex === 0}
-        >
-          <ChevronLeft size={24} strokeWidth={2} />
-        </button>
-        <button 
-          onClick={handleNext}
-          className="absolute right-4 top-1/2 -translate-y-1/2 w-12 h-12 rounded-full bg-background flex items-center justify-center text-primary hover:bg-primary hover:text-primary-foreground transition-all shadow-lg z-20 opacity-0 group-hover/carousel:opacity-100 disabled:opacity-0 border border-border"
-          disabled={currentIndex >= maxIndex}
-        >
-          <ChevronRight size={24} strokeWidth={2} />
-        </button>
+        {!loading && articles.length > cardsToShow && (
+          <>
+            <button 
+              onClick={handlePrev}
+              className="absolute left-4 top-1/2 -translate-y-1/2 w-12 h-12 rounded-full bg-background flex items-center justify-center text-primary hover:bg-primary hover:text-primary-foreground transition-all shadow-lg z-20 opacity-0 group-hover/carousel:opacity-100 disabled:opacity-0 border border-border"
+              disabled={currentIndex === 0}
+            >
+              <ChevronLeft size={24} strokeWidth={2} />
+            </button>
+            <button 
+              onClick={handleNext}
+              className="absolute right-4 top-1/2 -translate-y-1/2 w-12 h-12 rounded-full bg-background flex items-center justify-center text-primary hover:bg-primary hover:text-primary-foreground transition-all shadow-lg z-20 opacity-0 group-hover/carousel:opacity-100 disabled:opacity-0 border border-border"
+              disabled={currentIndex >= maxIndex}
+            >
+              <ChevronRight size={24} strokeWidth={2} />
+            </button>
+          </>
+        )}
       </div>
     </section>
   );
