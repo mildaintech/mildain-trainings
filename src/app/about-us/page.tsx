@@ -9,7 +9,8 @@ import WhyChooseUs from '@/components/about/WhyChooseUs';
 import AboutCTA from '@/components/about/Aboutcta';
 import { ScrollButton } from '@/components/layout/ScrollButton';
 import StickyBottomBar from '@/components/shared/StickyBottomBar';
-// import Gallery from '@/components/about/Gallery';
+import Gallery from '@/components/about/Gallery';
+
 
 export const dynamic = 'force-dynamic';
 
@@ -30,7 +31,7 @@ export default async function AboutPage() {
       )}
       <AboutHero />
       <AboutStory />
-      {/* <Gallery /> */}
+      <Gallery />
       <AboutStats />
       <MissionVision />
       <WhyChooseUs />

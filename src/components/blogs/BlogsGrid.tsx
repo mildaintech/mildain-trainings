@@ -8,7 +8,7 @@ export default function BlogsGrid({ blogs }: { blogs: any[] }) {
       <div className="text-center py-16 bg-card border border-border rounded-xl">
         <h3 className="text-lg font-semibold mb-1">No blogs found</h3>
         <p className="text-sm text-muted-foreground mb-4">
-          Try selecting a different category or clearing your search filter.
+          Try clearing your search filter or explore another category.
         </p>
         <Link
           href="/blogs"
@@ -28,7 +28,7 @@ export default function BlogsGrid({ blogs }: { blogs: any[] }) {
           className="bg-card border border-border rounded-xl overflow-hidden flex flex-col hover:shadow-md transition-shadow"
         >
           <Link
-            href={`/blogs/${blog.slug}`}
+            href={`/blogs/${encodeURIComponent(blog.slug)}`}
             className="block aspect-[16/9] bg-muted overflow-hidden"
           >
             {blog.coverImage ? (
@@ -52,8 +52,8 @@ export default function BlogsGrid({ blogs }: { blogs: any[] }) {
                 blog.categories.map((cat: any) => (
                   <Link
                     key={String(cat._id)}
-                    href={`/blogs?category=${cat.slug}`}
-                    className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-primary/10 text-primary"
+                    href={`/blogs/${encodeURIComponent(cat.slug)}`}
+                    className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-primary/10 text-primary hover:bg-primary hover:text-primary-foreground transition-colors"
                   >
                     {cat.name}
                   </Link>
@@ -62,7 +62,7 @@ export default function BlogsGrid({ blogs }: { blogs: any[] }) {
 
             <h3 className="text-lg font-bold text-foreground line-clamp-2 mb-2">
               <Link
-                href={`/blogs/${blog.slug}`}
+                href={`/blogs/${encodeURIComponent(blog.slug)}`}
                 className="hover:text-primary transition-colors"
               >
                 {blog.title}
@@ -78,7 +78,7 @@ export default function BlogsGrid({ blogs }: { blogs: any[] }) {
             <div className="mt-auto pt-4 border-t border-border flex items-center justify-between text-xs text-muted-foreground">
               {blog.author ? (
                 <Link
-                  href={`/author/${blog.author.slug}`}
+                  href={`/author/${encodeURIComponent(blog.author.slug)}`}
                   className="flex items-center gap-2 font-medium text-foreground hover:text-primary truncate max-w-[150px]"
                 >
                   {blog.author.image && (

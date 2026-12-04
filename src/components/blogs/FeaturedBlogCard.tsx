@@ -8,7 +8,7 @@ export default function FeaturedBlogCard({ blog }: { blog: any }) {
   return (
     <section className="bg-card border border-border rounded-2xl overflow-hidden grid grid-cols-1 lg:grid-cols-2 shadow-sm">
       <Link
-        href={`/blogs/${blog.slug}`}
+        href={`/blogs/${encodeURIComponent(blog.slug)}`}
         className="block aspect-[16/10] lg:aspect-auto bg-muted overflow-hidden"
       >
         {blog.coverImage ? (
@@ -32,7 +32,7 @@ export default function FeaturedBlogCard({ blog }: { blog: any }) {
         </div>
 
         <h2 className="text-2xl sm:text-3xl font-bold text-foreground mb-3">
-          <Link href={`/blogs/${blog.slug}`} className="hover:text-primary">
+          <Link href={`/blogs/${encodeURIComponent(blog.slug)}`} className="hover:text-primary">
             {blog.title}
           </Link>
         </h2>
@@ -46,7 +46,7 @@ export default function FeaturedBlogCard({ blog }: { blog: any }) {
         <div className="flex flex-wrap items-center justify-between gap-4 pt-4 border-t border-border text-xs text-muted-foreground">
           {blog.author && (
             <Link
-              href={`/author/${blog.author.slug}`}
+              href={`/author/${encodeURIComponent(blog.author.slug)}`}
               className="flex items-center gap-2.5 text-foreground font-semibold hover:text-primary"
             >
               {blog.author.image && (

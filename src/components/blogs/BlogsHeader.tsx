@@ -2,15 +2,12 @@ import type { CSSProperties } from "react";
 import Link from "next/link";
 import { ChevronRight, Search } from "lucide-react";
 
-export type BlogsHeaderCategory = { label: string; href: string };
-
 type BlogsHeaderProps = {
+  eyebrow?: string;
   title?: string;
   highlight?: string;
   description?: string;
   totalPosts?: number;
-  categories?: BlogsHeaderCategory[];
-  activeCategory?: string;
   searchQuery?: string;
   searchAction?: string;
   searchPlaceholder?: string;
@@ -19,12 +16,11 @@ type BlogsHeaderProps = {
 const delay = (ms: number): CSSProperties => ({ "--d": `${ms}ms` } as CSSProperties);
 
 export default function BlogsHeader({
+  eyebrow = "Mildain Blog",
   title = "Insights, Guides &",
   highlight = "Career Resources",
   description = "Expert articles, practical guides and industry updates to help you learn faster and grow your career.",
   totalPosts,
-  categories,
-  activeCategory,
   searchQuery = "",
   searchAction = "/blogs",
   searchPlaceholder = "Search articles, topics or skills",
@@ -32,7 +28,7 @@ export default function BlogsHeader({
   return (
     <header className="relative isolate overflow-hidden bg-gradient-to-br from-slate-950 via-slate-900 to-emerald-950">
       <style>{`
-        @keyframes bh-rise { from { opacity: 0; transform: translateY(22px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes bh-rise { from { opacity: 0; transform: translateY(22px); } to { opacity: 1; transform: translateY(0);} }
         @keyframes bh-float { 0%, 100% { transform: translate(0, 0); } 50% { transform: translate(18px, -26px); } }
         @keyframes bh-shine { from { background-position: 0% 50%; } to { background-position: 200% 50%; } }
         @keyframes bh-dot { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: .35; transform: scale(.7); } }
@@ -49,8 +45,6 @@ export default function BlogsHeader({
           mask-image: radial-gradient(ellipse at center, black 30%, transparent 75%);
           -webkit-mask-image: radial-gradient(ellipse at center, black 30%, transparent 75%);
         }
-        .bh-scroll { scrollbar-width: none; }
-        .bh-scroll::-webkit-scrollbar { display: none; }
 
         @media (prefers-reduced-motion: reduce) {
           .bh-rise { opacity: 1; animation: none !important; }
@@ -67,6 +61,32 @@ export default function BlogsHeader({
       />
 
       <div className="mx-auto max-w-5xl px-4 pb-16 pt-10 text-center sm:px-6 sm:pb-20 sm:pt-12 lg:pb-24">
+        <nav aria-label="Breadcrumb" className="bh-rise mb-8 flex justify-center" style={delay(0)}>
+          <ol className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-4 py-1.5 text-xs font-medium text-white/60 backdrop-blur">
+            <li>
+              <Link href="/" className="transition-colors hover:text-white">
+                Home
+              </Link>
+            </li>
+            <li aria-hidden>
+              <ChevronRight size={12} />
+            </li>
+            <li aria-current="page" className="text-white">
+              Blogs
+            </li>
+          </ol>
+        </nav>
+
+        <div
+          className="bh-rise mb-5 inline-flex items-center gap-2 rounded-full border border-emerald-400/30 bg-emerald-400/10 px-3.5 py-1 text-xs font-semibold text-emerald-300"
+          style={delay(80)}
+        >
+          <span className="bh-dot h-2 w-2 rounded-full bg-emerald-400" />
+          {eyebrow}
+          {typeof totalPosts === "number" && totalPosts > 0 && (
+            <span className="ml-1 border-l border-emerald-400/30 pl-2 text-emerald-200">{totalPosts} articles</span>
+          )}
+        </div>
 
         <h1
           className="bh-rise text-4xl font-extrabold leading-tight tracking-tight text-white sm:text-5xl lg:text-6xl"
@@ -108,36 +128,12 @@ export default function BlogsHeader({
             />
             <button
               type="submit"
-              className="shrink-0 rounded-xl bg-emerald-500 px-5 py-2.5 text-sm font-semibold text-white transition-all duration-300 hover:bg-emerald-400 hover:shadow-lg hover:shadow-emerald-500/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300 active:scale-95"
+              className="shrink-0 cursor-pointer rounded-xl bg-btn-gradient px-5 py-2.5 text-sm font-semibold text-primary-foreground shadow-md shadow-primary/30 transition-all duration-300 hover:opacity-95 active:scale-95 relative overflow-hidden before:content-[''] before:absolute before:top-0 before:-left-full before:w-1/2 before:h-full before:bg-gradient-to-r before:from-transparent before:via-white/40 before:to-transparent before:skew-x-[-25deg] before:transition-all before:duration-700 hover:before:left-full"
             >
               Search
             </button>
           </div>
         </form>
-
-        {categories && categories.length > 0 && (
-          <div className="bh-rise bh-scroll -mx-4 mt-8 overflow-x-auto px-4 sm:mx-0 sm:px-0" style={delay(400)}>
-            <div className="mx-auto flex w-max gap-2 sm:w-auto sm:flex-wrap sm:justify-center">
-              {categories.map((c) => {
-                const active = c.href === activeCategory;
-                return (
-                  <Link
-                    key={c.href}
-                    href={c.href}
-                    aria-current={active ? "true" : undefined}
-                    className={`shrink-0 rounded-full border px-4 py-1.5 text-sm font-medium transition-all duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300 ${
-                      active
-                        ? "border-emerald-400 bg-emerald-400 text-slate-950 shadow-lg shadow-emerald-500/20"
-                        : "border-white/15 bg-white/5 text-white/75 hover:-translate-y-0.5 hover:border-emerald-400/50 hover:bg-white/10 hover:text-white"
-                    }`}
-                  >
-                    {c.label}
-                  </Link>
-                );
-              })}
-            </div>
-          </div>
-        )}
       </div>
 
       <div aria-hidden className="absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-emerald-400/40 to-transparent" />

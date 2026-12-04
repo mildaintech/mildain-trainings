@@ -1,13 +1,12 @@
 import React from 'react';
 import { Metadata } from 'next';
-import Link from 'next/link';
 import { connectToDatabase } from '@/lib/db';
 import { getDynamicSeoMetadata, getPageSchemaData } from '@/lib/seo';
 import Blog from '@/models/Blog';
 import Category from '@/models/Category';
-import SubCategory from '@/models/SubCategory';
 import '@/models/Author';
-import BlogsHeader, { type BlogsHeaderCategory } from '@/components/blogs/BlogsHeader';
+import BlogsHeader from '@/components/blogs/BlogsHeader';
+import BlogCategoryGrid from '@/components/blogs/BlogCategoryGrid';
 import FeaturedBlogCard from '@/components/blogs/FeaturedBlogCard';
 import BlogsGrid from '@/components/blogs/BlogsGrid';
 import { ScrollButton } from '@/components/layout/ScrollButton';
@@ -32,90 +31,56 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function BlogsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ category?: string; subcategory?: string; q?: string }>;
+  searchParams: Promise<{ q?: string }>;
 }) {
   const sp = await searchParams;
-  const activeCategorySlug = (sp.category || '').trim().toLowerCase();
-  const activeSubcategorySlug = (sp.subcategory || '').trim().toLowerCase();
   const searchQuery = (sp.q || '').trim();
 
   await connectToDatabase();
 
-  const [schemaData, categoriesRaw, subcategoriesRaw] = await Promise.all([
-    getPageSchemaData('/blogs'),
-    Category.find({ isActive: { $ne: false } }).select('name slug').sort({ name: 1 }).lean(),
-    SubCategory.find({ isActive: { $ne: false } })
-      .select('name slug parentCategory category')
-      .sort({ name: 1 })
-      .lean(),
-  ]);
-
-  const categories = JSON.parse(JSON.stringify(categoriesRaw));
-  const subcategories = JSON.parse(JSON.stringify(subcategoriesRaw));
-
   const filter: Record<string, any> = { status: 'published' };
-
-  let matchedCategory: any = null;
-  if (activeCategorySlug) {
-    matchedCategory = categories.find(
-      (c: any) => (c.slug || '').toLowerCase() === activeCategorySlug
-    );
-    if (matchedCategory) {
-      filter.categories = matchedCategory._id;
-    }
-  }
-
-  let matchedSubcategory: any = null;
-  if (activeSubcategorySlug) {
-    matchedSubcategory = subcategories.find(
-      (s: any) => (s.slug || '').toLowerCase() === activeSubcategorySlug
-    );
-    if (matchedSubcategory) {
-      filter.subcategories = matchedSubcategory._id;
-    }
-  }
 
   if (searchQuery) {
     const regex = new RegExp(searchQuery, 'i');
     filter.$or = [{ title: regex }, { excerpt: regex }, { tags: regex }];
   }
 
-  const blogsRaw = await Blog.find(filter)
-    .select(
-      'title slug excerpt coverImage coverImageAlt coverImageTitle author categories subcategories publishedAt views readTime isFeatured'
-    )
-    .populate('author', 'name slug image imageAlt designation')
-    .populate('categories', 'name slug')
-    .populate('subcategories', 'name slug')
-    .sort({ publishedAt: -1 })
-    .lean();
+  const [schemaData, categoriesRaw, blogsRaw, categoryCountsRaw] = await Promise.all([
+    getPageSchemaData('/blogs'),
+    Category.find({ isActive: { $ne: false } })
+      .select('name slug displayOrder')
+      .sort({ displayOrder: 1, name: 1 })
+      .lean(),
+    Blog.find(filter)
+      .select(
+        'title slug excerpt coverImage coverImageAlt coverImageTitle author categories publishedAt views readTime isFeatured'
+      )
+      .populate('author', 'name slug image imageAlt designation')
+      .populate('categories', 'name slug')
+      .sort({ publishedAt: -1 })
+      .lean(),
+    Blog.aggregate([
+      { $match: { status: 'published' } },
+      { $unwind: '$categories' },
+      { $group: { _id: '$categories', count: { $sum: 1 } } },
+    ]),
+  ]);
+
+  const countMap = new Map<string, number>();
+  categoryCountsRaw.forEach((item: any) => {
+    if (item._id) countMap.set(String(item._id), item.count);
+  });
+
+  const categories = JSON.parse(JSON.stringify(categoriesRaw)).map((cat: any) => ({
+    ...cat,
+    blogCount: countMap.get(String(cat._id)) || 0,
+  }));
 
   const blogs = JSON.parse(JSON.stringify(blogsRaw));
 
-  const featuredBlog =
-    !activeCategorySlug && !activeSubcategorySlug && !searchQuery
-      ? blogs.find((b: any) => b.isFeatured) || blogs[0]
-      : null;
-
-  const visibleSubcategories = matchedCategory
-    ? subcategories.filter((sub: any) => {
-        const ref = sub.parentCategory ?? sub.category;
-        const subCatId = typeof ref === 'object' ? ref?._id?.toString() : ref?.toString();
-        return subCatId === String(matchedCategory._id);
-      })
-    : [];
-
-  const headerCategories: BlogsHeaderCategory[] = [
-    { label: 'All Categories', href: '/blogs' },
-    ...categories.map((cat: any) => ({
-      label: cat.name,
-      href: `/blogs?category=${encodeURIComponent(cat.slug)}`,
-    })),
-  ];
-
-  const activeCategoryHref = activeCategorySlug
-    ? `/blogs?category=${encodeURIComponent(activeCategorySlug)}`
-    : '/blogs';
+  const featuredBlog = !searchQuery
+    ? blogs.find((b: any) => b.isFeatured) || blogs[0]
+    : null;
 
   return (
     <div className="w-full min-h-screen flex flex-col bg-background">
@@ -128,47 +93,11 @@ export default async function BlogsPage({
 
       <BlogsHeader
         totalPosts={blogs.length}
-        categories={headerCategories}
-        activeCategory={activeCategoryHref}
         searchQuery={searchQuery}
         searchAction="/blogs"
       />
 
-      {visibleSubcategories.length > 0 && (
-        <div className="border-b border-border bg-card">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-wrap items-center gap-2">
-            <span className="text-xs font-semibold text-muted-foreground mr-1">
-              Subcategories:
-            </span>
-            <Link
-              href={`/blogs?category=${encodeURIComponent(activeCategorySlug)}`}
-              className={`px-3 py-1 rounded-full text-xs font-semibold transition-colors ${
-                !activeSubcategorySlug
-                  ? 'bg-primary text-primary-foreground'
-                  : 'bg-muted text-muted-foreground hover:text-foreground'
-              }`}
-            >
-              All
-            </Link>
-            {visibleSubcategories.map((sub: any) => {
-              const isSubSelected = (sub.slug || '').toLowerCase() === activeSubcategorySlug;
-              return (
-                <Link
-                  key={String(sub._id)}
-                  href={`/blogs?category=${encodeURIComponent(activeCategorySlug)}&subcategory=${encodeURIComponent(sub.slug)}`}
-                  className={`px-3 py-1 rounded-full text-xs font-semibold transition-colors ${
-                    isSubSelected
-                      ? 'bg-primary text-primary-foreground'
-                      : 'bg-muted text-muted-foreground hover:text-foreground'
-                  }`}
-                >
-                  {sub.name}
-                </Link>
-              );
-            })}
-          </div>
-        </div>
-      )}
+      <BlogCategoryGrid categories={categories} />
 
       <div className="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-12 space-y-12 flex-grow">
         {featuredBlog && <FeaturedBlogCard blog={featuredBlog} />}
