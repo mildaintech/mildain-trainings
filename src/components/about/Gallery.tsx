@@ -1,26 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { CSSProperties, TouchEvent } from "react";
+import type { TouchEvent } from "react";
 import { createPortal } from "react-dom";
 import Image from "next/image";
-import { ChevronLeft, ChevronRight, Maximize2, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, X, Sparkles } from "lucide-react";
 import { GALLERY_ITEMS, type GalleryItem } from "./gallery-data";
-
-const ALL = "All";
-
-const SPANS = [
-  "col-span-2 row-span-2",
-  "",
-  "",
-  "row-span-2",
-  "",
-  "col-span-2",
-  "",
-  "",
-  "row-span-2",
-  "",
-];
 
 type GalleryProps = {
   items?: GalleryItem[];
@@ -29,33 +14,6 @@ type GalleryProps = {
   title?: string;
   description?: string;
 };
-
-function useInView<T extends HTMLElement>() {
-  const ref = useRef<T>(null);
-  const [seen, setSeen] = useState(false);
-
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    if (typeof IntersectionObserver === "undefined") {
-      setSeen(true);
-      return;
-    }
-    const io = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) {
-          setSeen(true);
-          io.disconnect();
-        }
-      },
-      { threshold: 0.08 }
-    );
-    io.observe(el);
-    return () => io.disconnect();
-  }, []);
-
-  return [ref, seen] as const;
-}
 
 type LightboxProps = {
   items: GalleryItem[];
@@ -133,20 +91,21 @@ function Lightbox({ items, index, onClose, onChange }: LightboxProps) {
       role="dialog"
       aria-modal="true"
       aria-label="Image gallery"
-      className="gy-fade fixed inset-0 z-[99999] flex flex-col bg-slate-950/95 backdrop-blur-sm"
+      className="fixed inset-0 z-[999999] flex flex-col bg-slate-950/95 backdrop-blur-md"
       onTouchStart={onTouchStart}
       onTouchEnd={onTouchEnd}
     >
-      <div className="flex items-center justify-between px-4 py-3 sm:px-6">
-        <p className="text-sm font-medium tabular-nums text-white/60">
-          <span className="text-white">{index + 1}</span> / {total}
+      <div className="flex items-center justify-between px-4 py-3.5 sm:px-8">
+        <p className="text-sm font-semibold tabular-nums text-white/70">
+          <span className="text-white">{String(index + 1).padStart(2, "0")}</span> /{" "}
+          {String(total).padStart(2, "0")}
         </p>
         <button
           ref={closeRef}
           type="button"
           onClick={onClose}
           aria-label="Close gallery"
-          className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full bg-white/10 text-white transition hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
+          className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full bg-white/10 text-white transition hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
         >
           <X size={20} />
         </button>
@@ -163,14 +122,21 @@ function Lightbox({ items, index, onClose, onChange }: LightboxProps) {
             type="button"
             onClick={() => go(-1)}
             aria-label="Previous image"
-            className="absolute left-2 z-10 flex h-11 w-11 cursor-pointer items-center justify-center rounded-full bg-white/10 text-white transition hover:bg-white/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 sm:left-6"
+            className="absolute left-2 z-10 flex h-11 w-11 cursor-pointer items-center justify-center rounded-full bg-white/10 text-white transition hover:bg-white/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:left-6"
           >
             <ChevronLeft size={22} />
           </button>
         )}
 
-        <div key={`${item.src}-${index}`} className="gy-zoom relative h-full w-full max-w-6xl">
-          <Image src={item.src} alt={item.alt} fill sizes="100vw" className="object-contain" priority />
+        <div key={`${item.src}-${index}`} className="relative h-full w-full max-w-6xl">
+          <Image
+            src={item.src}
+            alt={item.alt}
+            fill
+            sizes="100vw"
+            className="object-contain"
+            priority
+          />
         </div>
 
         {total > 1 && (
@@ -178,32 +144,28 @@ function Lightbox({ items, index, onClose, onChange }: LightboxProps) {
             type="button"
             onClick={() => go(1)}
             aria-label="Next image"
-            className="absolute right-2 z-10 flex h-11 w-11 cursor-pointer items-center justify-center rounded-full bg-white/10 text-white transition hover:bg-white/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 sm:right-6"
+            className="absolute right-2 z-10 flex h-11 w-11 cursor-pointer items-center justify-center rounded-full bg-white/10 text-white transition hover:bg-white/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:right-6"
           >
             <ChevronRight size={22} />
           </button>
         )}
       </div>
 
-      <div className="px-4 pb-2 pt-4 text-center sm:px-6">
-        <span className="inline-block rounded-full bg-emerald-500/15 px-3 py-1 text-xs font-semibold text-emerald-300">
-          {item.category}
-        </span>
-        <h3 className="mt-2 text-base font-semibold text-white sm:text-lg">{item.title}</h3>
-      </div>
-
-      <div ref={thumbsRef} className="gy-hide-scroll overflow-x-auto pb-4 pt-2">
-        <div className="mx-auto flex w-max gap-2 px-4">
+      <div
+        ref={thumbsRef}
+        className="overflow-x-auto pb-5 pt-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      >
+        <div className="mx-auto flex w-max gap-2.5 px-4">
           {items.map((t, i) => (
             <button
               key={`${t.src}-${i}`}
               type="button"
               data-active={i === index}
               onClick={() => onChange(i)}
-              aria-label={`View ${t.title}`}
+              aria-label={`View image ${i + 1}`}
               aria-current={i === index}
               className={`relative h-12 w-[4.5rem] shrink-0 cursor-pointer overflow-hidden rounded-lg bg-slate-800 transition sm:h-14 sm:w-20 ${
-                i === index ? "opacity-100 ring-2 ring-emerald-400" : "opacity-50 hover:opacity-90"
+                i === index ? "opacity-100 ring-2 ring-primary" : "opacity-45 hover:opacity-90"
               }`}
             >
               <Image src={t.src} alt="" fill sizes="80px" className="object-cover" />
@@ -223,33 +185,110 @@ export default function Gallery({
   title = "Training in Action",
   description = "A look at the classrooms, workshops and live sessions where our trainers work with students and professionals every day.",
 }: GalleryProps) {
-  const [category, setCategory] = useState(ALL);
   const [openIndex, setOpenIndex] = useState<number | null>(null);
+  const [activeSlide, setActiveSlide] = useState(0);
+  const [isPaused, setIsPaused] = useState(false);
   const lastFocused = useRef<HTMLElement | null>(null);
-  const [headerRef, headerSeen] = useInView<HTMLDivElement>();
-  const [gridRef, gridSeen] = useInView<HTMLDivElement>();
+  const trackRef = useRef<HTMLDivElement>(null);
+  const slideIndexRef = useRef(0);
+  const resetTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const categories = useMemo(() => {
-    const unique = Array.from(new Set(items.map((i) => i.category)));
-    return [ALL, ...unique];
-  }, [items]);
+  const total = items.length;
 
-  const counts = useMemo(() => {
-    const map: Record<string, number> = { [ALL]: items.length };
-    items.forEach((i) => {
-      map[i.category] = (map[i.category] ?? 0) + 1;
-    });
-    return map;
-  }, [items]);
+  const loopItems = useMemo(() => {
+    if (total <= 3) return items;
+    return [...items, ...items.slice(0, 3)];
+  }, [items, total]);
 
-  const filtered = useMemo(
-    () => (category === ALL ? items : items.filter((i) => i.category === category)),
-    [items, category]
+  const getStepWidth = useCallback(() => {
+    const el = trackRef.current;
+    if (!el) return 0;
+    const firstCard = el.firstElementChild as HTMLElement | null;
+    if (!firstCard) return 0;
+    return firstCard.offsetWidth + 24;
+  }, []);
+
+  const moveToIndex = useCallback(
+    (nextIdx: number) => {
+      const el = trackRef.current;
+      if (!el || total === 0) return;
+
+      if (resetTimerRef.current) {
+        clearTimeout(resetTimerRef.current);
+        resetTimerRef.current = null;
+      }
+
+      const step = getStepWidth();
+      if (step <= 0) return;
+
+      if (total <= 3) {
+        const normalized = ((nextIdx % total) + total) % total;
+        slideIndexRef.current = normalized;
+        setActiveSlide(normalized);
+        el.scrollTo({ left: normalized * step, behavior: "smooth" });
+        return;
+      }
+
+      if (nextIdx < 0) {
+        el.scrollTo({ left: total * step, behavior: "auto" });
+        const target = total - 1;
+        slideIndexRef.current = target;
+        setActiveSlide(target);
+        requestAnimationFrame(() => {
+          el.scrollTo({ left: target * step, behavior: "smooth" });
+        });
+        return;
+      }
+
+      if (nextIdx >= total) {
+        slideIndexRef.current = 0;
+        setActiveSlide(0);
+        el.scrollTo({ left: total * step, behavior: "smooth" });
+        resetTimerRef.current = setTimeout(() => {
+          if (trackRef.current) {
+            trackRef.current.scrollTo({ left: 0, behavior: "auto" });
+          }
+        }, 550);
+        return;
+      }
+
+      slideIndexRef.current = nextIdx;
+      setActiveSlide(nextIdx);
+      el.scrollTo({ left: nextIdx * step, behavior: "smooth" });
+    },
+    [getStepWidth, total]
   );
+
+  useEffect(() => {
+    if (total <= 1 || isPaused || openIndex !== null) return;
+
+    const interval = setInterval(() => {
+      moveToIndex(slideIndexRef.current + 1);
+    }, 2000);
+
+    return () => clearInterval(interval);
+  }, [total, isPaused, openIndex, moveToIndex]);
+
+  useEffect(() => {
+    return () => {
+      if (resetTimerRef.current) clearTimeout(resetTimerRef.current);
+    };
+  }, []);
+
+  const handleManualScroll = () => {
+    const el = trackRef.current;
+    if (!el || total === 0) return;
+    const step = getStepWidth();
+    if (step <= 0) return;
+    const rawIndex = Math.round(el.scrollLeft / step);
+    const normalized = ((rawIndex % total) + total) % total;
+    slideIndexRef.current = normalized;
+    setActiveSlide(normalized);
+  };
 
   const openAt = (i: number) => {
     lastFocused.current = document.activeElement as HTMLElement | null;
-    setOpenIndex(i);
+    setOpenIndex(i % total);
   };
 
   const close = useCallback(() => {
@@ -258,133 +297,107 @@ export default function Gallery({
   }, []);
 
   return (
-    <section id={id} className="relative overflow-hidden bg-white py-20 sm:py-28">
-      <style>{`
-        @keyframes gy-rise { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: translateY(0); } }
-        @keyframes gy-fade { from { opacity: 0; } to { opacity: 1; } }
-        @keyframes gy-zoom { from { opacity: 0; transform: scale(.96); } to { opacity: 1; transform: scale(1); } }
-        @keyframes gy-dot { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: .35; transform: scale(.7); } }
-
-        .gy-reveal, .gy-tile { opacity: 0; }
-        .gy-visible .gy-reveal { animation: gy-rise .7s cubic-bezier(.2,.8,.2,1) both; animation-delay: var(--d, 0ms); }
-        .gy-visible .gy-tile { animation: gy-rise .65s cubic-bezier(.2,.8,.2,1) both; animation-delay: var(--d, 0ms); }
-        .gy-fade { animation: gy-fade .25s ease-out both; }
-        .gy-zoom { animation: gy-zoom .3s cubic-bezier(.2,.8,.2,1) both; }
-        .gy-dot { animation: gy-dot 1.6s ease-in-out infinite; }
-        .gy-hide-scroll { scrollbar-width: none; }
-        .gy-hide-scroll::-webkit-scrollbar { display: none; }
-
-        @media (prefers-reduced-motion: reduce) {
-          .gy-reveal, .gy-tile { opacity: 1; animation: none !important; }
-          .gy-fade, .gy-zoom, .gy-dot { animation: none !important; }
-        }
-      `}</style>
-
-      <div aria-hidden className="pointer-events-none absolute -top-32 left-1/2 h-72 w-[40rem] -translate-x-1/2 rounded-full bg-emerald-100/60 blur-3xl" />
+    <section
+      id={id}
+      className="relative overflow-hidden bg-gradient-to-b from-slate-50 via-white to-slate-50/80 py-16 sm:py-24 border-y border-slate-200/70"
+    >
+      <div
+        aria-hidden
+        className="pointer-events-none absolute -top-28 left-1/2 h-72 w-[42rem] -translate-x-1/2 rounded-full bg-primary/10 blur-3xl"
+      />
 
       <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div ref={headerRef} className={`mx-auto max-w-2xl text-center ${headerSeen ? "gy-visible" : ""}`}>
-          <div className="gy-reveal mb-4 inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3.5 py-1 text-xs font-semibold text-emerald-700">
-            <span className="gy-dot h-2 w-2 rounded-full bg-emerald-500" />
-            {eyebrow}
+        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-10">
+          <div className="max-w-2xl">
+            <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/10 px-3.5 py-1 text-xs font-bold uppercase tracking-wider text-primary">
+              <Sparkles size={13} />
+              <span>{eyebrow}</span>
+            </div>
+            <h2 className="text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl lg:text-5xl">
+              {title}
+            </h2>
+            <p className="mt-3 text-sm leading-relaxed text-slate-600 sm:text-base">
+              {description}
+            </p>
           </div>
-          <h2
-            className="gy-reveal text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl lg:text-5xl"
-            style={{ "--d": "80ms" } as CSSProperties}
-          >
-            {title}
-          </h2>
-          <p
-            className="gy-reveal mt-4 text-sm leading-relaxed text-slate-600 sm:text-base"
-            style={{ "--d": "160ms" } as CSSProperties}
-          >
-            {description}
-          </p>
+
+          <div className="flex items-center gap-3 self-start lg:self-end">
+            <span className="text-xs font-bold tabular-nums text-slate-500 mr-1">
+              {String(activeSlide + 1).padStart(2, "0")} / {String(total).padStart(2, "0")}
+            </span>
+            <button
+              type="button"
+              onClick={() => moveToIndex(slideIndexRef.current - 1)}
+              aria-label="Previous image"
+              className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border border-slate-200 bg-white text-slate-800 shadow-sm transition-all duration-200 hover:border-primary hover:bg-primary hover:text-primary-foreground"
+            >
+              <ChevronLeft size={20} />
+            </button>
+            <button
+              type="button"
+              onClick={() => moveToIndex(slideIndexRef.current + 1)}
+              aria-label="Next image"
+              className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border border-slate-200 bg-white text-slate-800 shadow-sm transition-all duration-200 hover:border-primary hover:bg-primary hover:text-primary-foreground"
+            >
+              <ChevronRight size={20} />
+            </button>
+          </div>
         </div>
 
-        {categories.length > 2 && (
-          <div
-            className={`gy-hide-scroll -mx-4 mt-10 overflow-x-auto px-4 sm:mx-0 sm:px-0 ${headerSeen ? "gy-visible" : ""}`}
-          >
-            <div
-              role="group"
-              aria-label="Filter gallery by category"
-              className="gy-reveal mx-auto flex w-max gap-2 sm:w-auto sm:flex-wrap sm:justify-center"
-              style={{ "--d": "240ms" } as CSSProperties}
-            >
-              {categories.map((c) => {
-                const active = c === category;
-                return (
-                  <button
-                    key={c}
-                    type="button"
-                    aria-pressed={active}
-                    onClick={() => setCategory(c)}
-                    className={`inline-flex shrink-0 cursor-pointer items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold transition-all duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2 ${
-                      active
-                        ? "bg-slate-900 text-white shadow-md"
-                        : "bg-slate-100 text-slate-600 hover:bg-slate-200 hover:text-slate-900"
-                    }`}
-                  >
-                    {c}
-                    <span
-                      className={`rounded-full px-1.5 text-xs tabular-nums ${
-                        active ? "bg-white/20 text-white" : "bg-white text-slate-500"
-                      }`}
-                    >
-                      {counts[c]}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        )}
-
         <div
-          ref={gridRef}
-          className={`mt-10 grid auto-rows-[150px] grid-flow-dense grid-cols-2 gap-3 sm:auto-rows-[190px] sm:grid-cols-3 sm:gap-4 lg:auto-rows-[220px] lg:grid-cols-4 ${
-            gridSeen ? "gy-visible" : ""
-          }`}
+          onMouseEnter={() => setIsPaused(true)}
+          onMouseLeave={() => setIsPaused(false)}
+          onTouchStart={() => setIsPaused(true)}
+          onTouchEnd={() => setIsPaused(false)}
         >
-          {filtered.map((item, i) => (
-            <button
-              key={`${category}-${item.src}-${i}`}
-              type="button"
-              onClick={() => openAt(i)}
-              aria-label={`Open ${item.title}`}
-              className={`gy-tile group relative cursor-pointer overflow-hidden rounded-2xl bg-slate-200 text-left shadow-sm transition-shadow duration-500 hover:shadow-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2 ${
-                SPANS[i % SPANS.length]
-              }`}
-              style={{ "--d": `${Math.min(i, 11) * 70}ms` } as CSSProperties}
-            >
-              <Image
-                src={item.src}
-                alt={item.alt}
-                fill
-                sizes="(min-width: 1024px) 25vw, (min-width: 640px) 33vw, 50vw"
-                className="object-cover transition-transform duration-700 ease-out group-hover:scale-110"
-              />
+          <div
+            ref={trackRef}
+            onScroll={handleManualScroll}
+            className="grid grid-flow-col auto-cols-[88%] sm:auto-cols-[calc(50%-0.75rem)] lg:auto-cols-[calc(33.333%-1rem)] gap-6 overflow-x-auto snap-x snap-mandatory scroll-smooth pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          >
+            {loopItems.map((item, i) => (
+              <button
+                key={`${item.src}-${i}`}
+                type="button"
+                onClick={() => openAt(i)}
+                aria-label={`View gallery image ${(i % total) + 1}`}
+                className="group snap-start relative overflow-hidden rounded-2xl border border-slate-200/90 bg-slate-100 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-primary/50 hover:shadow-xl cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              >
+                <div className="relative aspect-[4/3] w-full overflow-hidden">
+                  <Image
+                    src={item.src}
+                    alt={item.alt}
+                    fill
+                    sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 88vw"
+                    className="object-cover transition-transform duration-700 ease-out group-hover:scale-105"
+                  />
+                </div>
+              </button>
+            ))}
+          </div>
 
-              <div className="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-slate-950/10 to-transparent opacity-0 transition-opacity duration-500 group-hover:opacity-100 group-focus-visible:opacity-100 [@media(hover:none)]:opacity-100" />
-
-              <div className="absolute inset-x-0 bottom-0 translate-y-3 p-4 opacity-0 transition-all duration-500 group-hover:translate-y-0 group-hover:opacity-100 group-focus-visible:translate-y-0 group-focus-visible:opacity-100 [@media(hover:none)]:translate-y-0 [@media(hover:none)]:opacity-100">
-                <span className="mb-1.5 inline-block rounded-full bg-emerald-500/90 px-2.5 py-0.5 text-[11px] font-semibold text-white">
-                  {item.category}
-                </span>
-                <p className="text-sm font-semibold leading-snug text-white sm:text-base">{item.title}</p>
-              </div>
-
-              <span className="absolute right-3 top-3 flex h-9 w-9 scale-75 items-center justify-center rounded-full bg-white/90 text-slate-900 opacity-0 shadow-md transition-all duration-300 group-hover:scale-100 group-hover:opacity-100 group-focus-visible:scale-100 group-focus-visible:opacity-100 [@media(hover:none)]:hidden">
-                <Maximize2 size={16} />
-              </span>
-            </button>
-          ))}
+          {total > 1 && (
+            <div className="mt-6 flex items-center justify-center gap-2">
+              {items.map((item, i) => (
+                <button
+                  key={`dot-${item.src}-${i}`}
+                  type="button"
+                  onClick={() => moveToIndex(i)}
+                  aria-label={`Go to image ${i + 1}`}
+                  className={`h-2.5 cursor-pointer rounded-full transition-all duration-300 ${
+                    activeSlide === i
+                      ? "w-8 bg-btn-gradient"
+                      : "w-2.5 bg-slate-300 hover:bg-primary/50"
+                  }`}
+                />
+              ))}
+            </div>
+          )}
         </div>
       </div>
 
-      {openIndex !== null && filtered[openIndex] && (
-        <Lightbox items={filtered} index={openIndex} onClose={close} onChange={setOpenIndex} />
+      {openIndex !== null && items[openIndex] && (
+        <Lightbox items={items} index={openIndex} onClose={close} onChange={setOpenIndex} />
       )}
     </section>
   );

@@ -216,6 +216,7 @@ export default async function CourseDetailPage({
     Course.find({
       slug: { $ne: plainCourse.slug },
       isActive: { $ne: false },
+      isLocationPage: { $ne: true },
     })
       .select('title slug category subcategory duration inrPrice usdPrice heroSubtitleLines logoImage image heroProviderLogoUrl')
       .lean(),

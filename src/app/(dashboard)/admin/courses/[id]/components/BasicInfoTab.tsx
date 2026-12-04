@@ -216,8 +216,8 @@ export default function BasicInfoTab({ formData, setFormData, setError }: { form
             Display & Ordering
           </h2>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-5 items-center">
-            <div className="flex items-center gap-2.5 pt-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5 items-center">
+            <div className="flex items-center gap-2.5">
               <input
                 id="editIsMostPopular"
                 type="checkbox"
@@ -227,6 +227,19 @@ export default function BasicInfoTab({ formData, setFormData, setError }: { form
               />
               <label htmlFor="editIsMostPopular" className="text-[13px] font-bold text-gray-700 cursor-pointer">
                 Show in Most Popular
+              </label>
+            </div>
+
+            <div className="flex items-center gap-2.5">
+              <input
+                id="editIsLocationPage"
+                type="checkbox"
+                checked={Boolean(formData.isLocationPage)}
+                onChange={(e) => setFormData({ ...formData, isLocationPage: e.target.checked })}
+                className="w-4 h-4 accent-gray-900 cursor-pointer"
+              />
+              <label htmlFor="editIsLocationPage" className="text-[13px] font-bold text-gray-700 cursor-pointer">
+                Location Page (Hide from Home, /courses & Menu)
               </label>
             </div>
 

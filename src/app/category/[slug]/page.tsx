@@ -13,7 +13,8 @@ export default async function CategoryPage({ params }: { params: Promise<{ slug:
   await connectToDatabase();
 
   const courses = await Course.find({
-    category: { $regex: new RegExp(`^${categoryName}$`, 'i') }
+    category: { $regex: new RegExp(`^${categoryName}$`, 'i') },
+    isLocationPage: { $ne: true },
   }).lean() as any[];
 
   return (

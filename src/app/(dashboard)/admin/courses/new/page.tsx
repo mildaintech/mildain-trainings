@@ -26,6 +26,7 @@ export default function AddCoursePage() {
     cohortStarts: "",
     badge: "",
     isMostPopular: false,
+    isLocationPage: false,
     popularOrder: "",
     displayOrder: "",
     bannerImage: "",
@@ -78,8 +79,25 @@ export default function AddCoursePage() {
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, "-")
       .replace(/(^-|-$)+/g, "");
-    
-    setFormData({ ...formData, title, slug });
+    const detectedLocation = /-in-[a-z0-9-]+$/.test(slug);
+
+    setFormData({
+      ...formData,
+      title,
+      slug,
+      isLocationPage: detectedLocation ? true : formData.isLocationPage,
+    });
+  };
+
+  const handleSlugChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const slug = e.target.value;
+    const detectedLocation = /-in-[a-z0-9-]+$/i.test(slug.trim());
+
+    setFormData({
+      ...formData,
+      slug,
+      isLocationPage: detectedLocation ? true : formData.isLocationPage,
+    });
   };
 
   const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>, field: 'bannerImage' | 'logoImage') => {
@@ -134,6 +152,7 @@ export default function AddCoursePage() {
           inrPrice: Number(formData.inrPrice),
           usdPrice: Number(formData.usdPrice),
           isMostPopular: formData.isMostPopular,
+          isLocationPage: formData.isLocationPage,
           popularOrder: formData.popularOrder !== "" ? Number(formData.popularOrder) : 999,
           displayOrder: formData.displayOrder !== "" ? Number(formData.displayOrder) : 999,
         }),
@@ -216,7 +235,7 @@ export default function AddCoursePage() {
                   type="text" 
                   required
                   value={formData.slug}
-                  onChange={(e) => setFormData({ ...formData, slug: e.target.value })}
+                  onChange={handleSlugChange}
                   placeholder="e.g. advanced-full-stack-development"
                   className="w-full px-3 py-2 bg-gray-50 border border-gray-300 rounded-sm focus:bg-white focus:border-gray-900 focus:ring-1 focus:ring-gray-900 outline-none transition-all text-[13px]"
                 />
@@ -349,7 +368,7 @@ export default function AddCoursePage() {
               Display & Ordering
             </h2>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-5 items-center">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5 items-center">
               <div className="flex items-center gap-2.5 pt-4">
                 <input
                   id="isMostPopular"
@@ -360,6 +379,19 @@ export default function AddCoursePage() {
                 />
                 <label htmlFor="isMostPopular" className="text-[13px] font-bold text-gray-700 cursor-pointer">
                   Show in Most Popular
+                </label>
+              </div>
+
+              <div className="flex items-center gap-2.5 pt-4">
+                <input
+                  id="isLocationPage"
+                  type="checkbox"
+                  checked={formData.isLocationPage}
+                  onChange={(e) => setFormData({ ...formData, isLocationPage: e.target.checked })}
+                  className="w-4 h-4 accent-gray-900 cursor-pointer"
+                />
+                <label htmlFor="isLocationPage" className="text-[13px] font-bold text-gray-700 cursor-pointer">
+                  Location Page (Hide from Home, /courses & Menu)
                 </label>
               </div>
 

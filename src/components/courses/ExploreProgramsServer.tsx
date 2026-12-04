@@ -14,7 +14,7 @@ export default async function ExploreProgramsServer() {
     await connectToDatabase();
 
     const [coursesRaw, categoriesRaw] = await Promise.all([
-      Course.find({ isActive: { $ne: false } })
+      Course.find({ isActive: { $ne: false }, isLocationPage: { $ne: true } })
         .select(COURSE_SELECT)
         .sort({ displayOrder: 1, createdAt: -1 })
         .lean(),

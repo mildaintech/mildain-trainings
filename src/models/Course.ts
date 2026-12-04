@@ -13,6 +13,7 @@ const courseSchema = new mongoose.Schema(
     cohortStarts: { type: String },
     badge: { type: String },
     isMostPopular: { type: Boolean, default: false },
+    isLocationPage: { type: Boolean, default: false },
     popularOrder: { type: Number, default: 999 },
     displayOrder: { type: Number, default: 999 },
     bannerImage: { type: String },
