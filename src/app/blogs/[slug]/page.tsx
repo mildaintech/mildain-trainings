@@ -1,12 +1,11 @@
 import React from 'react';
 import { Metadata } from 'next';
-import { notFound } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 import { connectToDatabase } from '@/lib/db';
 import Blog from '@/models/Blog';
 import Category from '@/models/Category';
 import '@/models/Author';
 import BlogDetailView from '@/components/blogs/BlogDetailView';
-import CategoryArchiveView from '@/components/blogs/CategoryArchiveView';
 import { ScrollButton } from '@/components/layout/ScrollButton';
 import StickyBottomBar from '@/components/shared/StickyBottomBar';
 
@@ -43,36 +42,12 @@ export async function generateMetadata({
     };
   }
 
-  const category = await Category.findOne({ slug: cleanSlug })
-    .select('name description metaTitle metaDescription focusKeyword ogImage')
-    .lean();
-
-  if (category) {
-    const c = category as any;
-    return {
-      title: c.metaTitle || `${c.name} Blogs & Articles | Mildain Trainings`,
-      description:
-        c.metaDescription ||
-        c.description ||
-        `Explore expert articles, tutorials, and guides on ${c.name} by Mildain Trainings.`,
-      keywords: c.focusKeyword || undefined,
-      alternates: {
-        canonical: `https://mildaintrainings.com/blogs/${cleanSlug}`,
-      },
-      openGraph: {
-        title: c.metaTitle || `${c.name} Blogs | Mildain Trainings`,
-        description: c.metaDescription || c.description || undefined,
-        images: c.ogImage ? [c.ogImage] : undefined,
-      },
-    };
-  }
-
   return {
     title: 'Blog | Mildain Trainings',
   };
 }
 
-export default async function BlogOrCategoryPage({
+export default async function BlogDetailPage({
   params,
 }: {
   params: Promise<{ slug: string }>;
@@ -93,103 +68,67 @@ export default async function BlogOrCategoryPage({
       .lean(),
   ]);
 
-  const allCategories = JSON.parse(JSON.stringify(allCategoriesRaw));
-
-  if (blogRaw) {
-    const blog = JSON.parse(JSON.stringify(blogRaw));
-
-    Blog.updateOne({ _id: blog._id }, { $inc: { views: 1 } }).exec().catch(() => {});
-
-    const primaryCategory =
-      Array.isArray(blog.categories) && blog.categories.length > 0
-        ? blog.categories[0]
-        : null;
-
-    let categoryBlogCount = 0;
-    let relatedBlogs: any[] = [];
-
-    if (primaryCategory?._id) {
-      const [count, relatedRaw] = await Promise.all([
-        Blog.countDocuments({
-          status: 'published',
-          categories: primaryCategory._id,
-        }),
-        Blog.find({
-          status: 'published',
-          categories: primaryCategory._id,
-          _id: { $ne: blog._id },
-        })
-          .select('title slug excerpt coverImage coverImageAlt coverImageTitle publishedAt views')
-          .sort({ publishedAt: -1 })
-          .limit(4)
-          .lean(),
-      ]);
-
-      categoryBlogCount = count;
-      relatedBlogs = JSON.parse(JSON.stringify(relatedRaw));
+  if (!blogRaw) {
+    const matchedCategory = await Category.findOne({ slug: cleanSlug }).select('slug').lean();
+    if (matchedCategory) {
+      redirect(`/blogs/category/${encodeURIComponent((matchedCategory as any).slug)}`);
     }
-
-    return (
-      <div className="w-full min-h-screen flex flex-col bg-background">
-        {blog.customSchema && (
-          <script
-            type="application/ld+json"
-            dangerouslySetInnerHTML={{ __html: blog.customSchema }}
-          />
-        )}
-
-        <BlogDetailView
-          blog={blog}
-          primaryCategory={primaryCategory}
-          categoryBlogCount={categoryBlogCount}
-          allCategories={allCategories}
-          relatedBlogs={relatedBlogs}
-        />
-
-        <ScrollButton />
-        <StickyBottomBar />
-      </div>
-    );
+    notFound();
   }
 
-  const categoryRaw = await Category.findOne({ slug: cleanSlug }).lean();
+  const allCategories = JSON.parse(JSON.stringify(allCategoriesRaw));
+  const blog = JSON.parse(JSON.stringify(blogRaw));
 
-  if (categoryRaw) {
-    const category = JSON.parse(JSON.stringify(categoryRaw));
+  Blog.updateOne({ _id: blog._id }, { $inc: { views: 1 } }).exec().catch(() => {});
 
-    const categoryBlogsRaw = await Blog.find({
-      status: 'published',
-      categories: category._id,
-    })
-      .select(
-        'title slug excerpt coverImage coverImageAlt coverImageTitle author publishedAt views readTime'
-      )
-      .populate('author', 'name slug image imageAlt')
-      .sort({ publishedAt: -1 })
-      .lean();
+  const primaryCategory =
+    Array.isArray(blog.categories) && blog.categories.length > 0
+      ? blog.categories[0]
+      : null;
 
-    const categoryBlogs = JSON.parse(JSON.stringify(categoryBlogsRaw));
+  let categoryBlogCount = 0;
+  let relatedBlogs: any[] = [];
 
-    return (
-      <div className="w-full min-h-screen flex flex-col bg-background">
-        {category.schemaData && (
-          <script
-            type="application/ld+json"
-            dangerouslySetInnerHTML={{ __html: category.schemaData }}
-          />
-        )}
+  if (primaryCategory?._id) {
+    const [count, relatedRaw] = await Promise.all([
+      Blog.countDocuments({
+        status: 'published',
+        categories: primaryCategory._id,
+      }),
+      Blog.find({
+        status: 'published',
+        categories: primaryCategory._id,
+        _id: { $ne: blog._id },
+      })
+        .select('title slug excerpt coverImage coverImageAlt coverImageTitle publishedAt views')
+        .sort({ publishedAt: -1 })
+        .limit(4)
+        .lean(),
+    ]);
 
-        <CategoryArchiveView
-          category={category}
-          blogs={categoryBlogs}
-          allCategories={allCategories}
-        />
-
-        <ScrollButton />
-        <StickyBottomBar />
-      </div>
-    );
+    categoryBlogCount = count;
+    relatedBlogs = JSON.parse(JSON.stringify(relatedRaw));
   }
 
-  notFound();
+  return (
+    <div className="w-full min-h-screen flex flex-col bg-slate-50/70">
+      {blog.customSchema && (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: blog.customSchema }}
+        />
+      )}
+
+      <BlogDetailView
+        blog={blog}
+        primaryCategory={primaryCategory}
+        categoryBlogCount={categoryBlogCount}
+        allCategories={allCategories}
+        relatedBlogs={relatedBlogs}
+      />
+
+      <ScrollButton />
+      <StickyBottomBar />
+    </div>
+  );
 }

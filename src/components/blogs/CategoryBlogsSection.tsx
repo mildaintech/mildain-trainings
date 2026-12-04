@@ -89,22 +89,22 @@ export default async function CategoryBlogsSection({
         : "Related Articles & Guides");
 
   const viewAllHref = categorySlug
-    ? `/blogs?category=${encodeURIComponent(categorySlug)}`
+    ? `/blogs/category/${encodeURIComponent(categorySlug)}`
     : "/blogs";
 
   return (
-    <section className="py-14 bg-secondary/5 border-t border-border">
+    <section className="py-14 bg-slate-50/70 border-t border-slate-200/80">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex flex-wrap items-end justify-between gap-4 mb-8">
           <div>
-            <h2 className="text-2xl sm:text-3xl font-bold text-foreground">{heading}</h2>
+            <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900">{heading}</h2>
             {subtitle && (
-              <p className="text-sm sm:text-base text-muted-foreground mt-1">{subtitle}</p>
+              <p className="text-sm sm:text-base text-slate-600 mt-1">{subtitle}</p>
             )}
           </div>
           <Link
             href={viewAllHref}
-            className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline"
+            className="inline-flex items-center gap-1.5 text-sm font-bold text-primary hover:underline"
           >
             <span>Explore All Blogs</span>
             <ArrowRight size={16} />
@@ -113,68 +113,63 @@ export default async function CategoryBlogsSection({
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {blogs.map((blog: any) => (
-            <article
+            <Link
               key={blog._id.toString()}
-              className="bg-card border border-border rounded-xl overflow-hidden flex flex-col hover:shadow-md transition-shadow"
+              href={`/blogs/${encodeURIComponent(blog.slug)}`}
+              className="group bg-white border border-slate-200/90 rounded-2xl overflow-hidden flex flex-col shadow-xs transition-all duration-300 hover:-translate-y-1 hover:border-primary/50 hover:shadow-lg cursor-pointer"
             >
-              <Link href={`/blogs/${blog.slug}`} className="block overflow-hidden aspect-[16/9] bg-muted">
+              <div className="block overflow-hidden aspect-[16/9] bg-slate-100">
                 {blog.coverImage ? (
                   <img
                     src={blog.coverImage}
                     alt={blog.coverImageAlt || blog.title}
                     title={blog.coverImageTitle || blog.title}
                     loading="lazy"
-                    className="w-full h-full object-cover hover:scale-105 transition-transform duration-300"
+                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                   />
                 ) : (
-                  <div className="w-full h-full flex items-center justify-center text-muted-foreground text-sm">
+                  <div className="w-full h-full flex items-center justify-center text-slate-400 text-sm">
                     Mildain Trainings
                   </div>
                 )}
-              </Link>
+              </div>
 
               <div className="p-5 flex-1 flex flex-col">
                 {Array.isArray(blog.categories) && blog.categories.length > 0 && (
                   <div className="flex flex-wrap gap-1.5 mb-2.5">
                     {blog.categories.slice(0, 2).map((cat: any) => (
-                      <Link
+                      <span
                         key={cat._id.toString()}
-                        href={`/blogs?category=${cat.slug}`}
                         className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-primary/10 text-primary"
                       >
                         {cat.name}
-                      </Link>
+                      </span>
                     ))}
                   </div>
                 )}
 
-                <h3 className="text-lg font-bold text-foreground line-clamp-2 mb-2">
-                  <Link href={`/blogs/${blog.slug}`} className="hover:text-primary transition-colors">
-                    {blog.title}
-                  </Link>
+                <h3 className="text-lg font-bold text-slate-900 line-clamp-2 mb-2 group-hover:text-primary transition-colors">
+                  {blog.title}
                 </h3>
 
                 {blog.excerpt && (
-                  <p className="text-sm text-muted-foreground line-clamp-2 mb-4">
+                  <p className="text-sm font-normal text-slate-600 line-clamp-2 mb-4">
                     {blog.excerpt}
                   </p>
                 )}
 
-                <div className="mt-auto pt-4 border-t border-border flex items-center justify-between text-xs text-muted-foreground">
+                <div className="mt-auto pt-4 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
                   {blog.author ? (
-                    <Link
-                      href={`/author/${blog.author.slug}`}
-                      className="font-medium text-foreground hover:text-primary truncate max-w-[140px]"
-                    >
+                    <span className="font-semibold text-slate-800 truncate max-w-[140px]">
                       {blog.author.name}
-                    </Link>
+                    </span>
                   ) : (
                     <span>Mildain Team</span>
                   )}
 
                   <div className="flex items-center gap-3 shrink-0">
                     <span className="inline-flex items-center gap-1">
-                      <Calendar size={13} />
+                      <Calendar size={13} className="text-primary" />
                       {new Date(blog.publishedAt).toLocaleDateString("en-IN", {
                         day: "2-digit",
                         month: "short",
@@ -182,13 +177,13 @@ export default async function CategoryBlogsSection({
                       })}
                     </span>
                     <span className="inline-flex items-center gap-1">
-                      <Eye size={13} />
+                      <Eye size={13} className="text-primary" />
                       {blog.views || 0}
                     </span>
                   </div>
                 </div>
               </div>
-            </article>
+            </Link>
           ))}
         </div>
       </div>

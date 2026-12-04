@@ -83,7 +83,7 @@ export default async function BlogsPage({
     : null;
 
   return (
-    <div className="w-full min-h-screen flex flex-col bg-background">
+    <div className="w-full min-h-screen flex flex-col bg-slate-50/70">
       {schemaData && (
         <script
           type="application/ld+json"

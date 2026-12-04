@@ -1,29 +1,29 @@
 import React from 'react';
 import Link from 'next/link';
-import { Calendar, Eye, Sparkles } from 'lucide-react';
+import { Calendar, Eye, Sparkles, ArrowRight } from 'lucide-react';
 
 export default function FeaturedBlogCard({ blog }: { blog: any }) {
   if (!blog) return null;
 
   return (
-    <section className="bg-card border border-border rounded-2xl overflow-hidden grid grid-cols-1 lg:grid-cols-2 shadow-sm">
-      <Link
-        href={`/blogs/${encodeURIComponent(blog.slug)}`}
-        className="block aspect-[16/10] lg:aspect-auto bg-muted overflow-hidden"
-      >
+    <Link
+      href={`/blogs/${encodeURIComponent(blog.slug)}`}
+      className="group bg-white border border-slate-200/90 rounded-2xl overflow-hidden grid grid-cols-1 lg:grid-cols-2 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-primary/50 hover:shadow-xl cursor-pointer"
+    >
+      <div className="block aspect-[16/10] lg:aspect-auto bg-slate-100 overflow-hidden">
         {blog.coverImage ? (
           <img
             src={blog.coverImage}
             alt={blog.coverImageAlt || blog.title}
             title={blog.coverImageTitle || blog.title}
-            className="w-full h-full object-cover hover:scale-105 transition-transform duration-300"
+            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
           />
         ) : (
-          <div className="w-full h-full min-h-[260px] flex items-center justify-center text-muted-foreground">
+          <div className="w-full h-full min-h-[260px] flex items-center justify-center text-slate-400">
             Featured Article
           </div>
         )}
-      </Link>
+      </div>
 
       <div className="p-6 sm:p-10 flex flex-col justify-center">
         <div className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-primary mb-3">
@@ -31,24 +31,19 @@ export default function FeaturedBlogCard({ blog }: { blog: any }) {
           <span>Featured Article</span>
         </div>
 
-        <h2 className="text-2xl sm:text-3xl font-bold text-foreground mb-3">
-          <Link href={`/blogs/${encodeURIComponent(blog.slug)}`} className="hover:text-primary">
-            {blog.title}
-          </Link>
+        <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 mb-3 group-hover:text-primary transition-colors">
+          {blog.title}
         </h2>
 
         {blog.excerpt && (
-          <p className="text-muted-foreground text-sm sm:text-base mb-6 line-clamp-3">
+          <p className="text-slate-600 text-sm sm:text-base font-normal mb-6 line-clamp-3 leading-relaxed">
             {blog.excerpt}
           </p>
         )}
 
-        <div className="flex flex-wrap items-center justify-between gap-4 pt-4 border-t border-border text-xs text-muted-foreground">
+        <div className="flex flex-wrap items-center justify-between gap-4 pt-4 border-t border-slate-100 text-xs text-slate-500">
           {blog.author && (
-            <Link
-              href={`/author/${encodeURIComponent(blog.author.slug)}`}
-              className="flex items-center gap-2.5 text-foreground font-semibold hover:text-primary"
-            >
+            <div className="flex items-center gap-2.5 text-slate-800 font-semibold">
               {blog.author.image && (
                 <img
                   src={blog.author.image}
@@ -57,12 +52,12 @@ export default function FeaturedBlogCard({ blog }: { blog: any }) {
                 />
               )}
               <span>{blog.author.name}</span>
-            </Link>
+            </div>
           )}
 
           <div className="flex items-center gap-4">
             <span className="inline-flex items-center gap-1">
-              <Calendar size={14} />
+              <Calendar size={14} className="text-primary" />
               {new Date(blog.publishedAt).toLocaleDateString('en-IN', {
                 day: '2-digit',
                 month: 'short',
@@ -70,12 +65,15 @@ export default function FeaturedBlogCard({ blog }: { blog: any }) {
               })}
             </span>
             <span className="inline-flex items-center gap-1">
-              <Eye size={14} />
+              <Eye size={14} className="text-primary" />
               {blog.views || 0} views
+            </span>
+            <span className="inline-flex items-center gap-1 font-bold text-primary">
+              Read <ArrowRight size={13} />
             </span>
           </div>
         </div>
       </div>
-    </section>
+    </Link>
   );
 }
