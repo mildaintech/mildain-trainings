@@ -80,9 +80,7 @@ export default function BlogDetailView({
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
           <div className="lg:col-span-8 space-y-8">
-            <header className="relative overflow-hidden rounded-2xl border border-slate-200/90 bg-white p-6 sm:p-8 shadow-sm">
-              <div className="h-1.5 -mx-6 -mt-6 sm:-mx-8 sm:-mt-8 mb-6 bg-btn-gradient" />
-
+            <header className="rounded-2xl border border-slate-200/90 bg-white p-6 sm:p-8 shadow-sm">
               {primaryCategory && (
                 <Link
                   href={`/blogs/category/${encodeURIComponent(primaryCategory.slug)}`}
@@ -96,7 +94,7 @@ export default function BlogDetailView({
                 {blog.title}
               </h1>
 
-              <div className="flex flex-wrap items-center gap-4 text-sm text-slate-600 pt-2 border-t border-slate-100">
+              <div className="flex flex-wrap items-center gap-4 text-sm text-slate-600 pt-3 border-t border-slate-100">
                 <div className="flex items-center gap-1.5">
                   <div className="flex items-center gap-0.5 text-amber-500">
                     {[1, 2, 3, 4, 5].map((star) => (
