@@ -77,7 +77,7 @@ export default function HeroSection() {
         );
         setIsTransitioning(false);
       }, 300);
-    }, 5000);
+    }, 8000);
 
     return () => clearInterval(timer);
   }, []);
@@ -100,7 +100,7 @@ export default function HeroSection() {
         <div className="w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-12 xl:px-16 relative z-10 h-full flex-grow">
           <div
             className={`grid grid-cols-1 lg:grid-cols-2 gap-0 lg:gap-8 items-stretch h-full w-full transition-opacity duration-300 ease-in-out ${
-              isTransitioning ? 'opacity-0' : 'opacity-100'
+              'opacity-100'
             }`}
           >
             <div className="relative flex justify-center lg:justify-end items-end w-full h-full min-h-[280px] sm:min-h-[450px] lg:min-h-full order-1 lg:order-2 pt-0 lg:pt-0">
