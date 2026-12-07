@@ -36,23 +36,18 @@
   
   body {
     @apply bg-background text-foreground antialiased;
-    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-family: var(--font-jakarta), 'Plus Jakarta Sans', sans-serif;
     scroll-behavior: smooth;
   }
 
-  /* h1 {
-    @apply text-4xl sm:text-5xl lg:text-6xl font-semibold tracking-tight text-foreground leading-tight;
-    font-family: 'Satoshi', sans-serif;
-  } */
-
   h1 {
-  @apply text-[32px] sm:text-[44px] lg:text-[56px] font-semibold tracking-tight text-foreground leading-tight;
-  font-family: 'Satoshi', sans-serif;
-}
+    @apply text-[32px] sm:text-[44px] lg:text-[56px] font-semibold tracking-tight text-foreground leading-tight;
+    font-family: var(--font-jakarta), 'Satoshi', sans-serif;
+  }
 
   h2 {
     @apply text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-foreground leading-snug;
-     font-family: 'Satoshi', sans-serif;
+    font-family: var(--font-jakarta), 'Satoshi', sans-serif;
   }
 
   h3 {
@@ -71,13 +66,9 @@
     @apply text-base sm:text-lg lg:text-xl font-semibold text-foreground leading-normal;
   }
 
-  /* p {
-    @apply text-xl sm:text-2xl leading-relaxed text-foreground/80 font-medium;
-  } */
-
   p {
-  @apply text-[14px] sm:text-[16px] md:text-[18px] lg:text-[20px] xl:text-[22px] 2xl:text-[24px] leading-relaxed text-foreground/80 font-medium;
-}
+    @apply text-[14px] sm:text-[16px] md:text-[18px] lg:text-[20px] xl:text-[22px] 2xl:text-[24px] leading-relaxed text-foreground/80 font-medium;
+  }
 
   a {
     @apply text-primary transition-opacity hover:opacity-80 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2;

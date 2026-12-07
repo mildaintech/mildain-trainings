@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Script from 'next/script';
+import { Plus_Jakarta_Sans } from 'next/font/google';
 import { unstable_cache } from 'next/cache';
 // @ts-ignore
 import '@/app/globals.css';
@@ -8,6 +9,13 @@ import { generateOrganizationSchema } from '@/lib/schema';
 import { connectToDatabase } from '@/lib/db';
 import Seo from '@/models/Seo';
 import { SiteLayout } from '@/components/layout/SiteLayout';
+
+const plusJakartaSans = Plus_Jakarta_Sans({
+  subsets: ['latin'],
+  weight: ['400', '500', '600', '700', '800'],
+  display: 'swap',
+  variable: '--font-jakarta',
+});
 
 export const metadata: Metadata = {
   title: 'Mildain Trainings - Learn Smarter, Achieve Knowledge',
@@ -36,20 +44,17 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
   const globalSchemaData = await getGlobalSchema();
 
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang="en" className={plusJakartaSans.variable} suppressHydrationWarning>
       <head>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: orgSchema }} />
         {globalSchemaData && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: globalSchemaData }} />}
       </head>
-      <body className="antialiased min-h-screen bg-white overflow-x-hidden m-0 p-0">
+      <body className={`${plusJakartaSans.className} antialiased min-h-screen bg-white overflow-x-hidden m-0 p-0`}>
         <Script
           src="https://www.googletagmanager.com/gtm.js?id=G-H75C9XQ2VD"
-          strategy="afterInteractive"
+          strategy="lazyOnload"
         />
-        <Script id="gtag-init" strategy="afterInteractive">
+        <Script id="gtag-init" strategy="lazyOnload">
           {`
             window.dataLayer = window.dataLayer || [];
             function gtag(){dataLayer.push(arguments);}

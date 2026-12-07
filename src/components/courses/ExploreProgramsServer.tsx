@@ -1,3 +1,4 @@
+import { unstable_cache } from 'next/cache';
 import { connectToDatabase } from '@/lib/db';
 import Course from '@/models/Course';
 import Category from '@/models/Category';
@@ -9,8 +10,8 @@ const COURSE_SELECT =
 
 const CATEGORY_SELECT = '_id name displayOrder';
 
-export default async function ExploreProgramsServer() {
-  try {
+const getCachedProgramsData = unstable_cache(
+  async () => {
     await connectToDatabase();
 
     const [coursesRaw, categoriesRaw] = await Promise.all([
@@ -24,8 +25,18 @@ export default async function ExploreProgramsServer() {
         .lean(),
     ]);
 
-    const courses = JSON.parse(JSON.stringify(coursesRaw)) as ProgramCourse[];
-    const categories = JSON.parse(JSON.stringify(categoriesRaw)) as ProgramCategory[];
+    return {
+      courses: JSON.parse(JSON.stringify(coursesRaw)) as ProgramCourse[],
+      categories: JSON.parse(JSON.stringify(categoriesRaw)) as ProgramCategory[],
+    };
+  },
+  ['explore-programs-server'],
+  { revalidate: 60 }
+);
+
+export default async function ExploreProgramsServer() {
+  try {
+    const { courses, categories } = await getCachedProgramsData();
 
     if (courses.length === 0) {
       return <ExplorePrograms />;

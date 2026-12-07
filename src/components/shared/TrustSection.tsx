@@ -1,7 +1,4 @@
-'use client';
-
 import React from 'react';
-import Image from 'next/image';
 
 const platforms = [
   {
@@ -47,7 +44,11 @@ export default function TrustSection() {
               <div className="bg-background rounded-lg shadow-sm shadow-primary/10 sm:w-32 h-12 md:w-44 md:h-16 flex items-center justify-center px-3 md:px-5 group-hover:shadow-md group-hover:shadow-primary/20 transition-all duration-300 group-hover:-translate-y-1">
                 <img 
                   src={platform.logo} 
-                  alt={platform.alt} 
+                  alt={platform.alt}
+                  width={140}
+                  height={40}
+                  loading="lazy"
+                  decoding="async"
                   className="max-h-6 md:max-h-10 max-w-full object-contain transition-all duration-300"
                 />
               </div>

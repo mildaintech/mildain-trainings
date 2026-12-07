@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import dynamic from 'next/dynamic';
 import { createPortal } from 'react-dom';
 import { Button } from '@/components/ui/button';
@@ -104,11 +105,13 @@ export default function HeroSection() {
           >
             <div className="relative flex justify-center lg:justify-end items-end w-full h-full min-h-[280px] sm:min-h-[450px] lg:min-h-full order-1 lg:order-2 pt-0 lg:pt-0">
               <div className="relative w-full h-full z-10 flex justify-center lg:justify-end items-end">
-                <img
+                <Image
                   src={slides[current].image}
                   alt="Student"
-                  fetchPriority="high"
-                  decoding="async"
+                  width={640}
+                  height={540}
+                  priority={current === 0}
+                  sizes="(max-width: 640px) 92vw, (max-width: 1024px) 70vw, 50vw"
                   className="w-full h-[280px] sm:h-[420px] lg:h-full object-contain object-bottom lg:scale-[1.12] xl:scale-[1.20] origin-bottom transition-transform duration-500"
                 />
                 <div className="absolute -bottom-4 left-0 w-full h-32 bg-gradient-to-t from-background via-background/80 to-transparent lg:hidden pointer-events-none z-20"></div>
