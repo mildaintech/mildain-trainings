@@ -48,7 +48,7 @@ export default async function Home() {
       <SkillupSection />
       <EnterpriseLogos />
       <AlumniVideoSection />
-      <InsightsCarousel />
+      {/* <InsightsCarousel /> */}
       <StickyBottomBar />
       <ScrollButton />
     </div>
