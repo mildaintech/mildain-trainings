@@ -58,10 +58,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ]);
 
     for (const cat of categories as any[]) {
-      const catSlug = (cat.slug || toSlug(cat.name || "")).trim();
+      const catSlug = (cat.slug || toSlug(cat.name || "")).trim().toLowerCase();
       if (!catSlug) continue;
 
       addEntry(`/${catSlug}`, cat.updatedAt || cat.createdAt, "weekly", 0.85);
+      addEntry(`/blogs/category/${catSlug}`, cat.updatedAt || cat.createdAt, "weekly", 0.8);
     }
 
     for (const course of courses as any[]) {
