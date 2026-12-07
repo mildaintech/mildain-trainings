@@ -1,11 +1,14 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import Link from 'next/link';
 import Image from 'next/image';
+import dynamic from 'next/dynamic';
 import { createPortal } from 'react-dom';
 import { Button } from '@/components/ui/button';
-import QuickInquiry from '@/components/shared/QuickInquiry';
+
+const QuickInquiry = dynamic(() => import('@/components/shared/QuickInquiry'), {
+  ssr: false,
+});
 
 export default function CommitmentSection() {
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -36,7 +39,7 @@ export default function CommitmentSection() {
             </div>
             
             <div className="lg:col-span-7 lg:pt-14">
-             <p className="w-full lg:w-11/12">
+              <p className="w-full lg:w-11/12">
                 The concept of 'diversity breeds innovation' is central to our standards. Our training initiatives lift the obstacles and create equal opportunities for professionals and leaders globally.
               </p>
             </div>
@@ -49,8 +52,8 @@ export default function CommitmentSection() {
                 src="/images/home/our-core-purpose.webp"
                 alt="Students learning together"
                 fill
+                sizes="(max-width: 1024px) 100vw, 42vw"
                 className="object-cover rounded-xl shadow-lg"
-                priority
               />
             </div>
 
@@ -84,6 +87,8 @@ export default function CommitmentSection() {
                   <img
                     src="/images/home/partner/isaca.png"
                     alt="ISACA Partner"
+                    loading="lazy"
+                    decoding="async"
                     className="block w-[120px] sm:w-[150px] h-[65px] sm:h-[75px] object-contain mix-blend-multiply"
                   />
                 </div>
@@ -91,6 +96,8 @@ export default function CommitmentSection() {
                   <img
                     src="/images/home/partner/comptia.png"
                     alt="CompTIA Partner"
+                    loading="lazy"
+                    decoding="async"
                     className="block w-[150px] sm:w-[170px] h-[65px] sm:h-[75px] object-contain mix-blend-multiply"
                   />
                 </div>

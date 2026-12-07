@@ -1,10 +1,9 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { ChevronLeft, ChevronRight, Quote } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
 
 const categories = [
   { name: "Artificial Intelligence", slug: "ai" },
@@ -54,22 +53,58 @@ const gridPattern: React.CSSProperties = {
   WebkitMaskImage: 'radial-gradient(ellipse at 30% 40%, black 15%, transparent 75%)',
 };
 
+const topRightGlow: React.CSSProperties = {
+  background: 'radial-gradient(circle, rgba(46, 115, 115, 0.35) 0%, rgba(46, 115, 115, 0) 70%)',
+};
+
+const bottomLeftGlow: React.CSSProperties = {
+  background: 'radial-gradient(circle, rgba(143, 212, 200, 0.16) 0%, rgba(143, 212, 200, 0) 70%)',
+};
+
 export default function ExploreSection() {
   const [currentIndex, setCurrentIndex] = useState(0);
+  const [isTransitioning, setIsTransitioning] = useState(false);
+  const [isPaused, setIsPaused] = useState(false);
+  const timeoutRef = useRef<number | null>(null);
+
+  const goToSlide = useCallback((nextIndex: number) => {
+    setIsTransitioning(true);
+    if (timeoutRef.current) {
+      window.clearTimeout(timeoutRef.current);
+    }
+    timeoutRef.current = window.setTimeout(() => {
+      setCurrentIndex(nextIndex);
+      setIsTransitioning(false);
+    }, 200);
+  }, []);
 
   useEffect(() => {
-    const timer = setInterval(() => {
-      setCurrentIndex((prev) => (prev === roles.length - 1 ? 0 : prev + 1));
+    if (isPaused) return;
+
+    const timer = window.setInterval(() => {
+      const next = currentIndex === roles.length - 1 ? 0 : currentIndex + 1;
+      goToSlide(next);
     }, 5000);
-    return () => clearInterval(timer);
+
+    return () => window.clearInterval(timer);
+  }, [currentIndex, isPaused, goToSlide]);
+
+  useEffect(() => {
+    return () => {
+      if (timeoutRef.current) {
+        window.clearTimeout(timeoutRef.current);
+      }
+    };
   }, []);
 
   const handlePrev = () => {
-    setCurrentIndex((prev) => (prev === 0 ? roles.length - 1 : prev - 1));
+    const prev = currentIndex === 0 ? roles.length - 1 : currentIndex - 1;
+    goToSlide(prev);
   };
 
   const handleNext = () => {
-    setCurrentIndex((prev) => (prev === roles.length - 1 ? 0 : prev + 1));
+    const next = currentIndex === roles.length - 1 ? 0 : currentIndex + 1;
+    goToSlide(next);
   };
 
   const current = roles[currentIndex];
@@ -100,7 +135,9 @@ export default function ExploreSection() {
           <button
             key={role.id}
             type="button"
-            onClick={() => setCurrentIndex(index)}
+            onClick={() => {
+              if (index !== currentIndex) goToSlide(index);
+            }}
             aria-label={`Show instructor ${index + 1}`}
             aria-current={index === currentIndex}
             className={`h-2 rounded-full transition-all duration-300 ${
@@ -177,12 +214,16 @@ export default function ExploreSection() {
             </div>
           </div>
 
-          <div className="relative flex w-full flex-col lg:col-span-8">
+          <div
+            className="relative flex w-full flex-col lg:col-span-8"
+            onMouseEnter={() => setIsPaused(true)}
+            onMouseLeave={() => setIsPaused(false)}
+          >
             <div className="relative min-h-[470px] w-full overflow-hidden rounded-2xl border border-white/10 bg-[#0f2623] shadow-xl sm:min-h-[340px]">
               <div aria-hidden className="absolute inset-0 bg-gradient-to-br from-[#0f2623] via-[#183631] to-[#2e6157]" />
               <div aria-hidden className="absolute inset-0 opacity-[0.1]" style={gridPattern} />
-              <div aria-hidden className="absolute -right-16 -top-16 h-64 w-64 rounded-full bg-[#2e7373]/30 blur-[90px]" />
-              <div aria-hidden className="absolute -bottom-20 left-10 h-64 w-64 rounded-full bg-[#8fd4c8]/10 blur-[100px]" />
+              <div aria-hidden className="pointer-events-none absolute -right-24 -top-24 h-80 w-80 rounded-full" style={topRightGlow} />
+              <div aria-hidden className="pointer-events-none absolute -bottom-28 left-4 h-80 w-80 rounded-full" style={bottomLeftGlow} />
               <Quote
                 aria-hidden
                 size={150}
@@ -190,43 +231,41 @@ export default function ExploreSection() {
                 className="absolute right-6 top-6 text-white/5"
               />
 
-              <AnimatePresence mode="wait">
-                <motion.div
-                  key={currentIndex}
-                  initial={{ opacity: 0, x: 20 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  exit={{ opacity: 0, x: -20 }}
-                  transition={{ duration: 0.3, ease: "easeOut" }}
-                  className="absolute inset-0 z-10 flex flex-col items-center sm:flex-row"
-                >
-                  <div className="relative order-2 mt-auto flex h-[220px] w-full shrink-0 items-end justify-center pt-4 sm:order-1 sm:mt-0 sm:h-full sm:w-[300px] sm:pt-0">
-                    <span
-                      aria-hidden
-                      className="absolute bottom-0 left-1/2 h-[230px] w-[230px] -translate-x-1/2 rounded-full bg-gradient-to-t from-white/15 to-transparent sm:h-[280px] sm:w-[280px]"
-                    />
-                    <Image
-                      src={current.image}
-                      alt={current.title}
-                      width={320}
-                      height={260}
-                      className="relative z-10 h-full w-auto max-w-[85%] object-contain object-bottom sm:h-[95%] sm:max-w-[90%]"
-                    />
-                  </div>
+              <div
+                className={`absolute inset-0 z-10 flex flex-col items-center sm:flex-row transition-all duration-300 ease-out ${
+                  isTransitioning ? 'opacity-0 translate-x-3' : 'opacity-100 translate-x-0'
+                }`}
+              >
+                <div className="relative order-2 mt-auto flex h-[220px] w-full shrink-0 items-end justify-center pt-4 sm:order-1 sm:mt-0 sm:h-full sm:w-[300px] sm:pt-0">
+                  <span
+                    aria-hidden
+                    className="absolute bottom-0 left-1/2 h-[230px] w-[230px] -translate-x-1/2 rounded-full bg-gradient-to-t from-white/15 to-transparent sm:h-[280px] sm:w-[280px]"
+                  />
+                  <Image
+                    src={current.image}
+                    alt={current.title}
+                    width={320}
+                    height={260}
+                    sizes="(max-width: 640px) 260px, 300px"
+                    loading="lazy"
+                    decoding="async"
+                    className="relative z-10 h-full w-auto max-w-[85%] object-contain object-bottom sm:h-[95%] sm:max-w-[90%]"
+                  />
+                </div>
 
-                  <div className="order-1 flex-1 p-6 pb-2 text-center sm:order-2 sm:p-8 sm:pb-8 sm:pl-4 sm:text-left lg:p-10 lg:pl-6">
-                    <h3 className="mb-1 text-[22px] font-bold leading-tight md:text-[26px]" style={onDark}>
-                      {current.title}
-                    </h3>
-                    <p className="mb-4 text-[13px] leading-snug sm:text-[14px]" style={onDarkAccent}>
-                      {current.subtitle}
-                    </p>
-                    <span className="mx-auto mb-4 block h-px w-12 bg-white/25 sm:mx-0" />
-                    <p className="mb-0 text-[16px] font-medium leading-relaxed md:text-[18px]" style={onDarkSoft}>
-                      {current.description}
-                    </p>
-                  </div>
-                </motion.div>
-              </AnimatePresence>
+                <div className="order-1 flex-1 p-6 pb-2 text-center sm:order-2 sm:p-8 sm:pb-8 sm:pl-4 sm:text-left lg:p-10 lg:pl-6">
+                  <h3 className="mb-1 text-[22px] font-bold leading-tight md:text-[26px]" style={onDark}>
+                    {current.title}
+                  </h3>
+                  <p className="mb-4 text-[13px] leading-snug sm:text-[14px]" style={onDarkAccent}>
+                    {current.subtitle}
+                  </p>
+                  <span className="mx-auto mb-4 block h-px w-12 bg-white/25 sm:mx-0" />
+                  <p className="mb-0 text-[16px] font-medium leading-relaxed md:text-[18px]" style={onDarkSoft}>
+                    {current.description}
+                  </p>
+                </div>
+              </div>
             </div>
 
             <div className="mt-6 flex items-center justify-center gap-4 lg:hidden">{controls}</div>

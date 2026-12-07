@@ -153,6 +153,7 @@ export default function AlumniVideoSection() {
                 src="/images/home/success-story.webp"
                 alt="Mildain Alumni Success Story"
                 fill
+                sizes="(max-width: 1024px) 100vw, 1280px"
                 className="object-cover transition-transform duration-700 group-hover:scale-105"
               />
 
@@ -168,12 +169,12 @@ export default function AlumniVideoSection() {
                   alt="Mildain Logo"
                   width={140}
                   height={40}
-                  className="h-7 md:h-9 w-auto object-contain drop-shadow-md"
+                  className="h-7 md:h-9 w-auto object-contain"
                 />
               </div>
 
               <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-20">
-                <div className="w-16 h-16 md:w-20 md:h-20 bg-primary/90 backdrop-blur-sm rounded-full flex items-center justify-center shadow-[0_0_30px_rgba(46,97,87,0.5)] transition-all duration-300 group-hover:scale-110 group-hover:bg-primary border border-primary-foreground/20">
+                <div className="w-16 h-16 md:w-20 md:h-20 bg-primary/90 rounded-full flex items-center justify-center shadow-[0_0_30px_rgba(46,97,87,0.5)] transition-all duration-300 group-hover:scale-110 group-hover:bg-primary border border-primary-foreground/20">
                   <Play className="text-primary-foreground w-8 h-8 md:w-10 md:h-10 ml-1.5" fill="currentColor" strokeWidth={0} />
                 </div>
               </div>
@@ -206,6 +207,7 @@ export default function AlumniVideoSection() {
                           src={test.image}
                           alt={test.name}
                           fill
+                          sizes="80px"
                           className="object-cover"
                         />
                       </div>
@@ -220,6 +222,8 @@ export default function AlumniVideoSection() {
                           <img 
                             src={test.logo} 
                             alt="Company Logo" 
+                            loading="lazy"
+                            decoding="async"
                             className="h-full w-auto object-contain" 
                           />
                         </div>

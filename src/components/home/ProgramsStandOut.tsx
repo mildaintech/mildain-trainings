@@ -1,5 +1,3 @@
-'use client';
-
 import React from 'react';
 import Image from 'next/image';
 
@@ -8,7 +6,7 @@ const features = [
     id: 1,
     title: "Industry-specific Curriculum",
     description: "Built with top corporations and tech giants",
-    image: "/images/home/industry-specific-curriculum.webp", 
+    image: "/images/home/industry-specific-curriculum.webp",
   },
   {
     id: 2,
@@ -52,6 +50,7 @@ export default function ProgramsStandOut() {
                   src={feature.image}
                   alt={feature.title}
                   fill
+                  sizes="(max-width: 640px) 112px, (max-width: 768px) 144px, 50vw"
                   className="object-cover group-hover:scale-105 transition-transform duration-700 ease-in-out"
                 />
               </div>

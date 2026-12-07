@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { ArrowRight, ChevronLeft, ChevronRight } from 'lucide-react';
@@ -34,6 +34,8 @@ export default function InsightsCarousel() {
   const [loading, setLoading] = useState(true);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [cardsToShow, setCardsToShow] = useState(3);
+  const touchStartX = useRef<number | null>(null);
+  const touchEndX = useRef<number | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -103,6 +105,28 @@ export default function InsightsCarousel() {
     setCurrentIndex((prev) => (prev >= maxIndex ? 0 : prev + 1));
   };
 
+  const handleTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
+    touchEndX.current = null;
+    touchStartX.current = e.targetTouches[0].clientX;
+  };
+
+  const handleTouchMove = (e: React.TouchEvent<HTMLDivElement>) => {
+    touchEndX.current = e.targetTouches[0].clientX;
+  };
+
+  const handleTouchEnd = () => {
+    if (touchStartX.current !== null && touchEndX.current !== null && maxIndex > 0) {
+      const distance = touchStartX.current - touchEndX.current;
+      if (distance > 40) {
+        handleNext();
+      } else if (distance < -40) {
+        handlePrev();
+      }
+    }
+    touchStartX.current = null;
+    touchEndX.current = null;
+  };
+
   return (
     <section className="w-full flex flex-col py-10 md:py-15 bg-secondary/5">
       
@@ -112,7 +136,12 @@ export default function InsightsCarousel() {
         </h2>
       </div>
 
-      <div className="w-full relative group/carousel">
+      <div
+        className="w-full relative group/carousel"
+        onTouchStart={handleTouchStart}
+        onTouchMove={handleTouchMove}
+        onTouchEnd={handleTouchEnd}
+      >
         <div className="w-full overflow-hidden">
           {loading ? (
             <div className="flex">
@@ -134,8 +163,8 @@ export default function InsightsCarousel() {
             </div>
           ) : (
             <div 
-              className="flex transition-transform duration-500 ease-in-out"
-              style={{ transform: `translateX(-${currentIndex * (100 / cardsToShow)}%)` }}
+              className="flex transition-transform duration-500 ease-in-out will-change-transform"
+              style={{ transform: `translate3d(-${currentIndex * (100 / cardsToShow)}%, 0, 0)` }}
             >
               {articles.map((article) => (
                 <div 
@@ -146,7 +175,9 @@ export default function InsightsCarousel() {
                     src={article.image}
                     alt={article.title}
                     fill
-                    unoptimized
+                    sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                    loading="lazy"
+                    unoptimized={!article.image.startsWith('/')}
                     className="object-cover transition-transform duration-700 group-hover:scale-110"
                   />
                   
@@ -183,15 +214,19 @@ export default function InsightsCarousel() {
         {!loading && articles.length > cardsToShow && (
           <>
             <button 
+              type="button"
+              aria-label="Previous article"
               onClick={handlePrev}
-              className="absolute left-4 top-1/2 -translate-y-1/2 w-12 h-12 rounded-full bg-background flex items-center justify-center text-primary hover:bg-primary hover:text-primary-foreground transition-all shadow-lg z-20 opacity-0 group-hover/carousel:opacity-100 disabled:opacity-0 border border-border"
+              className="absolute left-3 sm:left-4 top-1/2 -translate-y-1/2 w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-background flex items-center justify-center text-primary hover:bg-primary hover:text-primary-foreground transition-all shadow-lg z-20 opacity-90 lg:opacity-0 lg:group-hover/carousel:opacity-100 disabled:opacity-0 border border-border"
               disabled={currentIndex === 0}
             >
               <ChevronLeft size={24} strokeWidth={2} />
             </button>
             <button 
+              type="button"
+              aria-label="Next article"
               onClick={handleNext}
-              className="absolute right-4 top-1/2 -translate-y-1/2 w-12 h-12 rounded-full bg-background flex items-center justify-center text-primary hover:bg-primary hover:text-primary-foreground transition-all shadow-lg z-20 opacity-0 group-hover/carousel:opacity-100 disabled:opacity-0 border border-border"
+              className="absolute right-3 sm:right-4 top-1/2 -translate-y-1/2 w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-background flex items-center justify-center text-primary hover:bg-primary hover:text-primary-foreground transition-all shadow-lg z-20 opacity-90 lg:opacity-0 lg:group-hover/carousel:opacity-100 disabled:opacity-0 border border-border"
               disabled={currentIndex >= maxIndex}
             >
               <ChevronRight size={24} strokeWidth={2} />

@@ -1,20 +1,24 @@
 import { Metadata } from 'next';
+import dynamic from 'next/dynamic';
 import { getDynamicSeoMetadata, getPageSchemaData } from '@/lib/seo';
 import HeroSection from '@/components/home/HeroSection';
 import PartnerLogos from '@/components/home/PartnerLogos';
+import ExploreProgramsServer from '@/components/courses/ExploreProgramsServer';
+import TrustSection from '@/components/shared/TrustSection';
 import CommitmentSection from '@/components/home/CommitmentSection';
 import ProgramsStandOut from '@/components/home/ProgramsStandOut';
-import ExploreSection from '@/components/home/ExploreSection';
-import SkillupSection from '@/components/home/SkillupSection';
-import AlumniVideoSection from '@/components/home/AlumniVideoSection';
-import CategoryBlogsSection from '@/components/blogs/CategoryBlogsSection';
-import StickyBottomBar from '@/components/shared/StickyBottomBar';
-import TrustSection from '@/components/shared/TrustSection';
-import ExplorePrograms from '@/components/courses/ExplorePrograms';
-import EnterpriseLogos from '@/components/shared/EnterpriseLogos';
-import { ScrollButton } from '@/components/layout/ScrollButton';
 
-export const dynamic = 'force-dynamic';
+const ExploreSection = dynamic(() => import('@/components/home/ExploreSection'));
+const SkillupSection = dynamic(() => import('@/components/home/SkillupSection'));
+const EnterpriseLogos = dynamic(() => import('@/components/shared/EnterpriseLogos'));
+const AlumniVideoSection = dynamic(() => import('@/components/home/AlumniVideoSection'));
+const InsightsCarousel = dynamic(() => import('@/components/home/InsightsCarousel'));
+const StickyBottomBar = dynamic(() => import('@/components/shared/StickyBottomBar'));
+const ScrollButton = dynamic(() =>
+  import('@/components/layout/ScrollButton').then((mod) => mod.ScrollButton)
+);
+
+export const revalidate = 60;
 
 export async function generateMetadata(): Promise<Metadata> {
   return await getDynamicSeoMetadata('/', {
@@ -36,7 +40,7 @@ export default async function Home() {
       )}
       <HeroSection />
       <PartnerLogos />
-      <ExplorePrograms />
+      <ExploreProgramsServer />
       <TrustSection />
       <CommitmentSection />
       <ProgramsStandOut />
@@ -44,7 +48,7 @@ export default async function Home() {
       <SkillupSection />
       <EnterpriseLogos />
       <AlumniVideoSection />
-      <CategoryBlogsSection homeOnly={true} limit={6} />
+      <InsightsCarousel />
       <StickyBottomBar />
       <ScrollButton />
     </div>

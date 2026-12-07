@@ -2,9 +2,13 @@
 
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
+import dynamic from 'next/dynamic';
 import { createPortal } from 'react-dom';
 import { Button } from '@/components/ui/button';
-import QuickInquiry from '@/components/shared/QuickInquiry';
+
+const QuickInquiry = dynamic(() => import('@/components/shared/QuickInquiry'), {
+  ssr: false,
+});
 
 const slides = [
   {
@@ -92,7 +96,7 @@ export default function HeroSection() {
     <>
       <div className="relative w-full h-auto lg:h-[calc(100vh-76px)] lg:min-h-[480px] lg:max-h-[600px] bg-background lg:bg-gradient-to-r lg:from-primary/10 lg:via-primary/5 lg:to-background overflow-hidden flex flex-col">
         <div className="absolute top-0 left-0 w-full h-1/2 bg-gradient-to-b from-primary/10 to-transparent lg:hidden pointer-events-none"></div>
-        <main className="w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-12 xl:px-16 relative z-10 h-full flex-grow">
+        <div className="w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-12 xl:px-16 relative z-10 h-full flex-grow">
           <div
             className={`grid grid-cols-1 lg:grid-cols-2 gap-0 lg:gap-8 items-stretch h-full w-full transition-opacity duration-300 ease-in-out ${
               isTransitioning ? 'opacity-0' : 'opacity-100'
@@ -103,7 +107,9 @@ export default function HeroSection() {
                 <img
                   src={slides[current].image}
                   alt="Student"
-                  className="w-full h-[280px] sm:h-[420px] lg:h-full object-contain object-bottom drop-shadow-xl lg:scale-[1.12] xl:scale-[1.20] origin-bottom transition-transform duration-500"
+                  fetchPriority="high"
+                  decoding="async"
+                  className="w-full h-[280px] sm:h-[420px] lg:h-full object-contain object-bottom lg:scale-[1.12] xl:scale-[1.20] origin-bottom transition-transform duration-500"
                 />
                 <div className="absolute -bottom-4 left-0 w-full h-32 bg-gradient-to-t from-background via-background/80 to-transparent lg:hidden pointer-events-none z-20"></div>
               </div>
@@ -200,7 +206,7 @@ export default function HeroSection() {
 
           </div>
 
-        </main>
+        </div>
         <div className="hidden lg:flex absolute bottom-6 left-1/2 transform -translate-x-1/2 items-center gap-2 z-30">
 
           {slides.map((_, index) => (

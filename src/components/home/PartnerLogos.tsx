@@ -1,5 +1,3 @@
-'use client';
-
 const logos = [
   "/images/home/partner/amazon.png",
   "/images/home/partner/comptia.png",
@@ -23,12 +21,13 @@ export default function PartnerLogos() {
       
       <style>{`
         @keyframes custom-scroll {
-          0% { transform: translateX(0); }
-          100% { transform: translateX(-50%); }
+          0% { transform: translate3d(0, 0, 0); }
+          100% { transform: translate3d(-50%, 0, 0); }
         }
         .scrolling-track {
           display: flex;
           width: max-content;
+          will-change: transform;
           animation: custom-scroll 35s linear infinite;
         }
         .scrolling-track:hover {
@@ -46,6 +45,10 @@ export default function PartnerLogos() {
               <img
                 src={logo}
                 alt={`Partner Logo ${index + 1}`}
+                width={180}
+                height={80}
+                loading="lazy"
+                decoding="async"
                 className="max-h-16 md:max-h-20 lg:max-h-24 w-auto object-contain transition-transform duration-300 hover:scale-105"
               />
             </div>

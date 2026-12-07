@@ -1,5 +1,3 @@
-'use client';
-
 import React from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -46,8 +44,8 @@ export default function SkillupSection() {
                 src="/images/home/leadership-skill.webp"
                 alt="Mildain Skillup Business Team"
                 fill
+                sizes="(max-width: 1024px) 100vw, 672px"
                 className="object-cover"
-                priority
               />
             </div>
           </div>
