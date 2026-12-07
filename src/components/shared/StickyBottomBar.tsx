@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { MessageCircle, Phone, PhoneCall } from 'lucide-react';
 
 type TawkAPI = {
@@ -20,21 +20,12 @@ type TawkWindow = Window & {
 export default function StickyBottomBar() {
   const [isVisible, setIsVisible] = useState(false);
   const pendingChatRef = useRef(false);
+  const tawkInitializedRef = useRef(false);
 
-  useEffect(() => {
-    const handleScroll = () => {
-      setIsVisible(window.scrollY > 500);
-    };
+  const loadTawkScript = useCallback(() => {
+    if (tawkInitializedRef.current) return;
+    tawkInitializedRef.current = true;
 
-    window.addEventListener('scroll', handleScroll);
-    handleScroll();
-
-    return () => {
-      window.removeEventListener('scroll', handleScroll);
-    };
-  }, []);
-
-  useEffect(() => {
     const tawkWindow = window as TawkWindow;
 
     tawkWindow.Tawk_API = tawkWindow.Tawk_API || {};
@@ -91,7 +82,36 @@ export default function StickyBottomBar() {
     }
   }, []);
 
+  useEffect(() => {
+    const handleScroll = () => {
+      setIsVisible(window.scrollY > 500);
+    };
+
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    handleScroll();
+
+    return () => {
+      window.removeEventListener('scroll', handleScroll);
+    };
+  }, []);
+
+  useEffect(() => {
+    const triggerLoad = () => {
+      loadTawkScript();
+    };
+
+    const events: Array<keyof WindowEventMap> = ['scroll', 'pointerdown', 'keydown', 'touchstart'];
+    events.forEach((evt) => window.addEventListener(evt, triggerLoad, { once: true, passive: true }));
+    const timer = window.setTimeout(triggerLoad, 6000);
+
+    return () => {
+      events.forEach((evt) => window.removeEventListener(evt, triggerLoad));
+      window.clearTimeout(timer);
+    };
+  }, [loadTawkScript]);
+
   const handleLiveChat = () => {
+    loadTawkScript();
     const tawkWindow = window as TawkWindow;
     const api = tawkWindow.Tawk_API;
 

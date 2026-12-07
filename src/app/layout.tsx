@@ -2,12 +2,12 @@ import type { Metadata } from 'next';
 import Script from 'next/script';
 import { Plus_Jakarta_Sans } from 'next/font/google';
 import { unstable_cache } from 'next/cache';
-// @ts-ignore
 import '@/app/globals.css';
 import { Toaster } from '@/components/ui/toaster';
 import { generateOrganizationSchema } from '@/lib/schema';
 import { connectToDatabase } from '@/lib/db';
 import Seo from '@/models/Seo';
+import Coupon from '@/models/Coupon';
 import { SiteLayout } from '@/components/layout/SiteLayout';
 
 const plusJakartaSans = Plus_Jakarta_Sans({
@@ -39,9 +39,26 @@ const getGlobalSchema = unstable_cache(
   { revalidate: 60 }
 );
 
+const getActiveOffer = unstable_cache(
+  async () => {
+    try {
+      await connectToDatabase();
+      const activeCoupon = await Coupon.findOne({ isActive: true }).lean();
+      return activeCoupon ? JSON.parse(JSON.stringify(activeCoupon)) : null;
+    } catch {
+      return null;
+    }
+  },
+  ['active-promo-offer'],
+  { revalidate: 60 }
+);
+
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   const orgSchema = generateOrganizationSchema();
-  const globalSchemaData = await getGlobalSchema();
+  const [globalSchemaData, activeOffer] = await Promise.all([
+    getGlobalSchema(),
+    getActiveOffer(),
+  ]);
 
   return (
     <html lang="en" className={plusJakartaSans.variable} suppressHydrationWarning>
@@ -61,7 +78,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
             gtag('js', new Date());
           `}
         </Script>
-        <SiteLayout>{children}</SiteLayout>
+        <SiteLayout initialOffer={activeOffer}>{children}</SiteLayout>
         <Toaster />
       </body>
     </html>

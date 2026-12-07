@@ -9,7 +9,13 @@ import Footer from '@/components/layout/Footer';
 import WhatsAppWidget from '../shared/WhatsAppWidget';
 import { captureClientAttribution } from '@/lib/leadTracking';
 
-export function SiteLayout({ children }: { children: React.ReactNode }) {
+export function SiteLayout({
+  children,
+  initialOffer = null,
+}: {
+  children: React.ReactNode;
+  initialOffer?: any;
+}) {
   const pathname = usePathname();
   const excludedRoutes = ['/admin', '/student', '/login', '/register', '/checkout'];
   const isExcluded = excludedRoutes.some(route => pathname === route || pathname.startsWith(`${route}/`));
@@ -26,7 +32,7 @@ export function SiteLayout({ children }: { children: React.ReactNode }) {
     <>
       <SnowEffect />
       <div data-promo-banner className="sticky top-0 z-[200] w-full">
-        <PromoBanner />
+        <PromoBanner initialOffer={initialOffer} />
       </div>
       <Navbar />
       <main className="relative z-10 w-full bg-white m-0 p-0">{children}</main>

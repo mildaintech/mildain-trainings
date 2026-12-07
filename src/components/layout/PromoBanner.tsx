@@ -8,12 +8,21 @@ import DefaultBanner from '../Promo/DefaultBanner';
 
 const OFFER_CACHE_KEY = 'active_promo_offer_v1';
 
-export default function PromoBanner() {
+export default function PromoBanner({ initialOffer = null }: { initialOffer?: any }) {
   const [isVisible, setIsVisible] = useState(true);
-  const [showBanner, setShowBanner] = useState(false);
-  const [offer, setOffer] = useState<any>(null);
+  const [offer, setOffer] = useState<any>(initialOffer);
+  const [showBanner, setShowBanner] = useState(Boolean(initialOffer));
 
   useEffect(() => {
+    if (initialOffer) {
+      setOffer(initialOffer);
+      setShowBanner(true);
+      try {
+        sessionStorage.setItem(OFFER_CACHE_KEY, JSON.stringify(initialOffer));
+      } catch {}
+      return;
+    }
+
     try {
       const cached = sessionStorage.getItem(OFFER_CACHE_KEY);
       if (cached) {
@@ -37,7 +46,7 @@ export default function PromoBanner() {
         }
       })
       .catch(() => {});
-  }, []);
+  }, [initialOffer]);
 
   if (!isVisible || !offer) return null;
 
