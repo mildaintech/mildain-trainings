@@ -2,10 +2,11 @@ import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 
 export function middleware(request: NextRequest) {
-  let region = request.cookies.get('userRegion')?.value;
+  const existingRegion = request.cookies.get('userRegion')?.value;
+  let region = existingRegion;
 
   if (!region) {
-    const country = request.headers.get('x-vercel-ip-country') || 'IN';
+    const country = request.headers.get('cf-ipcountry') || request.headers.get('x-vercel-ip-country') || 'IN';
     region = country === 'IN' ? 'IN' : 'US';
   }
 
@@ -37,11 +38,13 @@ export function middleware(request: NextRequest) {
     }
   }
 
-  response.cookies.set('userRegion', region, {
-    path: '/',
-    maxAge: 2592000,
-    sameSite: 'lax',
-  });
+  if (!existingRegion) {
+    response.cookies.set('userRegion', region, {
+      path: '/',
+      maxAge: 2592000,
+      sameSite: 'lax',
+    });
+  }
 
   return response;
 }
