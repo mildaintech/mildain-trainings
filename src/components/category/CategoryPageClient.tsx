@@ -2,7 +2,10 @@
 
 import React from "react";
 import CategoryHeader from "./CategoryHeader";
-import CategorySubcategories, { SubcategoryItem } from "./CategorySubcategories";
+import CategorySubcategories, {
+  SubcategoryItem,
+  CategoryCourseItem,
+} from "./CategorySubcategories";
 import WhyChooseMildain from "@/components/shared/WhyChooseMildain";
 import CategoryFaqs, { FaqItem } from "./CategoryFaqs";
 import PartnerLogos from "../home/PartnerLogos";
@@ -23,11 +26,13 @@ interface CategoryData {
 interface CategoryPageClientProps {
   category: CategoryData;
   subcategories: SubcategoryItem[];
+  courses?: CategoryCourseItem[];
 }
 
 export default function CategoryPageClient({
   category,
   subcategories,
+  courses,
 }: CategoryPageClientProps) {
   return (
     <div className="min-h-screen bg-gray-50">
@@ -42,11 +47,11 @@ export default function CategoryPageClient({
         categoryName={category.name}
         categorySlug={category.slug}
         subcategories={subcategories}
+        initialCourses={courses}
       />
       <PartnerLogos />
       <TrustSection />
       <WhyChooseMildain />
-      
       <EnterpriseLogos />
       <CategoryFaqs faqs={category.faqs} />
     </div>

@@ -13,7 +13,7 @@ export interface SubcategoryItem {
   image?: string;
 }
 
-interface Course {
+export interface CategoryCourseItem {
   _id: string;
   title: string;
   slug: string;
@@ -26,22 +26,42 @@ interface Course {
   bannerImage?: string;
   logoImage?: string;
   displayOrder?: number;
+  isLocationPage?: boolean;
 }
 
 interface CategorySubcategoriesProps {
   categoryName: string;
   categorySlug: string;
   subcategories?: SubcategoryItem[];
+  initialCourses?: CategoryCourseItem[];
+}
+
+const LOCATION_SLUG_REGEX = /(?:^|-)(?:in-)?(?:noida|delhi|ncr|gurgaon|gurugram)(?:$|-)/i;
+const LOCATION_TITLE_REGEX = /\b(?:in\s+)?(?:noida|delhi|delhi[\s-]*ncr|gurgaon|gurugram)\b/i;
+
+function isExcludedLocationCourse(course: CategoryCourseItem): boolean {
+  if (course.isLocationPage) return true;
+  if (LOCATION_SLUG_REGEX.test(course.slug || "")) return true;
+  if (LOCATION_TITLE_REGEX.test(course.title || "")) return true;
+  return false;
 }
 
 export default function CategorySubcategories({
   categoryName,
+  initialCourses,
 }: CategorySubcategoriesProps) {
-  const [courses, setCourses] = useState<Course[]>([]);
+  const hasInitialCourses = Array.isArray(initialCourses);
+  const [courses, setCourses] = useState<CategoryCourseItem[]>(initialCourses || []);
   const [visibleCount, setVisibleCount] = useState<number>(8);
-  const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [isLoading, setIsLoading] = useState<boolean>(!hasInitialCourses);
 
   useEffect(() => {
+    if (hasInitialCourses) {
+      setCourses(initialCourses || []);
+      setIsLoading(false);
+      return;
+    }
+
     let active = true;
     const controller = new AbortController();
 
@@ -71,7 +91,7 @@ export default function CategorySubcategories({
       active = false;
       controller.abort();
     };
-  }, []);
+  }, [hasInitialCourses, initialCourses]);
 
   useEffect(() => {
     setVisibleCount(8);
@@ -80,7 +100,11 @@ export default function CategorySubcategories({
   const categoryCourses = useMemo(() => {
     const target = (categoryName || "").trim().toLowerCase();
     return [...courses]
-      .filter((c) => (c.category || "").trim().toLowerCase() === target)
+      .filter(
+        (c) =>
+          (c.category || "").trim().toLowerCase() === target &&
+          !isExcludedLocationCourse(c)
+      )
       .sort((a, b) => (a.displayOrder ?? 999) - (b.displayOrder ?? 999));
   }, [courses, categoryName]);
 
