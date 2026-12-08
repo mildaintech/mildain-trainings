@@ -148,7 +148,7 @@ export default function QuickInquiry({
       isValid = false;
     }
 
-    if (formData.message.trim().length > 0 && formData.message.trim().length < 10) {
+    if (formData.message.trim().length > 0 && formData.message.trim().length < 2) {
       newErrors.message = 'Message must be at least 10 characters long';
       isValid = false;
     }
