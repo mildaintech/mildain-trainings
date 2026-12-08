@@ -9,8 +9,10 @@ import Category from "@/models/Category";
 import SubCategory from "@/models/SubCategory";
 import { generateCourseProductSchema } from '@/lib/schema';
 import PMPHeroSection from "@/components/courses/PMPHeroSection";
+import CourseStickyNav from '@/components/courses/CourseStickyNav';
 import StickyBottomBar from '@/components/shared/StickyBottomBar';
 import CourseOverview from '@/components/courses/CourseOverview';
+import InquiryForm from '@/components/shared/InquiryForm';
 import CourseCurriculum from '@/components/courses/CourseCurriculum';
 import CourseTrainingOptions from '@/components/courses/CourseTrainingOptions';
 import CourseExamDetails from '@/components/courses/CourseExamDetails';
@@ -340,9 +342,19 @@ export default async function CourseDetailPage({
 
       <div className="flex-grow bg-gradient-to-r from-[#ebf7f3]">
         <PMPHeroSection course={plainCourse} formattedCategory={plainCourse.category} />
+        <CourseStickyNav />
         <StickyBottomBar />
-        <CourseOverview course={plainCourse} />
-        <CourseCurriculum course={plainCourse} subcategoryData={resolvedSubcategory} />
+        <div className="w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-12 xl:px-16 py-12">
+          <div className="flex flex-col lg:flex-row gap-8 items-start">
+            <div className="w-full lg:w-[65%] xl:w-[70%] flex flex-col gap-12 min-w-0">
+              <CourseOverview course={plainCourse} embedded />
+              <CourseCurriculum course={plainCourse} subcategoryData={resolvedSubcategory} embedded />
+            </div>
+            <div className="w-full lg:w-[35%] xl:w-[30%] lg:sticky lg:top-[105px] h-fit z-20">
+              <InquiryForm />
+            </div>
+          </div>
+        </div>
         <CourseTrainingOptions course={plainCourse} priceDetails={priceDetails} />
         <CourseExamDetails course={plainCourse} />
         <CourseBenefits course={plainCourse} isIndia={isIndia} />
