@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useCallback } from 'react';
+import { createPortal } from 'react-dom';
 import dynamic from 'next/dynamic';
 import { ChevronDown, ArrowRight, ExternalLink, CheckCircle2 } from 'lucide-react';
 
@@ -64,6 +65,7 @@ export default function CourseCurriculum({
   subcategoryData?: any;
   embedded?: boolean;
 }) {
+  const [mounted, setMounted] = useState(false);
   const [openIndex, setOpenIndex] = useState<number | null>(null);
   const [fetchedSubcategoryData, setFetchedSubcategoryData] = useState<any>(null);
   const [visibleCount, setVisibleCount] = useState(5);
@@ -73,6 +75,7 @@ export default function CourseCurriculum({
   const hasServerSubcategory = initialSubcategoryData !== undefined;
 
   useEffect(() => {
+    setMounted(true);
     try {
       if (window.localStorage.getItem(UNLOCK_STORAGE_KEY) === '1') {
         setIsUnlocked(true);
@@ -293,27 +296,27 @@ export default function CourseCurriculum({
         </div>
       )}
 
-      {isDownloadModalOpen && (
-        <div
-          onClick={(e) => {
-            if (e.target === e.currentTarget) {
-              setIsDownloadModalOpen(false);
-            }
-          }}
-          className="fixed inset-0 z-[300] flex items-center justify-center bg-black/60 backdrop-blur-[2px] p-4"
-        >
-          <QuickInquiry
-            onClose={() => setIsDownloadModalOpen(false)}
-            onSuccess={handleInquirySuccess}
-            title="Download Course Curriculum"
-            subtitle="Fill in your details below to open and download the complete syllabus PDF."
-            submitLabel="Submit & View Curriculum"
-            inquiryType="Curriculum Download"
-            source="Course Curriculum Section"
-            courseName={course.title || ''}
-          />
-        </div>
-      )}
+      {mounted &&
+        isDownloadModalOpen &&
+        createPortal(
+          <div
+            onClick={(e) => {
+              if (e.target === e.currentTarget) {
+                setIsDownloadModalOpen(false);
+              }
+            }}
+            className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/60 backdrop-blur-[2px] p-4 overflow-y-auto"
+          >
+            <div className="w-full max-w-5xl my-auto" onClick={(e) => e.stopPropagation()}>
+              <QuickInquiry
+                onClose={() => setIsDownloadModalOpen(false)}
+                onSuccess={handleInquirySuccess}
+                courseName={course.title || ''}
+              />
+            </div>
+          </div>,
+          document.body
+        )}
     </>
   );
 
