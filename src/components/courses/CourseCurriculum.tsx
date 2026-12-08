@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useCallback } from 'react';
 import dynamic from 'next/dynamic';
-import { ChevronDown, ArrowRight, Download, CheckCircle2 } from 'lucide-react';
+import { ChevronDown, ArrowRight, ExternalLink, CheckCircle2 } from 'lucide-react';
 
 const QuickInquiry = dynamic(() => import('@/components/shared/QuickInquiry'), {
   ssr: false,
@@ -12,6 +12,48 @@ const UNLOCK_STORAGE_KEY = 'mildain_curriculum_unlocked';
 
 const normalizeText = (value?: string) =>
   (value || '').replace(/&nbsp;/gi, ' ').replace(/\u00A0/g, ' ');
+
+function openPdfInNewTab(pdfUrl: string) {
+  if (!pdfUrl) return;
+
+  if (pdfUrl.startsWith('data:')) {
+    try {
+      const [meta, base64Data] = pdfUrl.split(',');
+      const mimeMatch = meta.match(/data:(.*?);/);
+      const mimeType = mimeMatch ? mimeMatch[1] : 'application/pdf';
+      const byteChars = atob(base64Data);
+      const byteNumbers = new Array(byteChars.length);
+      for (let i = 0; i < byteChars.length; i++) {
+        byteNumbers[i] = byteChars.charCodeAt(i);
+      }
+      const blob = new Blob([new Uint8Array(byteNumbers)], { type: mimeType });
+      const blobUrl = URL.createObjectURL(blob);
+      const opened = window.open(blobUrl, '_blank', 'noopener,noreferrer');
+      if (!opened) {
+        const link = document.createElement('a');
+        link.href = blobUrl;
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+      }
+      setTimeout(() => URL.revokeObjectURL(blobUrl), 60000);
+      return;
+    } catch {}
+  }
+
+  const opened = window.open(pdfUrl, '_blank', 'noopener,noreferrer');
+  if (!opened) {
+    const link = document.createElement('a');
+    link.href = pdfUrl;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  }
+}
 
 export default function CourseCurriculum({
   course,
@@ -97,17 +139,10 @@ export default function CourseCurriculum({
   const subcategoryData = hasServerSubcategory ? initialSubcategoryData : fetchedSubcategoryData;
   const pdfLink = subcategoryData?.curriculumPdf || course?.curriculumPdf;
 
-  const triggerPdfDownload = useCallback(() => {
-    if (!pdfLink || !course) return;
-    const link = document.createElement('a');
-    link.href = pdfLink;
-    link.download = `${course.slug || 'curriculum'}.pdf`;
-    link.target = '_blank';
-    link.rel = 'noopener noreferrer';
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-  }, [pdfLink, course]);
+  const handleOpenCurriculum = useCallback(() => {
+    if (!pdfLink) return;
+    openPdfInNewTab(pdfLink);
+  }, [pdfLink]);
 
   if (!course) return null;
 
@@ -126,7 +161,7 @@ export default function CourseCurriculum({
   const handleDownloadClick = () => {
     if (!pdfLink) return;
     if (isUnlocked) {
-      triggerPdfDownload();
+      handleOpenCurriculum();
       return;
     }
     setIsDownloadModalOpen(true);
@@ -138,7 +173,7 @@ export default function CourseCurriculum({
       window.localStorage.setItem(UNLOCK_STORAGE_KEY, '1');
     } catch {}
     setIsDownloadModalOpen(false);
-    triggerPdfDownload();
+    handleOpenCurriculum();
   };
 
   const handleLoadMore = () => {
@@ -238,7 +273,7 @@ export default function CourseCurriculum({
             <span className="relative z-10 flex items-center gap-2">
               {isUnlocked ? (
                 <>
-                  <Download size={18} strokeWidth={2.5} /> Download Curriculum PDF
+                  <ExternalLink size={18} strokeWidth={2.5} /> View &amp; Download Curriculum
                 </>
               ) : (
                 <>
@@ -252,7 +287,7 @@ export default function CourseCurriculum({
           {isUnlocked && (
             <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary">
               <CheckCircle2 size={15} className="shrink-0" />
-              Curriculum unlocked — click to download anytime
+              Curriculum unlocked — opens in new tab
             </span>
           )}
         </div>
@@ -271,8 +306,8 @@ export default function CourseCurriculum({
             onClose={() => setIsDownloadModalOpen(false)}
             onSuccess={handleInquirySuccess}
             title="Download Course Curriculum"
-            subtitle="Fill in your details below to unlock and download the complete syllabus PDF."
-            submitLabel="Submit & Download Curriculum"
+            subtitle="Fill in your details below to open and download the complete syllabus PDF."
+            submitLabel="Submit & View Curriculum"
             inquiryType="Curriculum Download"
             source="Course Curriculum Section"
             courseName={course.title || ''}

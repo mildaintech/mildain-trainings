@@ -6,6 +6,50 @@ import Image from 'next/image';
 import { Download } from 'lucide-react';
 import QuickInquiry from '@/components/shared/QuickInquiry';
 
+const BROCHURE_UNLOCK_KEY = 'mildain_brochure_unlocked';
+
+function openPdfInNewTab(pdfUrl: string) {
+  if (!pdfUrl) return;
+
+  if (pdfUrl.startsWith('data:')) {
+    try {
+      const [meta, base64Data] = pdfUrl.split(',');
+      const mimeMatch = meta.match(/data:(.*?);/);
+      const mimeType = mimeMatch ? mimeMatch[1] : 'application/pdf';
+      const byteChars = atob(base64Data);
+      const byteNumbers = new Array(byteChars.length);
+      for (let i = 0; i < byteChars.length; i++) {
+        byteNumbers[i] = byteChars.charCodeAt(i);
+      }
+      const blob = new Blob([new Uint8Array(byteNumbers)], { type: mimeType });
+      const blobUrl = URL.createObjectURL(blob);
+      const opened = window.open(blobUrl, '_blank', 'noopener,noreferrer');
+      if (!opened) {
+        const link = document.createElement('a');
+        link.href = blobUrl;
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+      }
+      setTimeout(() => URL.revokeObjectURL(blobUrl), 60000);
+      return;
+    } catch {}
+  }
+
+  const opened = window.open(pdfUrl, '_blank', 'noopener,noreferrer');
+  if (!opened) {
+    const link = document.createElement('a');
+    link.href = pdfUrl;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  }
+}
+
 export default function CourseCareerSupport({
   course,
   subcategoryData: initialSubcategoryData,
@@ -22,6 +66,11 @@ export default function CourseCareerSupport({
 
   useEffect(() => {
     setMounted(true);
+    try {
+      if (window.localStorage.getItem(BROCHURE_UNLOCK_KEY) === '1') {
+        setBrochureUnlocked(true);
+      }
+    } catch {}
   }, []);
 
   useEffect(() => {
@@ -110,63 +159,24 @@ export default function CourseCareerSupport({
 
   if (!title && !description && supportItems.length === 0) return null;
 
-  const openAndDownloadBrochure = () => {
+  const openBrochureTab = () => {
     if (!pdfUrl) {
-      alert('Brochure PDF is not available for download.');
+      alert('Brochure PDF is not available.');
       return;
     }
-
-    const safeFileName = `${(course.title || 'Career_Support').replace(/[^a-zA-Z0-9]+/g, '_')}_Brochure.pdf`;
-
-    if (pdfUrl.startsWith('data:')) {
-      try {
-        const [meta, base64Data] = pdfUrl.split(',');
-        const mimeMatch = meta.match(/data:(.*?);/);
-        const mimeType = mimeMatch ? mimeMatch[1] : 'application/pdf';
-        const byteChars = atob(base64Data);
-        const byteNumbers = new Array(byteChars.length);
-        for (let i = 0; i < byteChars.length; i++) {
-          byteNumbers[i] = byteChars.charCodeAt(i);
-        }
-        const blob = new Blob([new Uint8Array(byteNumbers)], { type: mimeType });
-        const blobUrl = URL.createObjectURL(blob);
-
-        window.open(blobUrl, '_blank', 'noopener,noreferrer');
-
-        const link = document.createElement('a');
-        link.href = blobUrl;
-        link.download = safeFileName;
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-
-        setTimeout(() => URL.revokeObjectURL(blobUrl), 60000);
-        return;
-      } catch {}
-    }
-
-    window.open(pdfUrl, '_blank', 'noopener,noreferrer');
-
-    const link = document.createElement('a');
-    link.href = pdfUrl;
-    link.download = safeFileName;
-    link.target = '_blank';
-    link.rel = 'noopener noreferrer';
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+    openPdfInNewTab(pdfUrl);
   };
 
   const handleDownloadClick = (e: React.MouseEvent) => {
     e.preventDefault();
 
     if (!pdfUrl) {
-      alert('Brochure PDF is not available for download.');
+      alert('Brochure PDF is not available.');
       return;
     }
 
     if (brochureUnlocked) {
-      openAndDownloadBrochure();
+      openBrochureTab();
       return;
     }
 
@@ -251,15 +261,18 @@ export default function CourseCareerSupport({
               <QuickInquiry
                 title="Download Career Support Brochure"
                 subtitle="Fill in your details below to view and download the brochure immediately."
-                submitLabel="Submit & Download Brochure"
+                submitLabel="Submit & View Brochure"
                 inquiryType={course.title ? `${course.title} - Brochure Download` : 'Brochure Download'}
                 source="Career Support Brochure Modal"
                 courseName={course.title || ''}
                 onClose={() => setShowBrochureModal(false)}
                 onSuccess={() => {
                   setBrochureUnlocked(true);
+                  try {
+                    window.localStorage.setItem(BROCHURE_UNLOCK_KEY, '1');
+                  } catch {}
                   setShowBrochureModal(false);
-                  openAndDownloadBrochure();
+                  openBrochureTab();
                 }}
               />
             </div>
