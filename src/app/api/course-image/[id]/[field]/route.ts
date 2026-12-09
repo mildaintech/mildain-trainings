@@ -32,16 +32,35 @@ export async function GET(
       const meta = rawValue.slice(5, commaIndex);
       const base64Data = rawValue.slice(commaIndex + 1);
       const mimeType = meta.split(';')[0] || 'image/png';
-      const buffer = Buffer.from(base64Data, 'base64');
+      const inputBuffer = Buffer.from(base64Data, 'base64');
 
-      return new NextResponse(buffer, {
-        status: 200,
-        headers: {
-          'Content-Type': mimeType,
-          'Content-Length': String(buffer.length),
-          'Cache-Control': 'public, max-age=31536000, immutable',
-        },
-      });
+      try {
+        const sharpMod = await import('sharp');
+        const sharp = sharpMod.default;
+        const maxWidth = field === 'logoImage' ? 320 : 720;
+        const optimized = await sharp(inputBuffer)
+          .resize({ width: maxWidth, withoutEnlargement: true })
+          .webp({ quality: 80 })
+          .toBuffer();
+
+        return new NextResponse(new Uint8Array(optimized), {
+          status: 200,
+          headers: {
+            'Content-Type': 'image/webp',
+            'Content-Length': String(optimized.length),
+            'Cache-Control': 'public, max-age=31536000, immutable',
+          },
+        });
+      } catch {
+        return new NextResponse(new Uint8Array(inputBuffer), {
+          status: 200,
+          headers: {
+            'Content-Type': mimeType,
+            'Content-Length': String(inputBuffer.length),
+            'Cache-Control': 'public, max-age=31536000, immutable',
+          },
+        });
+      }
     }
 
     if (rawValue.startsWith('http://') || rawValue.startsWith('https://') || rawValue.startsWith('/')) {

@@ -60,7 +60,7 @@ const CourseCard = memo(function CourseCard({
             height={176}
             sizes="(max-width: 640px) 320px, 400px"
             loading="lazy"
-            unoptimized={course.bannerImage.startsWith("data:")}
+            unoptimized={course.bannerImage.startsWith("data:") || course.bannerImage.startsWith("/api/")}
             className="w-full h-40 sm:h-44 object-cover rounded-sm"
           />
         ) : (
@@ -76,7 +76,7 @@ const CourseCard = memo(function CourseCard({
               height={48}
               sizes="140px"
               loading="lazy"
-              unoptimized={logoSrc.startsWith("data:")}
+              unoptimized={logoSrc.startsWith("data:") || logoSrc.startsWith("/api/")}
               className="h-full w-auto object-contain"
             />
           ) : (
