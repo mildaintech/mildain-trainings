@@ -2,6 +2,7 @@
 
 import { memo, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { ChevronDown, ChevronUp, ChevronRight } from "lucide-react";
 import { usePrograms, formatTitleCase } from "@/lib/usePrograms";
 import type { ProgramCourse as Course, ProgramsData } from "@/lib/usePrograms";
@@ -42,6 +43,8 @@ const CourseCard = memo(function CourseCard({
   course: Course;
   isMobileCarousel?: boolean;
 }) {
+  const logoSrc = course.logoImage || course.image || "";
+
   return (
     <div
       className={`bg-card rounded-sm shadow-sm border border-border flex flex-col overflow-visible transition-all duration-300 hover:shadow-md hover:shadow-primary/10 hover:border-primary/30 ${
@@ -50,11 +53,14 @@ const CourseCard = memo(function CourseCard({
     >
       <div className="relative w-full h-40 p-1 sm:h-44 rounded-sm bg-muted/30">
         {course.bannerImage ? (
-          <img
+          <Image
             src={course.bannerImage}
             alt={course.title}
+            width={400}
+            height={176}
+            sizes="(max-width: 640px) 320px, 400px"
             loading="lazy"
-            decoding="async"
+            unoptimized={course.bannerImage.startsWith("data:")}
             className="w-full h-40 sm:h-44 object-cover rounded-sm"
           />
         ) : (
@@ -62,12 +68,15 @@ const CourseCard = memo(function CourseCard({
         )}
 
         <div className="absolute -bottom-6 left-6 h-[52px] min-w-auto max-w-[85%] w-fit bg-card rounded-sm shadow-md border border-border flex items-center justify-center px-1 py-1 z-10">
-          {course.logoImage || course.image ? (
-            <img
-              src={course.logoImage || course.image}
-              alt={course.title}
+          {logoSrc ? (
+            <Image
+              src={logoSrc}
+              alt={`${course.title} provider logo`}
+              width={140}
+              height={48}
+              sizes="140px"
               loading="lazy"
-              decoding="async"
+              unoptimized={logoSrc.startsWith("data:")}
               className="h-full w-auto object-contain"
             />
           ) : (
@@ -79,9 +88,9 @@ const CourseCard = memo(function CourseCard({
       </div>
 
       <div className="pt-10 px-6 pb-6 flex flex-col flex-1 bg-card rounded-b-lg">
-        <h4 className="text-[18px] sm:text-[20px] font-bold leading-snug line-clamp-2 min-h-[52px] mb-4">
+        <h3 className="text-[18px] sm:text-[20px] font-bold leading-snug line-clamp-2 min-h-[52px] mb-4">
           {course.title}
-        </h4>
+        </h3>
 
         <div className="mt-auto mb-2">
           <p className="text-[13px] sm:text-[14px] flex gap-1.5 items-center">
@@ -202,6 +211,8 @@ export default function ExplorePrograms({ initialData }: { initialData?: Program
               return (
                 <div key={cat} className="flex flex-col gap-4">
                   <button
+                    type="button"
+                    aria-expanded={isActive}
                     onClick={() => setActiveCategory(isActive ? "" : cat)}
                     className={`group relative flex items-center justify-between w-full overflow-hidden px-5 py-4 rounded-sm font-medium text-[15px] transition-all ${
                       isActive
@@ -233,6 +244,7 @@ export default function ExplorePrograms({ initialData }: { initialData?: Program
                       {activeCourses.length > visibleCount && (
                         <div className="flex items-center justify-center pl-2 pr-6 shrink-0 snap-center">
                           <button
+                            type="button"
                             onClick={handleViewAll}
                             className="group relative flex flex-col items-center justify-center gap-2 w-32 h-32 overflow-hidden rounded-sm bg-card border border-primary text-primary hover:bg-primary hover:text-primary-foreground transition-all font-bold text-base shadow-sm"
                           >
@@ -262,6 +274,8 @@ export default function ExplorePrograms({ initialData }: { initialData?: Program
                 return (
                   <button
                     key={cat}
+                    type="button"
+                    aria-pressed={isActive}
                     onClick={() => setActiveCategory(cat)}
                     className={`group relative overflow-hidden text-left px-5 py-3.5 rounded-sm font-medium text-[15px] transition-all duration-200 ${
                       isActive
@@ -298,6 +312,7 @@ export default function ExplorePrograms({ initialData }: { initialData?: Program
             {!isLoading && activeCourses.length > visibleCount && (
               <div className="mt-12 flex justify-center">
                 <button
+                  type="button"
                   onClick={handleViewAll}
                   className="font-semibold text-[20px] text-primary transition-all hover:underline"
                 >

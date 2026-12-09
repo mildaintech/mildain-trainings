@@ -1,23 +1,39 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import Snowfall from 'react-snowfall';
+import dynamic from 'next/dynamic';
+
+const Snowfall = dynamic(() => import('react-snowfall'), { ssr: false });
 
 export default function SnowEffect() {
   const [count, setCount] = useState(0);
 
   useEffect(() => {
-    const timer = window.setTimeout(() => {
-      setCount(window.innerWidth < 768 ? 35 : 70);
-    }, 1500);
+    if (typeof window === 'undefined') return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
-    return () => window.clearTimeout(timer);
+    let started = false;
+    const startSnow = () => {
+      if (started) return;
+      started = true;
+      setCount(window.innerWidth < 768 ? 20 : 55);
+    };
+
+    const timer = window.setTimeout(startSnow, 4500);
+    window.addEventListener('scroll', startSnow, { once: true, passive: true });
+    window.addEventListener('pointerdown', startSnow, { once: true, passive: true });
+
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener('scroll', startSnow);
+      window.removeEventListener('pointerdown', startSnow);
+    };
   }, []);
 
   if (count === 0) return null;
 
   return (
-    <div className="fixed inset-0 w-full h-full pointer-events-none z-[100]">
+    <div aria-hidden="true" className="fixed inset-0 w-full h-full pointer-events-none z-[100]">
       <Snowfall
         color="#ffffff"
         snowflakeCount={count}

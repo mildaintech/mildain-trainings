@@ -4,10 +4,10 @@ import { getDynamicSeoMetadata, getPageSchemaData } from '@/lib/seo';
 import HeroSection from '@/components/home/HeroSection';
 import PartnerLogos from '@/components/home/PartnerLogos';
 import ExploreProgramsServer from '@/components/courses/ExploreProgramsServer';
-import TrustSection from '@/components/shared/TrustSection';
-import CommitmentSection from '@/components/home/CommitmentSection';
-import ProgramsStandOut from '@/components/home/ProgramsStandOut';
 
+const TrustSection = dynamic(() => import('@/components/shared/TrustSection'));
+const CommitmentSection = dynamic(() => import('@/components/home/CommitmentSection'));
+const ProgramsStandOut = dynamic(() => import('@/components/home/ProgramsStandOut'));
 const ExploreSection = dynamic(() => import('@/components/home/ExploreSection'));
 const SkillupSection = dynamic(() => import('@/components/home/SkillupSection'));
 const EnterpriseLogos = dynamic(() => import('@/components/shared/EnterpriseLogos'));
@@ -23,7 +23,7 @@ export const revalidate = 60;
 export async function generateMetadata(): Promise<Metadata> {
   return await getDynamicSeoMetadata('/', {
     title: 'Mildain Trainings: Career-Focused AI & IT Courses',
-    description: 'Upgrade your skills with career-focused AI, IT and corporate courses. Access expert trainers,hands-on projects and flexible training programs.',
+    description: 'Upgrade your skills with career-focused AI, IT and corporate courses. Access expert trainers, hands-on projects and flexible training programs.',
   });
 }
 

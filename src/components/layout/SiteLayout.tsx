@@ -1,13 +1,15 @@
 'use client';
 
 import { useEffect } from 'react';
+import dynamic from 'next/dynamic';
 import { usePathname } from 'next/navigation';
 import PromoBanner from '@/components/layout/PromoBanner';
-import SnowEffect from '@/components/SnowEffect';
 import Navbar from '@/components/layout/Navbar';
-import Footer from '@/components/layout/Footer';
-import WhatsAppWidget from '../shared/WhatsAppWidget';
 import { captureClientAttribution } from '@/lib/leadTracking';
+
+const SnowEffect = dynamic(() => import('@/components/SnowEffect'), { ssr: false });
+const WhatsAppWidget = dynamic(() => import('../shared/WhatsAppWidget'), { ssr: false });
+const Footer = dynamic(() => import('@/components/layout/Footer'));
 
 export function SiteLayout({
   children,
