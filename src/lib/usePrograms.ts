@@ -30,7 +30,7 @@ export interface ProgramsData {
   categories: ProgramCategory[];
 }
 
-const STORAGE_KEY = 'programs-data-v1';
+const STORAGE_KEY = 'programs-data-v2';
 const EMPTY_COURSES: ProgramCourse[] = [];
 const EMPTY_CATEGORIES: ProgramCategory[] = [];
 

@@ -5,6 +5,14 @@ import Course from "@/models/Course";
 const CARD_FIELDS =
   "title slug category provider duration cohortStarts badge image bannerImage logoImage isMostPopular popularOrder displayOrder";
 
+const toLightweightImageUrl = (id: string, field: string, value?: string) => {
+  if (!value || typeof value !== "string") return value;
+  if (value.startsWith("data:image/")) {
+    return `/api/course-image/${id}/${field}?v=${value.length}`;
+  }
+  return value;
+};
+
 export async function GET(request: Request) {
   try {
     await connectToDatabase();
@@ -12,15 +20,27 @@ export async function GET(request: Request) {
     const view = new URL(request.url).searchParams.get("view");
 
     if (view === "cards") {
-      const cards = await Course.find(
+      const cardsRaw = await Course.find(
         { isActive: { $ne: false }, isLocationPage: { $ne: true } },
         CARD_FIELDS
       )
         .sort({ createdAt: -1 })
         .lean();
+
+      const cards = (cardsRaw as any[]).map((c) => {
+        const id = String(c._id);
+        return {
+          ...c,
+          _id: id,
+          image: toLightweightImageUrl(id, "image", c.image),
+          bannerImage: toLightweightImageUrl(id, "bannerImage", c.bannerImage),
+          logoImage: toLightweightImageUrl(id, "logoImage", c.logoImage),
+        };
+      });
+
       return NextResponse.json(cards, {
         status: 200,
-        headers: { "Cache-Control": "no-store, max-age=0" },
+        headers: { "Cache-Control": "public, s-maxage=60, stale-while-revalidate=300" },
       });
     }
 

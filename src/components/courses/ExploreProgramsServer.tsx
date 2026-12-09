@@ -10,6 +10,14 @@ const COURSE_SELECT =
 
 const CATEGORY_SELECT = '_id name displayOrder';
 
+const toLightweightImageUrl = (id: string, field: string, value?: string) => {
+  if (!value || typeof value !== 'string') return value;
+  if (value.startsWith('data:image/')) {
+    return `/api/course-image/${id}/${field}?v=${value.length}`;
+  }
+  return value;
+};
+
 const getCachedProgramsData = unstable_cache(
   async () => {
     await connectToDatabase();
@@ -25,12 +33,23 @@ const getCachedProgramsData = unstable_cache(
         .lean(),
     ]);
 
+    const courses: ProgramCourse[] = (coursesRaw as any[]).map((c) => {
+      const id = String(c._id);
+      return {
+        ...c,
+        _id: id,
+        image: toLightweightImageUrl(id, 'image', c.image),
+        bannerImage: toLightweightImageUrl(id, 'bannerImage', c.bannerImage),
+        logoImage: toLightweightImageUrl(id, 'logoImage', c.logoImage),
+      };
+    });
+
     return {
-      courses: JSON.parse(JSON.stringify(coursesRaw)) as ProgramCourse[],
+      courses,
       categories: JSON.parse(JSON.stringify(categoriesRaw)) as ProgramCategory[],
     };
   },
-  ['explore-programs-server'],
+  ['explore-programs-server-v2'],
   { revalidate: 60 }
 );
 
