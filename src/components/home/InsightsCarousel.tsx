@@ -12,6 +12,7 @@ interface CarouselArticle {
   description: string;
   bgOverlay: string;
   image: string;
+  fallbackImage: string;
 }
 
 interface DynamicBlog {
@@ -21,6 +22,10 @@ interface DynamicBlog {
   excerpt?: string;
   metaDescription?: string;
   coverImage?: string;
+  featuredImage?: string;
+  image?: string;
+  bannerImage?: string;
+  thumbnail?: string;
 }
 
 const OVERLAY_GRADIENTS = [
@@ -29,11 +34,29 @@ const OVERLAY_GRADIENTS = [
   "from-[#8B6508] via-[#8B6508]/90 to-transparent",
 ];
 
+const resolveBlogImage = (blog: DynamicBlog, fallback: string) => {
+  const candidates = [
+    blog.coverImage,
+    blog.featuredImage,
+    blog.image,
+    blog.bannerImage,
+    blog.thumbnail,
+  ];
+  for (const item of candidates) {
+    if (typeof item === 'string' && item.trim().length > 0) {
+      return item.trim();
+    }
+  }
+  return fallback;
+};
+
 export default function InsightsCarousel() {
   const [articles, setArticles] = useState<CarouselArticle[]>([]);
   const [loading, setLoading] = useState(true);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [cardsToShow, setCardsToShow] = useState(3);
+  const [isPaused, setIsPaused] = useState(false);
+  const [failedImages, setFailedImages] = useState<Record<string, boolean>>({});
   const touchStartX = useRef<number | null>(null);
   const touchEndX = useRef<number | null>(null);
 
@@ -53,14 +76,18 @@ export default function InsightsCarousel() {
         }
 
         if (active && list.length > 0) {
-          const mapped: CarouselArticle[] = list.map((blog, index) => ({
-            id: blog._id,
-            title: blog.title,
-            slug: blog.slug,
-            description: blog.excerpt || blog.metaDescription || "",
-            bgOverlay: OVERLAY_GRADIENTS[index % OVERLAY_GRADIENTS.length],
-            image: blog.coverImage || `/images/blog/blog-${(index % 9) + 1}.webp`,
-          }));
+          const mapped: CarouselArticle[] = list.map((blog, index) => {
+            const fallbackImage = `/images/blog/blog-${(index % 3) + 1}.webp`;
+            return {
+              id: blog._id,
+              title: blog.title,
+              slug: blog.slug,
+              description: blog.excerpt || blog.metaDescription || "",
+              bgOverlay: OVERLAY_GRADIENTS[index % OVERLAY_GRADIENTS.length],
+              image: resolveBlogImage(blog, fallbackImage),
+              fallbackImage,
+            };
+          });
           setArticles(mapped);
           setCurrentIndex(0);
         }
@@ -85,20 +112,34 @@ export default function InsightsCarousel() {
         setCardsToShow(3);
       }
     };
-    
+
     handleResize();
     window.addEventListener('resize', handleResize);
     return () => window.removeEventListener('resize', handleResize);
   }, []);
 
+  const maxIndex = Math.max(0, articles.length - cardsToShow);
+
+  useEffect(() => {
+    setCurrentIndex((prev) => Math.min(prev, maxIndex));
+  }, [maxIndex]);
+
+  useEffect(() => {
+    if (loading || isPaused || articles.length <= cardsToShow) return;
+
+    const timer = window.setInterval(() => {
+      setCurrentIndex((prev) => (prev >= maxIndex ? 0 : prev + 1));
+    }, 4000);
+
+    return () => window.clearInterval(timer);
+  }, [loading, isPaused, articles.length, cardsToShow, maxIndex]);
+
   if (!loading && articles.length === 0) {
     return null;
   }
 
-  const maxIndex = Math.max(0, articles.length - cardsToShow);
-
   const handlePrev = () => {
-    setCurrentIndex((prev) => (prev === 0 ? maxIndex : prev - 1));
+    setCurrentIndex((prev) => (prev <= 0 ? maxIndex : prev - 1));
   };
 
   const handleNext = () => {
@@ -106,6 +147,7 @@ export default function InsightsCarousel() {
   };
 
   const handleTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
+    setIsPaused(true);
     touchEndX.current = null;
     touchStartX.current = e.targetTouches[0].clientX;
   };
@@ -125,11 +167,12 @@ export default function InsightsCarousel() {
     }
     touchStartX.current = null;
     touchEndX.current = null;
+    setIsPaused(false);
   };
 
   return (
     <section className="w-full flex flex-col py-10 md:py-15 bg-secondary/5">
-      
+
       <div className="w-full pb-10 md:pb-12 text-center px-6">
         <h2 className="mb-0">
           Upskill for <span className="text-primary">Career Growth</span>
@@ -138,6 +181,8 @@ export default function InsightsCarousel() {
 
       <div
         className="w-full relative group/carousel"
+        onMouseEnter={() => setIsPaused(true)}
+        onMouseLeave={() => setIsPaused(false)}
         onTouchStart={handleTouchStart}
         onTouchMove={handleTouchMove}
         onTouchEnd={handleTouchEnd}
@@ -162,40 +207,45 @@ export default function InsightsCarousel() {
               ))}
             </div>
           ) : (
-            <div 
+            <div
               className="flex transition-transform duration-500 ease-in-out will-change-transform"
               style={{ transform: `translate3d(-${currentIndex * (100 / cardsToShow)}%, 0, 0)` }}
             >
               {articles.map((article) => (
-                <div 
-                  key={article.id} 
+                <div
+                  key={article.id}
                   className="w-full sm:w-1/2 lg:w-1/3 flex-none relative h-[20rem] md:h-[26rem] overflow-hidden group border-r border-border/20 last:border-r-0 text-white"
                 >
                   <Image
-                    src={article.image}
+                    src={failedImages[article.id] ? article.fallbackImage : article.image}
                     alt={article.title}
                     fill
                     sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
                     loading="lazy"
-                    unoptimized={!article.image.startsWith('/')}
+                    unoptimized
+                    onError={() => {
+                      setFailedImages((prev) =>
+                        prev[article.id] ? prev : { ...prev, [article.id]: true }
+                      );
+                    }}
                     className="object-cover transition-transform duration-700 group-hover:scale-110"
                   />
-                  
+
                   <div className={`absolute inset-0 bg-gradient-to-r ${article.bgOverlay} transition-opacity duration-500 group-hover:opacity-0`} />
-                  
+
                   <div className="absolute inset-0 bg-gradient-to-r from-primary via-primary/90 to-transparent opacity-0 transition-opacity duration-500 group-hover:opacity-100" />
-                  
+
                   <div className="absolute inset-0 p-6 md:p-10 flex flex-col z-10 w-full md:w-11/12">
-                    <h3 className=" text-xl sm:text-2xl lg:text-3xl mb-4 line-clamp-3 text-white">
+                    <h3 className="text-xl sm:text-2xl lg:text-3xl mb-4 line-clamp-3 text-white">
                       {article.title}
                     </h3>
-                    
+
                     <div className="w-16 h-1 bg-[#199d5a] mb-5" />
-                    
-                    <p className=" text-lg sm:text-xl lg:text-xl line-clamp-4 mb-6 text-white/90">
+
+                    <p className="text-lg sm:text-xl lg:text-xl line-clamp-4 mb-6 text-white/90">
                       {article.description}
                     </p>
-                    
+
                     <div className="mt-auto">
                       <Link
                         href={`/blogs/${article.slug}`}
@@ -213,21 +263,19 @@ export default function InsightsCarousel() {
 
         {!loading && articles.length > cardsToShow && (
           <>
-            <button 
+            <button
               type="button"
               aria-label="Previous article"
               onClick={handlePrev}
-              className="absolute left-3 sm:left-4 top-1/2 -translate-y-1/2 w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-background flex items-center justify-center text-primary hover:bg-primary hover:text-primary-foreground transition-all shadow-lg z-20 opacity-90 lg:opacity-0 lg:group-hover/carousel:opacity-100 disabled:opacity-0 border border-border"
-              disabled={currentIndex === 0}
+              className="absolute left-3 sm:left-4 top-1/2 -translate-y-1/2 w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-background flex items-center justify-center text-primary hover:bg-primary hover:text-primary-foreground transition-all shadow-lg z-20 opacity-90 lg:opacity-0 lg:group-hover/carousel:opacity-100 border border-border cursor-pointer"
             >
               <ChevronLeft size={24} strokeWidth={2} />
             </button>
-            <button 
+            <button
               type="button"
               aria-label="Next article"
               onClick={handleNext}
-              className="absolute right-3 sm:right-4 top-1/2 -translate-y-1/2 w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-background flex items-center justify-center text-primary hover:bg-primary hover:text-primary-foreground transition-all shadow-lg z-20 opacity-90 lg:opacity-0 lg:group-hover/carousel:opacity-100 disabled:opacity-0 border border-border"
-              disabled={currentIndex >= maxIndex}
+              className="absolute right-3 sm:right-4 top-1/2 -translate-y-1/2 w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-background flex items-center justify-center text-primary hover:bg-primary hover:text-primary-foreground transition-all shadow-lg z-20 opacity-90 lg:opacity-0 lg:group-hover/carousel:opacity-100 border border-border cursor-pointer"
             >
               <ChevronRight size={24} strokeWidth={2} />
             </button>
