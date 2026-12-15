@@ -1,4 +1,6 @@
-import type { CSSProperties } from "react";
+'use client';
+
+import { useEffect, useRef, type CSSProperties } from "react";
 import Link from "next/link";
 import { PhoneCall, MessageCircle, ArrowRight, ShieldCheck } from "lucide-react";
 
@@ -113,14 +115,41 @@ export default function ThankYou({
   secondaryLink = { href: "/", label: "Back to Home" },
   trustNote,
 }: ThankYouProps) {
+  const trackedRef = useRef(false);
   const p = PRESETS[variant];
   const finalPrimary = primaryLink ?? p.primaryLink;
   const whatsappUrl = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(
     whatsappText ?? p.whatsappText
   )}`;
 
+  useEffect(() => {
+    if (trackedRef.current || typeof window === "undefined") return;
+    trackedRef.current = true;
+
+    const navEntry = performance.getEntriesByType("navigation")[0] as
+      | PerformanceNavigationTiming
+      | undefined;
+    const isReload = navEntry?.type === "reload";
+    const storageKey = `ty_tracked_${window.location.pathname}${window.location.search}`;
+
+    try {
+      if (isReload && sessionStorage.getItem(storageKey)) {
+        return;
+      }
+      sessionStorage.setItem(storageKey, "1");
+    } catch {}
+
+    const win = window as Window & { dataLayer?: Record<string, unknown>[] };
+    win.dataLayer = win.dataLayer || [];
+    win.dataLayer.push({
+      event: variant === "payment" ? "purchase_completed" : "thank_you_conversion",
+      conversion_variant: variant,
+      page_path: window.location.pathname,
+    });
+  }, [variant]);
+
   return (
-    <main className="relative flex min-h-[82vh] items-center justify-center overflow-hidden bg-gradient-to-b from-[#f0fdf9] via-white to-slate-50 px-4 py-16">
+    <section className="relative flex min-h-[82vh] items-center justify-center overflow-hidden bg-gradient-to-b from-[#f0fdf9] via-white to-slate-50 px-4 py-16">
       <style>{`
         @keyframes ty-fade-up { from { opacity: 0; transform: translateY(22px); } to { opacity: 1; transform: translateY(0); } }
         @keyframes ty-pop { 0% { opacity: 0; transform: scale(.4); } 60% { opacity: 1; transform: scale(1.12); } 100% { opacity: 1; transform: scale(1); } }
@@ -252,6 +281,6 @@ export default function ThankYou({
           </Link>
         </div>
       </div>
-    </main>
+    </section>
   );
 }
