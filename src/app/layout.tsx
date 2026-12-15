@@ -67,15 +67,13 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
         {globalSchemaData && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: globalSchemaData }} />}
       </head>
       <body className={`${plusJakartaSans.className} antialiased min-h-screen bg-white overflow-x-hidden m-0 p-0`}>
-        <Script
-          src="https://www.googletagmanager.com/gtm.js?id=G-H75C9XQ2VD"
-          strategy="lazyOnload"
-        />
-        <Script id="gtag-init" strategy="lazyOnload">
+        <Script id="gtm-script" strategy="lazyOnload">
           {`
-            window.dataLayer = window.dataLayer || [];
-            function gtag(){dataLayer.push(arguments);}
-            gtag('js', new Date());
+            (function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+            new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+            j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+            'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+            })(window,document,'script','dataLayer','GTM-TXCK2MQ');
           `}
         </Script>
         <SiteLayout initialOffer={activeOffer}>{children}</SiteLayout>

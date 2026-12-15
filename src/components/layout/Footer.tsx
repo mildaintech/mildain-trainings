@@ -208,6 +208,7 @@ export default function Footer() {
               <li><Link href="/courses" className="text-primary-foreground/70 text-[14px] hover:text-primary-foreground transition-colors">Courses</Link></li>
               <li><Link href="/about-us" className="text-primary-foreground/70 text-[14px] hover:text-primary-foreground transition-colors">About Us</Link></li>
               <li><Link href="/contact-us" className="text-primary-foreground/70 text-[14px] hover:text-primary-foreground transition-colors">Contact Us</Link></li>
+              <li><Link href="/blogs" className="text-primary-foreground/70 text-[14px] hover:text-primary-foreground transition-colors">Blogs</Link></li>
             </ul>
           </div>
           
