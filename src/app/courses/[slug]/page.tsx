@@ -2,6 +2,7 @@ import React from 'react';
 import { notFound } from 'next/navigation';
 import { cookies } from 'next/headers';
 import { Metadata } from 'next';
+import { unstable_cache } from 'next/cache';
 import mongoose from 'mongoose';
 import { connectToDatabase } from "@/lib/db";
 import Course from "@/models/Course";
@@ -37,6 +38,38 @@ const toSlug = (value: string) =>
     .replace(/^-+|-+$/g, '');
 
 const escapeRegex = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+function stripHeavyDataUrls(
+  value: any,
+  model: 'course' | 'subcategory',
+  id: string,
+  path: string[] = []
+): any {
+  if (typeof value === 'string') {
+    if (value.startsWith('data:') && value.length > 2048 && path.length > 0 && id) {
+      return `/api/course-asset/${model}/${id}/${path.join('/')}?v=${value.length}`;
+    }
+    return value;
+  }
+
+  if (Array.isArray(value)) {
+    return value.map((item, index) => stripHeavyDataUrls(item, model, id, [...path, String(index)]));
+  }
+
+  if (value && typeof value === 'object') {
+    const result: Record<string, any> = {};
+    for (const [key, val] of Object.entries(value)) {
+      if (key === '_id') {
+        result[key] = String(val);
+      } else {
+        result[key] = stripHeavyDataUrls(val, model, id, [...path, key]);
+      }
+    }
+    return result;
+  }
+
+  return value;
+}
 
 function mergeMatchedSubcategories(matches: any[]) {
   if (!matches || matches.length === 0) return null;
@@ -99,26 +132,200 @@ function mergeMatchedSubcategories(matches: any[]) {
   return base;
 }
 
+const getCachedCourseMetadata = unstable_cache(
+  async (decodedSlug: string) => {
+    await connectToDatabase();
+    const course = (await Course.findOne({
+      $or: [
+        { slug: { $regex: new RegExp(`^${escapeRegex(decodedSlug)}$`, 'i') } },
+        { urlSlug: { $regex: new RegExp(`^${escapeRegex(decodedSlug)}$`, 'i') } },
+      ],
+    })
+      .select('_id title slug urlSlug metaTitle metaDescription focusKeyword ogImage bannerImage ogImageAlt')
+      .lean()) as any;
+
+    if (!course) return null;
+    const id = String(course._id);
+    return {
+      title: course.title || '',
+      metaTitle: course.metaTitle || '',
+      metaDescription: course.metaDescription || '',
+      focusKeyword: course.focusKeyword || '',
+      ogImageAlt: course.ogImageAlt || '',
+      ogImage: stripHeavyDataUrls(course.ogImage, 'course', id, ['ogImage']),
+      bannerImage: stripHeavyDataUrls(course.bannerImage, 'course', id, ['bannerImage']),
+    };
+  },
+  ['course-detail-metadata-v1'],
+  { revalidate: 60 }
+);
+
+const getCachedCoursePageData = unstable_cache(
+  async (decodedSlug: string) => {
+    await connectToDatabase();
+
+    const course = (await Course.findOne({
+      $or: [
+        { slug: { $regex: new RegExp(`^${escapeRegex(decodedSlug)}$`, 'i') } },
+        { urlSlug: { $regex: new RegExp(`^${escapeRegex(decodedSlug)}$`, 'i') } },
+      ],
+    }).lean()) as any;
+
+    if (!course) {
+      return null;
+    }
+
+    const rawPlainCourse = JSON.parse(JSON.stringify(course));
+    const courseId = String(rawPlainCourse._id);
+    const plainCourse = stripHeavyDataUrls(rawPlainCourse, 'course', courseId);
+
+    const subId =
+      typeof plainCourse.subcategory === 'string'
+        ? plainCourse.subcategory.trim()
+        : String(plainCourse.subcategory?._id || '').trim();
+    const subName =
+      typeof plainCourse.subcategory === 'string'
+        ? plainCourse.subcategory.trim()
+        : String(plainCourse.subcategory?.name || '').trim();
+    const subTarget = subName.toLowerCase();
+
+    const subOrConditions: any[] = [];
+    if (subId && mongoose.Types.ObjectId.isValid(subId)) {
+      subOrConditions.push({ _id: subId });
+    }
+    if (subName) {
+      const subRegex = new RegExp(`^${escapeRegex(subName)}$`, 'i');
+      subOrConditions.push({ name: subRegex }, { slug: subRegex });
+    }
+    if (plainCourse.slug) {
+      const slugRegex = new RegExp(`^${escapeRegex(plainCourse.slug.trim())}$`, 'i');
+      subOrConditions.push({ slug: slugRegex }, { name: slugRegex });
+    }
+
+    const [matchedSubcategoriesRaw, subLogosRaw, allCategoriesRaw, candidateCoursesRaw] = await Promise.all([
+      subOrConditions.length > 0 ? SubCategory.find({ $or: subOrConditions }).lean() : Promise.resolve([]),
+      SubCategory.find().select('_id name slug logoImage image').lean(),
+      Category.find().select('_id name slug').lean(),
+      Course.find({
+        slug: { $ne: plainCourse.slug },
+        isActive: { $ne: false },
+        isLocationPage: { $ne: true },
+      })
+        .select('_id title slug category subcategory duration inrPrice usdPrice heroSubtitleLines logoImage image heroProviderLogoUrl')
+        .lean(),
+    ]);
+
+    const matchedSubcategories = JSON.parse(JSON.stringify(matchedSubcategoriesRaw)).map((sub: any) =>
+      stripHeavyDataUrls(sub, 'subcategory', String(sub._id))
+    );
+    const subLogosList = JSON.parse(JSON.stringify(subLogosRaw)).map((sub: any) =>
+      stripHeavyDataUrls(sub, 'subcategory', String(sub._id))
+    );
+    const allCategories = JSON.parse(JSON.stringify(allCategoriesRaw));
+    const candidateCourses = JSON.parse(JSON.stringify(candidateCoursesRaw)).map((c: any) =>
+      stripHeavyDataUrls(c, 'course', String(c._id))
+    );
+
+    const resolvedSubcategory = mergeMatchedSubcategories(matchedSubcategories);
+
+    const subcategoriesLogoMap: Record<string, string> = {};
+    for (const sub of subLogosList) {
+      const logo = sub.logoImage || sub.image || '';
+      if (sub._id) subcategoriesLogoMap[String(sub._id)] = logo;
+      if (sub.name) subcategoriesLogoMap[sub.name.trim().toLowerCase()] = logo;
+      if (sub.slug) subcategoriesLogoMap[sub.slug.trim().toLowerCase()] = logo;
+    }
+
+    const categoriesSlugMap: Record<string, string> = {};
+    for (const cat of allCategories) {
+      if (cat._id && cat.slug) categoriesSlugMap[String(cat._id)] = cat.slug;
+      if (cat.name && cat.slug) categoriesSlugMap[cat.name.trim().toLowerCase()] = cat.slug;
+    }
+
+    const rawCategoryKey =
+      typeof plainCourse.category === 'string'
+        ? plainCourse.category.trim().toLowerCase()
+        : plainCourse.category?._id?.toString() || '';
+    const mainCatSlug =
+      categoriesSlugMap[rawCategoryKey] ||
+      (typeof plainCourse.category === 'string' ? toSlug(plainCourse.category) : '');
+
+    const targetSub = subTarget || (subId ? subId.toLowerCase() : '');
+    const targetCat = rawCategoryKey;
+
+    let filteredRelated = candidateCourses.filter((c: any) => {
+      if (!targetSub) return false;
+      const courseSub =
+        typeof c.subcategory === 'string'
+          ? c.subcategory.trim().toLowerCase()
+          : c.subcategory?._id?.toString().trim().toLowerCase() || '';
+      return courseSub === targetSub;
+    });
+
+    if (filteredRelated.length === 0 && targetCat) {
+      filteredRelated = candidateCourses.filter((c: any) => {
+        const courseCat =
+          typeof c.category === 'string'
+            ? c.category.trim().toLowerCase()
+            : c.category?._id?.toString().trim().toLowerCase() || '';
+        return courseCat === targetCat;
+      });
+    }
+
+    const relatedPrograms = filteredRelated.slice(0, 3).map((prog: any) => {
+      let subLogo = '';
+      if (prog.subcategory) {
+        const subIdStr =
+          typeof prog.subcategory === 'object'
+            ? prog.subcategory?._id?.toString()
+            : prog.subcategory?.toString();
+        const subNameStr =
+          typeof prog.subcategory === 'string' ? prog.subcategory.trim().toLowerCase() : '';
+
+        if (subIdStr && subcategoriesLogoMap[subIdStr]) {
+          subLogo = subcategoriesLogoMap[subIdStr];
+        } else if (subNameStr && subcategoriesLogoMap[subNameStr]) {
+          subLogo = subcategoriesLogoMap[subNameStr];
+        }
+      }
+
+      const progCatKey =
+        typeof prog.category === 'string'
+          ? prog.category.trim().toLowerCase()
+          : prog.category?._id?.toString() || '';
+      const progCategorySlug =
+        categoriesSlugMap[progCatKey] ||
+        (typeof prog.category === 'string' ? toSlug(prog.category) : mainCatSlug);
+
+      return {
+        ...prog,
+        resolvedLogo: subLogo || prog.logoImage || prog.image || prog.heroProviderLogoUrl,
+        resolvedCategorySlug: progCategorySlug,
+      };
+    });
+
+    return {
+      plainCourse,
+      resolvedSubcategory,
+      relatedPrograms,
+      mainCatSlug,
+    };
+  },
+  ['course-detail-page-v1'],
+  { revalidate: 60 }
+);
+
 export async function generateMetadata({
-  params
+  params,
 }: {
-  params: Promise<{ slug: string }>
+  params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
   const decodedSlug = decodeURIComponent(slug).trim();
   const currentPath = `/courses/${decodedSlug}`;
   const absoluteCanonical = `${baseUrl}${currentPath}`;
 
-  await connectToDatabase();
-
-  const course = await Course.findOne({
-    $or: [
-      { slug: { $regex: new RegExp(`^${escapeRegex(decodedSlug)}$`, 'i') } },
-      { urlSlug: { $regex: new RegExp(`^${escapeRegex(decodedSlug)}$`, 'i') } }
-    ]
-  })
-    .select('title slug urlSlug metaTitle metaDescription focusKeyword ogImage bannerImage ogImageAlt')
-    .lean() as any;
+  const course = await getCachedCourseMetadata(decodedSlug);
 
   if (!course) {
     return { title: 'Course Not Found' };
@@ -128,14 +335,16 @@ export async function generateMetadata({
     ? course.focusKeyword.split(',').map((k: string) => k.trim())
     : [];
 
-  const finalOgImage = course.ogImage || course.bannerImage;
+  const rawOgImage = course.ogImage || course.bannerImage;
+  const finalOgImage =
+    rawOgImage && rawOgImage.startsWith('/') ? `${baseUrl}${rawOgImage}` : rawOgImage;
 
   return {
     title: course.metaTitle || course.title || 'Mildain Trainings',
     description: course.metaDescription || '',
     keywords: keywordArray,
     alternates: {
-      canonical: absoluteCanonical
+      canonical: absoluteCanonical,
     },
     robots: {
       index: true,
@@ -149,175 +358,52 @@ export async function generateMetadata({
       title: course.metaTitle || course.title,
       description: course.metaDescription || '',
       url: absoluteCanonical,
-      images: finalOgImage ? [
-        {
-          url: finalOgImage,
-          alt: course.ogImageAlt || course.title || 'Mildain Trainings Course',
-        }
-      ] : [],
-    }
+      images: finalOgImage
+        ? [
+            {
+              url: finalOgImage,
+              alt: course.ogImageAlt || course.title || 'Mildain Trainings Course',
+            },
+          ]
+        : [],
+    },
   };
 }
 
 export default async function CourseDetailPage({
-  params
+  params,
 }: {
-  params: Promise<{ slug: string }>
+  params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
   const decodedSlug = decodeURIComponent(slug).trim();
   const currentPath = `/courses/${decodedSlug}`;
 
-  const cookieStore = await cookies();
-  const regionCookie = cookieStore.get('userRegion');
-  const userRegion = regionCookie?.value === 'IN' ? 'IN' : 'US';
+  const [cookieStore, pageData] = await Promise.all([
+    cookies(),
+    getCachedCoursePageData(decodedSlug),
+  ]);
 
-  await connectToDatabase();
-
-  const course = await Course.findOne({
-    $or: [
-      { slug: { $regex: new RegExp(`^${escapeRegex(decodedSlug)}$`, 'i') } },
-      { urlSlug: { $regex: new RegExp(`^${escapeRegex(decodedSlug)}$`, 'i') } }
-    ]
-  }).lean() as any;
-
-  if (!course) {
+  if (!pageData) {
     notFound();
   }
 
-  const plainCourse = JSON.parse(JSON.stringify(course));
+  const { plainCourse, resolvedSubcategory, relatedPrograms, mainCatSlug } = pageData;
 
-  const subId =
-    typeof plainCourse.subcategory === 'string'
-      ? plainCourse.subcategory.trim()
-      : String(plainCourse.subcategory?._id || '').trim();
-  const subName =
-    typeof plainCourse.subcategory === 'string'
-      ? plainCourse.subcategory.trim()
-      : String(plainCourse.subcategory?.name || '').trim();
-  const subTarget = subName.toLowerCase();
-  const slugTarget = (plainCourse.slug || '').trim().toLowerCase();
-
-  const subOrConditions: any[] = [];
-  if (subId && mongoose.Types.ObjectId.isValid(subId)) {
-    subOrConditions.push({ _id: subId });
-  }
-  if (subName) {
-    const subRegex = new RegExp(`^${escapeRegex(subName)}$`, 'i');
-    subOrConditions.push({ name: subRegex }, { slug: subRegex });
-  }
-  if (plainCourse.slug) {
-    const slugRegex = new RegExp(`^${escapeRegex(plainCourse.slug.trim())}$`, 'i');
-    subOrConditions.push({ slug: slugRegex }, { name: slugRegex });
-  }
-
-  const [matchedSubcategoriesRaw, subLogosRaw, allCategoriesRaw, candidateCoursesRaw] = await Promise.all([
-    subOrConditions.length > 0 ? SubCategory.find({ $or: subOrConditions }).lean() : Promise.resolve([]),
-    SubCategory.find().select('_id name slug logoImage image').lean(),
-    Category.find().select('_id name slug').lean(),
-    Course.find({
-      slug: { $ne: plainCourse.slug },
-      isActive: { $ne: false },
-      isLocationPage: { $ne: true },
-    })
-      .select('title slug category subcategory duration inrPrice usdPrice heroSubtitleLines logoImage image heroProviderLogoUrl')
-      .lean(),
-  ]);
-
-  const matchedSubcategories = JSON.parse(JSON.stringify(matchedSubcategoriesRaw));
-  const subLogosList = JSON.parse(JSON.stringify(subLogosRaw));
-  const allCategories = JSON.parse(JSON.stringify(allCategoriesRaw));
-  const candidateCourses = JSON.parse(JSON.stringify(candidateCoursesRaw));
-
-  const resolvedSubcategory = mergeMatchedSubcategories(matchedSubcategories);
-
-  const subcategoriesLogoMap: Record<string, string> = {};
-  for (const sub of subLogosList) {
-    const logo = sub.logoImage || sub.image || '';
-    if (sub._id) subcategoriesLogoMap[String(sub._id)] = logo;
-    if (sub.name) subcategoriesLogoMap[sub.name.trim().toLowerCase()] = logo;
-    if (sub.slug) subcategoriesLogoMap[sub.slug.trim().toLowerCase()] = logo;
-  }
-
-  const categoriesSlugMap: Record<string, string> = {};
-  for (const cat of allCategories) {
-    if (cat._id && cat.slug) categoriesSlugMap[String(cat._id)] = cat.slug;
-    if (cat.name && cat.slug) categoriesSlugMap[cat.name.trim().toLowerCase()] = cat.slug;
-  }
-
-  const rawCategoryKey =
-    typeof plainCourse.category === 'string'
-      ? plainCourse.category.trim().toLowerCase()
-      : plainCourse.category?._id?.toString() || '';
-  const mainCatSlug =
-    categoriesSlugMap[rawCategoryKey] ||
-    (typeof plainCourse.category === 'string' ? toSlug(plainCourse.category) : '');
-
-  const targetSub = subTarget || (subId ? subId.toLowerCase() : '');
-  const targetCat = rawCategoryKey;
-
-  let filteredRelated = candidateCourses.filter((c: any) => {
-    if (!targetSub) return false;
-    const courseSub =
-      typeof c.subcategory === 'string'
-        ? c.subcategory.trim().toLowerCase()
-        : c.subcategory?._id?.toString().trim().toLowerCase() || '';
-    return courseSub === targetSub;
-  });
-
-  if (filteredRelated.length === 0 && targetCat) {
-    filteredRelated = candidateCourses.filter((c: any) => {
-      const courseCat =
-        typeof c.category === 'string'
-          ? c.category.trim().toLowerCase()
-          : c.category?._id?.toString().trim().toLowerCase() || '';
-      return courseCat === targetCat;
-    });
-  }
-
-  const relatedPrograms = filteredRelated.slice(0, 3).map((prog: any) => {
-    let subLogo = '';
-    if (prog.subcategory) {
-      const subIdStr =
-        typeof prog.subcategory === 'object'
-          ? prog.subcategory?._id?.toString()
-          : prog.subcategory?.toString();
-      const subNameStr =
-        typeof prog.subcategory === 'string' ? prog.subcategory.trim().toLowerCase() : '';
-
-      if (subIdStr && subcategoriesLogoMap[subIdStr]) {
-        subLogo = subcategoriesLogoMap[subIdStr];
-      } else if (subNameStr && subcategoriesLogoMap[subNameStr]) {
-        subLogo = subcategoriesLogoMap[subNameStr];
-      }
-    }
-
-    const progCatKey =
-      typeof prog.category === 'string'
-        ? prog.category.trim().toLowerCase()
-        : prog.category?._id?.toString() || '';
-    const progCategorySlug =
-      categoriesSlugMap[progCatKey] ||
-      (typeof prog.category === 'string' ? toSlug(prog.category) : mainCatSlug);
-
-    return {
-      ...prog,
-      resolvedLogo: subLogo || prog.logoImage || prog.image || prog.heroProviderLogoUrl,
-      resolvedCategorySlug: progCategorySlug,
-    };
-  });
+  const regionCookie = cookieStore.get('userRegion');
+  const userRegion = regionCookie?.value === 'IN' ? 'IN' : 'US';
 
   const isIndia = userRegion === 'IN';
-  const amount = isIndia ? (plainCourse.inrPrice || 0) : (plainCourse.usdPrice || 0);
+  const amount = isIndia ? plainCourse.inrPrice || 0 : plainCourse.usdPrice || 0;
   const symbol = isIndia ? '\u20B9' : '$';
 
   const priceDetails = {
     symbol,
     amount,
-    formatted: `${symbol}${amount}`
+    formatted: `${symbol}${amount}`,
   };
 
-  let customSchema = plainCourse.schemaData || "";
+  let customSchema = plainCourse.schemaData || '';
   if (customSchema) {
     customSchema = customSchema.replace(/<script[^>]*>/i, '').replace(/<\/script>/i, '');
   }

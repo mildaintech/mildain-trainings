@@ -103,6 +103,7 @@ const CourseCard = memo(function CourseCard({
 
         <Link
           href={`/courses/${course.slug}`}
+          prefetch={false}
           className="group relative block w-full overflow-hidden py-2.5 bg-btn-gradient text-primary-foreground text-center rounded-[4px] font-semibold text-[15px] hover:opacity-95 shadow-sm shadow-primary/20 transition-all"
         >
           <span className="relative z-10">View Program</span>

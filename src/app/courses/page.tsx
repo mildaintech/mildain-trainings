@@ -1,17 +1,21 @@
 import { Metadata } from 'next';
+import dynamic from 'next/dynamic';
 import { getDynamicSeoMetadata, getPageSchemaData } from '@/lib/seo';
-import ExplorePrograms from "@/components/courses/ExplorePrograms";
-import PartnerLogos from "@/components/home/PartnerLogos";
-import ExploreSection from '@/components/home/ExploreSection';
-import AlumniVideoSection from '@/components/home/AlumniVideoSection';
-import StickyBottomBar from '@/components/shared/StickyBottomBar';
-import EnterpriseLogos from '@/components/shared/EnterpriseLogos';
-import { ScrollButton } from '@/components/layout/ScrollButton';
 import CoursesHeader from "@/components/courses/CoursesHeader";
-import WhyChooseMildain from "@/components/shared/WhyChooseMildain";
-import CoursesFAQ from "@/components/courses/CoursesFAQ";
+import ExploreProgramsServer from "@/components/courses/ExploreProgramsServer";
 
-export const dynamic = 'force-dynamic';
+const PartnerLogos = dynamic(() => import("@/components/home/PartnerLogos"));
+const WhyChooseMildain = dynamic(() => import("@/components/shared/WhyChooseMildain"));
+const ExploreSection = dynamic(() => import('@/components/home/ExploreSection'));
+const EnterpriseLogos = dynamic(() => import('@/components/shared/EnterpriseLogos'));
+const AlumniVideoSection = dynamic(() => import('@/components/home/AlumniVideoSection'));
+const CoursesFAQ = dynamic(() => import("@/components/courses/CoursesFAQ"));
+const StickyBottomBar = dynamic(() => import('@/components/shared/StickyBottomBar'));
+const ScrollButton = dynamic(() =>
+  import('@/components/layout/ScrollButton').then((mod) => mod.ScrollButton)
+);
+
+export const revalidate = 60;
 
 export async function generateMetadata(): Promise<Metadata> {
   return await getDynamicSeoMetadata('/courses');
@@ -29,7 +33,7 @@ export default async function CoursesPage() {
         />
       )}
       <CoursesHeader />
-      <ExplorePrograms />
+      <ExploreProgramsServer />
       <PartnerLogos />
       <WhyChooseMildain />
       <ExploreSection />
