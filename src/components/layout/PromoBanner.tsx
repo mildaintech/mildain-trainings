@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { usePathname } from 'next/navigation';
 import DiwaliBanner from '../Promo/DiwaliBanner';
 import NewYearBanner from '../Promo/NewYearBanner';
 import XmasBanner from '../Promo/XmasBanner';
@@ -9,11 +10,16 @@ import DefaultBanner from '../Promo/DefaultBanner';
 const OFFER_CACHE_KEY = 'active_promo_offer_v1';
 
 export default function PromoBanner({ initialOffer = null }: { initialOffer?: any }) {
+  const pathname = usePathname();
+  const isHomePage = pathname === '/' || pathname === '';
+
   const [isVisible, setIsVisible] = useState(true);
   const [offer, setOffer] = useState<any>(initialOffer);
   const [showBanner, setShowBanner] = useState(Boolean(initialOffer));
 
   useEffect(() => {
+    if (!isHomePage) return;
+
     if (initialOffer) {
       setOffer(initialOffer);
       setShowBanner(true);
@@ -46,9 +52,9 @@ export default function PromoBanner({ initialOffer = null }: { initialOffer?: an
         }
       })
       .catch(() => {});
-  }, [initialOffer]);
+  }, [initialOffer, isHomePage]);
 
-  if (!isVisible || !offer) return null;
+  if (!isHomePage || !isVisible || !offer) return null;
 
   switch (offer.themeType) {
     case 'diwali':
