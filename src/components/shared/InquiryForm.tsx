@@ -7,6 +7,7 @@ import { PhoneCall, Phone, MessageCircle } from 'lucide-react';
 import 'react-phone-number-input/style.css';
 import PhoneInput, { isValidPhoneNumber } from 'react-phone-number-input';
 import { useLeadSecurity } from '@/hooks/useLeadSecurity';
+import { getStudentAutofill, saveStudentAutofill } from '@/lib/studentAutofill';
 
 export default function InquiryForm() {
   const router = useRouter();
@@ -34,6 +35,17 @@ export default function InquiryForm() {
   const { executeSecurity, resetSecurity, SecurityElements } = useLeadSecurity();
 
   useEffect(() => {
+    const saved = getStudentAutofill();
+    if (saved.fullName || saved.email) {
+      setFormData((prev) => ({
+        ...prev,
+        fullName: prev.fullName || saved.fullName,
+        email: prev.email || saved.email,
+      }));
+    }
+    if (saved.phone) {
+      setPhone((prev) => prev || saved.phone);
+    }
     const cookies = document.cookie.split('; ');
     const regionCookie = cookies.find((row) => row.startsWith('userRegion='));
     const regionValue = regionCookie ? regionCookie.split('=')[1] : null;
@@ -58,6 +70,17 @@ export default function InquiryForm() {
   }, []);
 
   useEffect(() => {
+    const saved = getStudentAutofill();
+    if (saved.fullName || saved.email) {
+      setFormData((prev) => ({
+        ...prev,
+        fullName: prev.fullName || saved.fullName,
+        email: prev.email || saved.email,
+      }));
+    }
+    if (saved.phone) {
+      setPhone((prev) => prev || saved.phone);
+    }
     const handleClickOutside = (event: MouseEvent) => {
       if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
         setShowCallOptions(false);
@@ -70,11 +93,13 @@ export default function InquiryForm() {
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
     setErrors({ ...errors, [e.target.name]: '', global: '' });
+    if (e.target.name === 'fullName' || e.target.name === 'email') { saveStudentAutofill({ [e.target.name]: e.target.value }); }
   };
 
   const handlePhoneChange = (value: string | undefined) => {
     setPhone(value);
     setErrors({ ...errors, phone: '', global: '' });
+    if (value) { saveStudentAutofill({ phone: value }); }
   };
 
   const validateForm = () => {

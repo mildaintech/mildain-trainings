@@ -7,6 +7,7 @@ import 'react-phone-number-input/style.css';
 import PhoneInput, { isValidPhoneNumber } from 'react-phone-number-input';
 import { ShieldCheck, Send } from 'lucide-react';
 import { useLeadSecurity } from '@/hooks/useLeadSecurity';
+import { getStudentAutofill, saveStudentAutofill } from '@/lib/studentAutofill';
 
 export default function ContactForm() {
   const router = useRouter();
@@ -34,6 +35,17 @@ export default function ContactForm() {
   const { executeSecurity, resetSecurity, SecurityElements } = useLeadSecurity();
 
   useEffect(() => {
+    const saved = getStudentAutofill();
+    if (saved.fullName || saved.email) {
+      setFormData((prev) => ({
+        ...prev,
+        fullName: prev.fullName || saved.fullName,
+        email: prev.email || saved.email,
+      }));
+    }
+    if (saved.phone) {
+      setPhone((prev) => prev || saved.phone);
+    }
     const cookies = document.cookie.split('; ');
     const regionCookie = cookies.find((row) => row.startsWith('userRegion='));
     const regionValue = regionCookie ? regionCookie.split('=')[1] : null;
@@ -60,11 +72,13 @@ export default function ContactForm() {
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
     setErrors({ ...errors, [e.target.name]: '', global: '' });
+    if (e.target.name === 'fullName' || e.target.name === 'email') { saveStudentAutofill({ [e.target.name]: e.target.value }); }
   };
 
   const handlePhoneChange = (value: string | undefined) => {
     setPhone(value);
     setErrors({ ...errors, phone: '', global: '' });
+    if (value) { saveStudentAutofill({ phone: value }); }
   };
 
   const validateForm = () => {
