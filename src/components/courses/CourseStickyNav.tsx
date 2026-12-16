@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import dynamic from 'next/dynamic';
 import { ChevronDown, ChevronUp } from 'lucide-react';
@@ -24,6 +24,7 @@ const navItems = [
 ];
 
 export default function CourseStickyNav({ courseName = '' }: CourseStickyNavProps) {
+  const wrapperRef = useRef<HTMLDivElement | null>(null);
   const [activeSection, setActiveSection] = useState('overview');
   const [isSticky, setIsSticky] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
@@ -43,7 +44,12 @@ export default function CourseStickyNav({ courseName = '' }: CourseStickyNavProp
 
   useEffect(() => {
     const handleScroll = () => {
-      setIsSticky(window.scrollY > 500);
+      if (wrapperRef.current) {
+        const rect = wrapperRef.current.getBoundingClientRect();
+        setIsSticky(rect.top <= 0);
+      } else {
+        setIsSticky(window.scrollY > 500);
+      }
 
       const sections = navItems.map((item) => document.getElementById(item.id));
       const scrollPosition = window.scrollY + 120;
@@ -57,9 +63,38 @@ export default function CourseStickyNav({ courseName = '' }: CourseStickyNavProp
       }
     };
 
+    handleScroll();
     window.addEventListener('scroll', handleScroll, { passive: true });
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
+
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+
+    const hiddenElements: HTMLElement[] = [];
+
+    if (isSticky) {
+      const candidates = document.querySelectorAll<HTMLElement>('header, [data-site-navbar]');
+      candidates.forEach((el) => {
+        if (el.closest('[data-course-sticky-nav]')) return;
+        const inMain = el.closest('main');
+        const style = window.getComputedStyle(el);
+        const isFixedOrSticky = style.position === 'fixed' || style.position === 'sticky';
+        if (!inMain || isFixedOrSticky) {
+          el.dataset.prevDisplay = el.style.display || '';
+          el.style.display = 'none';
+          hiddenElements.push(el);
+        }
+      });
+    }
+
+    return () => {
+      hiddenElements.forEach((el) => {
+        el.style.display = el.dataset.prevDisplay || '';
+        delete el.dataset.prevDisplay;
+      });
+    };
+  }, [isSticky]);
 
   useEffect(() => {
     if (!isEnrollModalOpen) return;
@@ -108,76 +143,89 @@ export default function CourseStickyNav({ courseName = '' }: CourseStickyNavProp
 
   return (
     <>
-      <div
-        className={`w-full z-[100] transition-all duration-300 border-b border-border bg-background ${
-          isSticky ? 'fixed top-0 left-0 shadow-md shadow-primary/5' : 'relative'
-        }`}
-      >
-        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-12 xl:px-16 relative">
-          <div className="hidden md:flex items-center justify-between h-[80px]">
-            <nav className="flex flex-1 overflow-x-auto gap-6 lg:gap-8 [&::-webkit-scrollbar]:hidden">
-              {navItems.map((item) => (
-                <a
-                  key={item.id}
-                  href={`#${item.id}`}
-                  onClick={(e) => scrollToSection(e, item.id)}
-                  className={`whitespace-nowrap text-[14px] lg:text-[15px] font-bold h-full flex items-center border-b-[3px] transition-colors uppercase ${
-                    activeSection === item.id
-                      ? 'border-primary text-primary'
-                      : 'border-transparent text-muted-foreground hover:text-primary'
-                  }`}
-                >
-                  {item.label}
-                </a>
-              ))}
-            </nav>
-          </div>
-
-          <div className="flex md:hidden items-center justify-between h-[70px]">
-            <button
-              type="button"
-              onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-              className="flex items-center gap-2 text-[16px] font-bold text-foreground"
-            >
-              {activeItem.label}
-              {isMobileMenuOpen ? (
-                <ChevronUp size={20} className="text-muted-foreground" />
-              ) : (
-                <ChevronDown size={20} className="text-muted-foreground" />
-              )}
-            </button>
-            <button
-              type="button"
-              onClick={handleOpenEnrollModal}
-              className="bg-btn-gradient hover:opacity-90 text-primary-foreground font-bold px-6 py-2.5 rounded-md text-[15px] transition-all shadow-sm"
-            >
-              Enroll Now
-            </button>
-          </div>
-
-          {isMobileMenuOpen && (
-            <div className="md:hidden absolute top-[70px] left-0 w-full bg-background border-t border-border shadow-md z-40">
-              <div className="flex flex-col">
+      <div ref={wrapperRef} className="w-full h-0 md:h-[80px]">
+        <div
+          data-course-sticky-nav="true"
+          className={`w-full z-[120] transition-all duration-300 border-b border-border bg-background ${
+            isSticky
+              ? 'fixed top-0 left-0 shadow-md shadow-primary/5 block'
+              : 'hidden md:block relative'
+          }`}
+        >
+          <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-12 xl:px-16 relative">
+            <div className="hidden md:flex items-center justify-between gap-6 h-[80px]">
+              <nav className="flex flex-1 overflow-x-auto gap-6 lg:gap-8 h-full [&::-webkit-scrollbar]:hidden">
                 {navItems.map((item) => (
                   <a
                     key={item.id}
                     href={`#${item.id}`}
-                    onClick={(e) => {
-                      scrollToSection(e, item.id);
-                      setIsMobileMenuOpen(false);
-                    }}
-                    className={`block px-4 py-4 border-b border-border text-[15px] font-medium transition-colors ${
+                    onClick={(e) => scrollToSection(e, item.id)}
+                    className={`whitespace-nowrap text-[14px] lg:text-[15px] font-bold h-full flex items-center border-b-[3px] transition-colors uppercase ${
                       activeSection === item.id
-                        ? 'bg-primary/5 text-primary'
-                        : 'text-muted-foreground hover:bg-muted/50 hover:text-foreground'
+                        ? 'border-primary text-primary'
+                        : 'border-transparent text-muted-foreground hover:text-primary'
                     }`}
                   >
                     {item.label}
                   </a>
                 ))}
-              </div>
+              </nav>
+
+              <button
+                type="button"
+                onClick={handleOpenEnrollModal}
+                className="shrink-0 cursor-pointer bg-btn-gradient hover:opacity-90 text-primary-foreground font-bold px-6 py-2.5 rounded-md text-[15px] transition-all shadow-sm"
+              >
+                Enroll Now
+              </button>
             </div>
-          )}
+
+            <div className="flex md:hidden items-center justify-between h-[70px]">
+              <button
+                type="button"
+                onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+                className="flex items-center gap-2 text-[16px] font-bold text-foreground"
+              >
+                {activeItem.label}
+                {isMobileMenuOpen ? (
+                  <ChevronUp size={20} className="text-muted-foreground" />
+                ) : (
+                  <ChevronDown size={20} className="text-muted-foreground" />
+                )}
+              </button>
+              <button
+                type="button"
+                onClick={handleOpenEnrollModal}
+                className="bg-btn-gradient hover:opacity-90 text-primary-foreground font-bold px-6 py-2.5 rounded-md text-[15px] transition-all shadow-sm"
+              >
+                Enroll Now
+              </button>
+            </div>
+
+            {isMobileMenuOpen && isSticky && (
+              <div className="md:hidden absolute top-[70px] left-0 w-full bg-background border-t border-border shadow-md z-40">
+                <div className="flex flex-col">
+                  {navItems.map((item) => (
+                    <a
+                      key={item.id}
+                      href={`#${item.id}`}
+                      onClick={(e) => {
+                        scrollToSection(e, item.id);
+                        setIsMobileMenuOpen(false);
+                      }}
+                      className={`block px-4 py-4 border-b border-border text-[15px] font-medium transition-colors ${
+                        activeSection === item.id
+                          ? 'bg-primary/5 text-primary'
+                          : 'text-muted-foreground hover:bg-muted/50 hover:text-foreground'
+                      }`}
+                    >
+                      {item.label}
+                    </a>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
         </div>
       </div>
 
@@ -194,9 +242,6 @@ export default function CourseStickyNav({ courseName = '' }: CourseStickyNavProp
             >
               <QuickInquiry
                 onClose={() => setIsEnrollModalOpen(false)}
-                title="Enroll in This Course"
-                subtitle="Share your details and our advisor will help you get started."
-                submitLabel="Submit Enrollment Inquiry"
                 inquiryType="Course Enrollment Inquiry"
                 source="Course Sticky Nav Enroll Button"
                 courseName={resolvedCourseName}
