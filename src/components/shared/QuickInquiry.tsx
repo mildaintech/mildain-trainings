@@ -1,17 +1,13 @@
 'use client';
 
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { X, Check, AlertCircle, Loader2 } from 'lucide-react';
 import 'react-phone-number-input/style.css';
 import PhoneInput, { isValidPhoneNumber } from 'react-phone-number-input';
 import { useLeadSecurity } from '@/hooks/useLeadSecurity';
-import {
-  getStudentAutofill,
-  saveStudentAutofill,
-  buildDefaultInquiryMessage,
-} from '@/lib/studentAutofill';
+import { getStudentAutofill, saveStudentAutofill } from '@/lib/studentAutofill';
 
 interface QuickInquiryProps {
   onClose?: () => void;
@@ -70,13 +66,12 @@ export default function QuickInquiry({
   courseName = '',
 }: QuickInquiryProps) {
   const router = useRouter();
-  const messageEditedRef = useRef(false);
 
-  const [formData, setFormData] = useState(() => ({
+  const [formData, setFormData] = useState({
     fullName: '',
     email: '',
-    message: buildDefaultInquiryMessage(courseName, false),
-  }));
+    message: '',
+  });
   const [phone, setPhone] = useState<string | undefined>('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [userCountryCode, setUserCountryCode] = useState<any>('IN');
@@ -92,22 +87,14 @@ export default function QuickInquiry({
   const { executeSecurity, resetSecurity, SecurityElements } = useLeadSecurity();
 
   useEffect(() => {
-    if (!messageEditedRef.current) {
+    const saved = getStudentAutofill();
+    if (saved.fullName || saved.email) {
       setFormData((prev) => ({
         ...prev,
-        message: buildDefaultInquiryMessage(courseName, false),
+        fullName: prev.fullName || saved.fullName,
+        email: prev.email || saved.email,
       }));
     }
-  }, [courseName]);
-
-  useEffect(() => {
-    const saved = getStudentAutofill();
-    setFormData((prev) => ({
-      ...prev,
-      fullName: prev.fullName || saved.fullName,
-      email: prev.email || saved.email,
-      message: prev.message || buildDefaultInquiryMessage(courseName, false),
-    }));
     if (saved.phone) {
       setPhone((prev) => prev || saved.phone);
     }
@@ -133,13 +120,10 @@ export default function QuickInquiry({
           setUserCountryName('India');
         });
     }
-  }, [courseName]);
+  }, []);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target;
-    if (name === 'message') {
-      messageEditedRef.current = true;
-    }
     setFormData({ ...formData, [name]: value });
     setErrors({ ...errors, [name]: '', global: '' });
   };
@@ -228,11 +212,10 @@ export default function QuickInquiry({
           email: formData.email.trim(),
           phone: phone || '',
         };
-        messageEditedRef.current = false;
         setFormData({
           fullName: '',
           email: '',
-          message: buildDefaultInquiryMessage(courseName, false),
+          message: '',
         });
         setPhone('');
         resetSecurity();

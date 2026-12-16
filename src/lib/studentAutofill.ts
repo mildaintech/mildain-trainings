@@ -118,15 +118,3 @@ export function saveStudentAutofill(partial: Partial<StudentAutofillData>): void
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
   } catch {}
 }
-
-export function buildDefaultInquiryMessage(courseName?: string, isCorporate = false): string {
-  const cleanCourse = (courseName || '').trim();
-  if (isCorporate) {
-    return cleanCourse
-      ? `Hi, we are interested in corporate training for ${cleanCourse}. Please share program details and a quote.`
-      : 'Hi, we are looking for corporate training solutions for our team. Please share program details and a quote.';
-  }
-  return cleanCourse
-    ? `Hi, I am interested in ${cleanCourse}. Please share batch schedule, fee details, and syllabus.`
-    : 'Hi, I am interested in your training programs. Please share course details, batch timings, and fees.';
-}
