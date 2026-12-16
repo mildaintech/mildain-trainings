@@ -71,28 +71,65 @@ export default function CourseStickyNav({ courseName = '' }: CourseStickyNavProp
   useEffect(() => {
     if (typeof document === 'undefined') return;
 
-    const hiddenElements: HTMLElement[] = [];
+    const root = document.documentElement;
 
-    if (isSticky) {
-      const candidates = document.querySelectorAll<HTMLElement>('header, [data-site-navbar]');
-      candidates.forEach((el) => {
-        if (el.closest('[data-course-sticky-nav]')) return;
-        const inMain = el.closest('main');
-        const style = window.getComputedStyle(el);
-        const isFixedOrSticky = style.position === 'fixed' || style.position === 'sticky';
-        if (!inMain || isFixedOrSticky) {
-          el.dataset.prevDisplay = el.style.display || '';
-          el.style.display = 'none';
-          hiddenElements.push(el);
-        }
-      });
+    if (!isSticky) {
+      root.removeAttribute('data-course-nav-sticky');
+      return;
     }
 
-    return () => {
-      hiddenElements.forEach((el) => {
-        el.style.display = el.dataset.prevDisplay || '';
-        delete el.dataset.prevDisplay;
+    root.setAttribute('data-course-nav-sticky', 'true');
+
+    const markTopBars = () => {
+      const allElements = document.querySelectorAll<HTMLElement>('header, nav, div');
+      allElements.forEach((el) => {
+        if (el.hasAttribute('data-course-sticky-nav') || el.closest('[data-course-sticky-nav]')) {
+          return;
+        }
+        if (el.hasAttribute('data-hide-on-course-sticky')) {
+          return;
+        }
+        const style = window.getComputedStyle(el);
+        if (style.position !== 'fixed' && style.position !== 'sticky') {
+          return;
+        }
+        const zIndex = Number(style.zIndex || 0);
+        if (!Number.isNaN(zIndex) && zIndex >= 200) {
+          return;
+        }
+        const rect = el.getBoundingClientRect();
+        const isFullWidthTopBar =
+          rect.width >= window.innerWidth * 0.75 &&
+          rect.height >= 36 &&
+          rect.height <= 150 &&
+          rect.top >= -160 &&
+          rect.top <= 85;
+
+        if (isFullWidthTopBar) {
+          el.setAttribute('data-hide-on-course-sticky', 'true');
+        }
       });
+    };
+
+    markTopBars();
+
+    const observer = new MutationObserver(() => {
+      markTopBars();
+    });
+
+    observer.observe(document.body, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['class', 'style'],
+    });
+
+    window.addEventListener('scroll', markTopBars, { passive: true });
+
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('scroll', markTopBars);
+      root.removeAttribute('data-course-nav-sticky');
     };
   }, [isSticky]);
 
@@ -143,6 +180,24 @@ export default function CourseStickyNav({ courseName = '' }: CourseStickyNavProp
 
   return (
     <>
+      <style
+        dangerouslySetInnerHTML={{
+          __html: `
+            html[data-course-nav-sticky="true"] body > header,
+            html[data-course-nav-sticky="true"] header:not(main header):not([data-course-sticky-nav] header),
+            html[data-course-nav-sticky="true"] nav:not(main nav):not([data-course-sticky-nav] nav),
+            html[data-course-nav-sticky="true"] [data-site-navbar],
+            html[data-course-nav-sticky="true"] [data-hide-on-course-sticky="true"] {
+              display: none !important;
+              visibility: hidden !important;
+              opacity: 0 !important;
+              pointer-events: none !important;
+              transform: translateY(-120%) !important;
+            }
+          `,
+        }}
+      />
+
       <div ref={wrapperRef} className="w-full h-0 md:h-[80px]">
         <div
           data-course-sticky-nav="true"
