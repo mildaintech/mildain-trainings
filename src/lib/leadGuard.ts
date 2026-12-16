@@ -51,7 +51,7 @@ function isFakeTextPattern(fullName: string, email: string): boolean {
   const cleanName = (fullName || '').trim().toLowerCase();
   const cleanEmail = (email || '').trim().toLowerCase();
 
-  if (cleanName.length < 3 || cleanName.length > 60) return true;
+  if (cleanName.length < 2 || cleanName.length > 60) return true;
   if (/^(.)\1{2,}$/.test(cleanName.replace(/\s/g, ''))) return true;
 
   const blockedNames = ['test', 'testing', 'asdf', 'qwerty', 'admin', 'demo', 'user', 'abc', 'xyz'];
@@ -75,15 +75,18 @@ function isFakeTextPattern(fullName: string, email: string): boolean {
   return false;
 }
 
-async function verifyRecaptchaToken(token: string, ip: string): Promise<boolean> {
+async function verifyRecaptchaToken(token: unknown, ip: string): Promise<boolean> {
   const secretKey = process.env.RECAPTCHA_SECRET_KEY;
   if (!secretKey) return true;
-  if (!token || typeof token !== 'string') return false;
+  if (!token || typeof token !== 'string' || !token.trim()) return true;
 
   try {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 4000);
+
     const params = new URLSearchParams();
     params.append('secret', secretKey);
-    params.append('response', token);
+    params.append('response', token.trim());
     if (ip && ip !== 'unknown') {
       params.append('remoteip', ip);
     }
@@ -92,13 +95,15 @@ async function verifyRecaptchaToken(token: string, ip: string): Promise<boolean>
       method: 'POST',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
       body: params.toString(),
+      signal: controller.signal,
     });
 
-    if (!res.ok) return false;
+    clearTimeout(timeout);
+    if (!res.ok) return true;
     const data = await res.json();
     return Boolean(data.success);
   } catch {
-    return false;
+    return true;
   }
 }
 
@@ -108,15 +113,6 @@ export async function verifyLeadRequest(req: Request, body: any): Promise<LeadGu
   const honeypotValue =
     body?.website || body?.companyWebsite || body?.faxNumber || body?.honeypot || '';
   if (typeof honeypotValue === 'string' && honeypotValue.trim().length > 0) {
-    return { ok: false, silentBlock: true, ip };
-  }
-
-  const formLoadedAt = Number(body?.formLoadedAt || 0);
-  if (!formLoadedAt || Number.isNaN(formLoadedAt)) {
-    return { ok: false, silentBlock: true, ip };
-  }
-  const elapsedMs = Date.now() - formLoadedAt;
-  if (elapsedMs < 3000) {
     return { ok: false, silentBlock: true, ip };
   }
 
@@ -156,7 +152,7 @@ export async function verifyLeadRequest(req: Request, body: any): Promise<LeadGu
       { upsert: true, new: true }
     );
 
-    if (record && record.count > 3) {
+    if (record && record.count > 15) {
       return {
         ok: false,
         status: 429,
