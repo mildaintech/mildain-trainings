@@ -63,10 +63,10 @@ export default function CorporateQuoteModalButton({
         mounted &&
         createPortal(
           <div
- className="fixed inset-0 z-[999999] flex items-start pt-5 sm:items-center sm:pt-4 justify-center bg-white/15 dark:bg-black/20 backdrop-blur-[3px] p-4 overflow-y-auto"
+ className="fixed inset-0 z-[999999] flex items-start justify-center pt-14 sm:items-center sm:pt-4 justify-center bg-white/15 dark:bg-white/15 dark:bg-black/20 backdrop-blur-[3px] p-4 overflow-y-auto"
             onClick={() => setIsModalOpen(false)}
           >
-            <div onClick={(e) => e.stopPropagation()} className="w-full my-auto">
+ <div onClick={(e) => e.stopPropagation()} className="w-full ">
               <CorporateQuickInquiry
                 courseName={courseName}
                 source={resolvedSource}

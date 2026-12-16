@@ -1,13 +1,17 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { X, Check, AlertCircle, Loader2 } from 'lucide-react';
 import 'react-phone-number-input/style.css';
 import PhoneInput, { isValidPhoneNumber } from 'react-phone-number-input';
 import { useLeadSecurity } from '@/hooks/useLeadSecurity';
-import { getStudentAutofill, saveStudentAutofill } from '@/lib/studentAutofill';
+import {
+  getStudentAutofill,
+  saveStudentAutofill,
+  buildDefaultInquiryMessage,
+} from '@/lib/studentAutofill';
 
 interface CorporateQuickInquiryProps {
   onClose?: () => void;
@@ -58,11 +62,15 @@ export default function CorporateQuickInquiry({
   courseName = '',
 }: CorporateQuickInquiryProps) {
   const router = useRouter();
-  const [formData, setFormData] = useState({
+  const companyInputRef = useRef<HTMLInputElement | null>(null);
+  const emailInputRef = useRef<HTMLInputElement | null>(null);
+  const messageEditedRef = useRef(false);
+
+  const [formData, setFormData] = useState(() => ({
     companyName: '',
     email: '',
-    message: '',
-  });
+    message: buildDefaultInquiryMessage(courseName, true),
+  }));
   const [phone, setPhone] = useState<string | undefined>('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -80,16 +88,32 @@ export default function CorporateQuickInquiry({
   const { executeSecurity, resetSecurity, SecurityElements } = useLeadSecurity();
 
   useEffect(() => {
-    const saved = getStudentAutofill();
-    if (saved.email) {
+    if (!messageEditedRef.current) {
       setFormData((prev) => ({
         ...prev,
-        email: prev.email || saved.email,
+        message: buildDefaultInquiryMessage(courseName, true),
       }));
     }
+  }, [courseName]);
+
+  useEffect(() => {
+    const saved = getStudentAutofill();
+    setFormData((prev) => ({
+      ...prev,
+      email: prev.email || saved.email,
+      message: prev.message || buildDefaultInquiryMessage(courseName, true),
+    }));
     if (saved.phone) {
       setPhone((prev) => prev || saved.phone);
     }
+
+    const focusTimer = window.setTimeout(() => {
+      if (companyInputRef.current) {
+        companyInputRef.current.focus({ preventScroll: true });
+      } else if (!saved.email && emailInputRef.current) {
+        emailInputRef.current.focus({ preventScroll: true });
+      }
+    }, 120);
 
     const cookies = document.cookie.split('; ');
     const regionCookie = cookies.find((row) => row.startsWith('userRegion='));
@@ -112,10 +136,15 @@ export default function CorporateQuickInquiry({
           setUserCountryName('India');
         });
     }
-  }, []);
+
+    return () => window.clearTimeout(focusTimer);
+  }, [courseName]);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target;
+    if (name === 'message') {
+      messageEditedRef.current = true;
+    }
     setFormData({ ...formData, [name]: value });
     setErrors({ ...errors, [name]: '', global: '' });
     if (name === 'email') {
@@ -208,7 +237,12 @@ export default function CorporateQuickInquiry({
       const result = await dbResponse.json().catch(() => ({}));
 
       if (dbResponse.ok && result.success !== false) {
-        setFormData({ companyName: '', email: '', message: '' });
+        messageEditedRef.current = false;
+        setFormData({
+          companyName: '',
+          email: '',
+          message: buildDefaultInquiryMessage(courseName, true),
+        });
         setPhone('');
         resetSecurity();
         if (onClose) onClose();
@@ -231,14 +265,16 @@ export default function CorporateQuickInquiry({
       role="dialog"
       aria-modal="true"
       aria-labelledby="corporate-inquiry-title"
-      className="relative z-20 mx-auto mt-1 mb-auto sm:my-auto flex max-h-[80dvh] sm:max-h-[calc(100dvh-2rem)] w-[93vw] max-w-[440px] sm:w-full sm:max-w-[480px] flex-col overflow-hidden rounded-2xl border border-border bg-card text-foreground antialiased shadow-[0_20px_50px_rgba(0,0,0,0.22)] md:ml-[50%] md:w-[min(64rem,calc(100vw-2rem))] md:max-w-none md:-translate-x-1/2 md:flex-row"
+      className="relative z-20 mx-auto flex max-h-[78dvh] sm:max-h-[calc(100dvh-2rem)] w-[93vw] max-w-[440px] sm:w-full sm:max-w-[480px] flex-col overflow-hidden rounded-2xl border border-border bg-card text-foreground antialiased shadow-[0_20px_50px_rgba(0,0,0,0.22)] md:ml-[50%] md:w-[min(64rem,calc(100vw-2rem))] md:max-w-none md:-translate-x-1/2 md:flex-row"
     >
+      <div className="h-1.5 w-full shrink-0 bg-btn-gradient md:hidden" />
+
       {onClose && (
         <button
           type="button"
           onClick={onClose}
           aria-label="Close modal"
-          className="absolute right-3 top-3 sm:right-4 sm:top-4 z-20 flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-border/70 bg-muted text-foreground shadow-sm transition-colors hover:bg-muted/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+          className="absolute right-3 top-3.5 sm:right-4 sm:top-4 z-20 flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-border/70 bg-muted text-foreground shadow-sm transition-colors hover:bg-muted/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
         >
           <X size={22} strokeWidth={2.5} />
         </button>
@@ -274,8 +310,6 @@ export default function CorporateQuickInquiry({
       </aside>
 
       <div className="min-w-0 flex-1 overflow-y-auto">
-        <div className="h-1.5 bg-btn-gradient md:hidden" />
-
         <form onSubmit={handleSubmit} autoComplete="on" className="space-y-3 sm:space-y-4 p-4 sm:p-8 md:p-10">
           {SecurityElements}
 
@@ -302,6 +336,7 @@ export default function CorporateQuickInquiry({
             <div>
               <Label htmlFor="cqi-companyName" required>Company name</Label>
               <input
+                ref={companyInputRef}
                 id="cqi-companyName"
                 type="text"
                 name="companyName"
@@ -319,6 +354,7 @@ export default function CorporateQuickInquiry({
             <div>
               <Label htmlFor="cqi-email" required>Email address</Label>
               <input
+                ref={emailInputRef}
                 id="cqi-email"
                 type="email"
                 name="email"
@@ -369,13 +405,13 @@ export default function CorporateQuickInquiry({
             <textarea
               id="cqi-message"
               name="message"
-              rows={1}
+              rows={2}
               value={formData.message}
               onChange={handleChange}
               placeholder="Tell us what you are looking for"
               aria-invalid={!!errors.message}
               aria-describedby={errors.message ? 'cqi-message-error' : undefined}
-              className={`${inputBase} h-auto min-h-[44px] sm:min-h-[84px] resize-none py-2.5 sm:py-3 font-normal ${fieldState(!!errors.message)}`}
+              className={`${inputBase} h-auto min-h-[54px] sm:min-h-[84px] resize-none py-2 sm:py-3 text-[13px] sm:text-[14px] font-normal leading-snug ${fieldState(!!errors.message)}`}
             ></textarea>
             <FieldError id="cqi-message-error" message={errors.message} />
           </div>

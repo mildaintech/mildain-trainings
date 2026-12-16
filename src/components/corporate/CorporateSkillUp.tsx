@@ -126,7 +126,7 @@ export default function CorporateSkillUp() {
 
       {isVideoOpen && (
         <div 
- className="fixed inset-0 z-[100] flex items-start pt-5 sm:items-center sm:pt-4 justify-center bg-white/15 dark:bg-black/20 backdrop-blur-[3px] p-4 sm:p-8"
+ className="fixed inset-0 z-[100] flex items-start justify-center pt-14 sm:items-center sm:pt-4 justify-center bg-white/15 dark:bg-white/15 dark:bg-black/20 backdrop-blur-[3px] p-4 sm:p-8"
           onClick={() => setIsVideoOpen(false)}
         >
           <button 
@@ -139,7 +139,7 @@ export default function CorporateSkillUp() {
             <X size={24} />
           </button>
           
-          <div className="w-full max-w-4xl aspect-video bg-card rounded-xl overflow-hidden border border-border shadow-2xl relative flex items-center justify-center" onClick={(e) => e.stopPropagation()}>
+ <div className="w-full max-w-4xl aspect-video bg-card rounded-xl overflow-hidden border border-border shadow-2xl relative flex items-center justify-center" onClick={(e) => e.stopPropagation()}>
             <iframe 
               className="w-full h-full"
               src="https://www.youtube.com/embed/KRj5qdH9TXI?autoplay=1" 
@@ -153,10 +153,10 @@ export default function CorporateSkillUp() {
 
       {isModalOpen && mounted && createPortal(
         <div 
- className="fixed inset-0 z-[999999] flex items-start pt-5 sm:items-center sm:pt-4 justify-center bg-white/15 dark:bg-black/20 backdrop-blur-[3px] p-4"
+ className="fixed inset-0 z-[999999] flex items-start justify-center pt-14 sm:items-center sm:pt-4 justify-center bg-white/15 dark:bg-white/15 dark:bg-black/20 backdrop-blur-[3px] p-4"
           onClick={() => setIsModalOpen(false)}
         >
-          <div onClick={(e) => e.stopPropagation()} className="w-full max-w-[460px]">
+ <div onClick={(e) => e.stopPropagation()} className="w-full max-w-[460px]">
             <CorporateQuickInquiry onClose={() => setIsModalOpen(false)} />
           </div>
         </div>,
