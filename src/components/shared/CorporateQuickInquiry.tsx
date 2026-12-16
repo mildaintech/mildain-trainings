@@ -7,7 +7,13 @@ import { X, Check, AlertCircle, Loader2 } from 'lucide-react';
 import 'react-phone-number-input/style.css';
 import PhoneInput, { isValidPhoneNumber } from 'react-phone-number-input';
 import { useLeadSecurity } from '@/hooks/useLeadSecurity';
-import { getStudentAutofill, saveStudentAutofill } from '@/lib/studentAutofill';
+import {
+  AUTOFILL_EVENT,
+  StudentAutofillData,
+  getStudentAutofill,
+  saveStudentAutofill,
+} from '@/lib/studentAutofill';
+import { GoogleAutofillButton } from '@/components/shared/GoogleOneTap';
 
 interface CorporateQuickInquiryProps {
   onClose?: () => void;
@@ -81,16 +87,28 @@ export default function CorporateQuickInquiry({
   const { executeSecurity, resetSecurity, SecurityElements } = useLeadSecurity();
 
   useEffect(() => {
-    const saved = getStudentAutofill();
-    if (saved.email) {
-      setFormData((prev) => ({
-        ...prev,
-        email: prev.email || saved.email,
-      }));
-    }
-    if (saved.phone) {
-      setPhone((prev) => prev || saved.phone);
-    }
+    const applyAutofill = (data: StudentAutofillData) => {
+      if (data.email) {
+        setFormData((prev) => ({
+          ...prev,
+          email: prev.email || data.email,
+        }));
+      }
+      if (data.phone) {
+        setPhone((prev) => prev || data.phone);
+      }
+    };
+
+    applyAutofill(getStudentAutofill());
+
+    const handleAutofillEvent = (event: Event) => {
+      const customEvent = event as CustomEvent<StudentAutofillData>;
+      if (customEvent.detail) {
+        applyAutofill(customEvent.detail);
+      }
+    };
+
+    window.addEventListener(AUTOFILL_EVENT, handleAutofillEvent);
 
     const cookies = document.cookie.split('; ');
     const regionCookie = cookies.find((row) => row.startsWith('userRegion='));
@@ -113,6 +131,10 @@ export default function CorporateQuickInquiry({
           setUserCountryName('India');
         });
     }
+
+    return () => {
+      window.removeEventListener(AUTOFILL_EVENT, handleAutofillEvent);
+    };
   }, []);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
@@ -230,7 +252,7 @@ export default function CorporateQuickInquiry({
       role="dialog"
       aria-modal="true"
       aria-labelledby="corporate-inquiry-title"
-      className="relative z-20 mx-auto flex max-h-[78dvh] sm:max-h-[calc(100dvh-2rem)] w-[93vw] max-w-[440px] sm:w-full sm:max-w-[480px] flex-col overflow-hidden rounded-2xl border border-border bg-card text-foreground antialiased shadow-[0_24px_60px_rgba(0,0,0,0.45)] md:ml-[50%] md:w-[min(64rem,calc(100vw-2rem))] md:max-w-none md:-translate-x-1/2 md:flex-row"
+      className="relative z-20 mx-auto flex max-h-[82dvh] sm:max-h-[calc(100dvh-2rem)] w-[93vw] max-w-[440px] sm:w-full sm:max-w-[480px] flex-col overflow-hidden rounded-2xl border border-border bg-card text-foreground antialiased shadow-[0_24px_60px_rgba(0,0,0,0.45)] md:ml-[50%] md:w-[min(64rem,calc(100vw-2rem))] md:max-w-none md:-translate-x-1/2 md:flex-row"
     >
       <div className="h-1.5 w-full shrink-0 bg-btn-gradient md:hidden" />
 
@@ -286,6 +308,8 @@ export default function CorporateQuickInquiry({
               Share your team&apos;s requirements and our corporate advisor will reach out.
             </p>
           </div>
+
+          <GoogleAutofillButton visible={!formData.email} />
 
           {errors.global && (
             <div

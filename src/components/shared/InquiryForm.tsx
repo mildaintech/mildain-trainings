@@ -7,7 +7,7 @@ import { PhoneCall, Phone, MessageCircle } from 'lucide-react';
 import 'react-phone-number-input/style.css';
 import PhoneInput, { isValidPhoneNumber } from 'react-phone-number-input';
 import { useLeadSecurity } from '@/hooks/useLeadSecurity';
-import { getStudentAutofill, saveStudentAutofill } from '@/lib/studentAutofill';
+import { AUTOFILL_EVENT, StudentAutofillData, getStudentAutofill, saveStudentAutofill } from '@/lib/studentAutofill';
 
 export default function InquiryForm() {
   const router = useRouter();
@@ -35,6 +35,20 @@ export default function InquiryForm() {
   const { executeSecurity, resetSecurity, SecurityElements } = useLeadSecurity();
 
   useEffect(() => {
+    const onAutofill = (event: Event) => {
+      const detail = (event as CustomEvent<StudentAutofillData>).detail;
+      if (detail) {
+        setFormData((prev) => ({
+          ...prev,
+          fullName: prev.fullName || detail.fullName,
+          email: prev.email || detail.email,
+        }));
+        if (detail.phone) {
+          setPhone((prev) => prev || detail.phone);
+        }
+      }
+    };
+    window.addEventListener(AUTOFILL_EVENT, onAutofill);
     const saved = getStudentAutofill();
     if (saved.fullName || saved.email) {
       setFormData((prev) => ({
@@ -70,6 +84,20 @@ export default function InquiryForm() {
   }, []);
 
   useEffect(() => {
+    const onAutofill = (event: Event) => {
+      const detail = (event as CustomEvent<StudentAutofillData>).detail;
+      if (detail) {
+        setFormData((prev) => ({
+          ...prev,
+          fullName: prev.fullName || detail.fullName,
+          email: prev.email || detail.email,
+        }));
+        if (detail.phone) {
+          setPhone((prev) => prev || detail.phone);
+        }
+      }
+    };
+    window.addEventListener(AUTOFILL_EVENT, onAutofill);
     const saved = getStudentAutofill();
     if (saved.fullName || saved.email) {
       setFormData((prev) => ({

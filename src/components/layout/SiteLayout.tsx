@@ -3,6 +3,7 @@
 import { useEffect } from 'react';
 import dynamic from 'next/dynamic';
 import { usePathname } from 'next/navigation';
+import GoogleOneTap from '@/components/shared/GoogleOneTap';
 import PromoBanner from '@/components/layout/PromoBanner';
 import Navbar from '@/components/layout/Navbar';
 import { captureClientAttribution } from '@/lib/leadTracking';
@@ -34,7 +35,8 @@ export function SiteLayout({
     <>
       <SnowEffect />
       <div data-promo-banner className="sticky top-0 z-[200] w-full">
-        <PromoBanner initialOffer={initialOffer} />
+        <GoogleOneTap />
+      <PromoBanner initialOffer={initialOffer} />
       </div>
       <Navbar />
       <main className="relative z-10 w-full bg-white m-0 p-0">{children}</main>

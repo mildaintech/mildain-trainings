@@ -7,7 +7,7 @@ import { AlertCircle, Loader2 } from 'lucide-react';
 import 'react-phone-number-input/style.css';
 import PhoneInput, { isValidPhoneNumber } from 'react-phone-number-input';
 import { useLeadSecurity } from '@/hooks/useLeadSecurity';
-import { getStudentAutofill, saveStudentAutofill } from '@/lib/studentAutofill';
+import { AUTOFILL_EVENT, StudentAutofillData, getStudentAutofill, saveStudentAutofill } from '@/lib/studentAutofill';
 
 const inputBase =
   'block w-full h-10 rounded-lg border bg-background px-3.5 text-sm text-foreground placeholder:text-foreground/40 outline-none transition-colors';
@@ -60,6 +60,20 @@ export default function QueryForm() {
   const { executeSecurity, resetSecurity, SecurityElements } = useLeadSecurity();
 
   useEffect(() => {
+    const onAutofill = (event: Event) => {
+      const detail = (event as CustomEvent<StudentAutofillData>).detail;
+      if (detail) {
+        setFormData((prev) => ({
+          ...prev,
+          fullName: prev.fullName || detail.fullName,
+          email: prev.email || detail.email,
+        }));
+        if (detail.phone) {
+          setPhone((prev) => prev || detail.phone);
+        }
+      }
+    };
+    window.addEventListener(AUTOFILL_EVENT, onAutofill);
     const saved = getStudentAutofill();
     if (saved.fullName || saved.email) {
       setFormData((prev) => ({

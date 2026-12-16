@@ -4,6 +4,8 @@ export interface StudentAutofillData {
   phone: string;
 }
 
+export const AUTOFILL_EVENT = 'mildain:student-autofill';
+
 const LEGACY_STORAGE_KEY = 'mildain_student_autofill_v1';
 const STORAGE_KEY = 'mildain_student_autofill_v2';
 
@@ -116,5 +118,6 @@ export function saveStudentAutofill(partial: Partial<StudentAutofillData>): void
           : current.phone,
     };
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+    window.dispatchEvent(new CustomEvent<StudentAutofillData>(AUTOFILL_EVENT, { detail: next }));
   } catch {}
 }
