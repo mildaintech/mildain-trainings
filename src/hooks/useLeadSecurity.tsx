@@ -33,11 +33,23 @@ function loadRecaptchaScript(): Promise<void> {
   }
   if (recaptchaScriptPromise) return recaptchaScriptPromise;
 
-  recaptchaScriptPromise = new Promise<void>((resolve, reject) => {
-    const existing = document.querySelector('script[data-recaptcha-v2="true"]');
+  recaptchaScriptPromise = new Promise<void>((resolve) => {
+    const existing = document.querySelector('script[data-recaptcha-v2="true"]') as HTMLScriptElement | null;
+    const finish = () => resolve();
+    const timer = window.setTimeout(finish, 3000);
+
+    const onDone = () => {
+      window.clearTimeout(timer);
+      finish();
+    };
+
     if (existing) {
-      existing.addEventListener('load', () => resolve());
-      existing.addEventListener('error', () => reject(new Error('Failed to load reCAPTCHA')));
+      if (window.grecaptcha && typeof window.grecaptcha.render === 'function') {
+        onDone();
+        return;
+      }
+      existing.addEventListener('load', onDone, { once: true });
+      existing.addEventListener('error', onDone, { once: true });
       return;
     }
 
@@ -46,10 +58,10 @@ function loadRecaptchaScript(): Promise<void> {
     script.async = true;
     script.defer = true;
     script.setAttribute('data-recaptcha-v2', 'true');
-    script.onload = () => resolve();
+    script.onload = onDone;
     script.onerror = () => {
       recaptchaScriptPromise = null;
-      reject(new Error('Failed to load reCAPTCHA'));
+      onDone();
     };
     document.head.appendChild(script);
   });
@@ -63,7 +75,6 @@ export function useLeadSecurity() {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const widgetIdRef = useRef<number | null>(null);
   const pendingResolveRef = useRef<((token: string) => void) | null>(null);
-  const pendingRejectRef = useRef<((reason?: unknown) => void) | null>(null);
 
   const siteKey = process.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY || '';
 
@@ -76,36 +87,35 @@ export function useLeadSecurity() {
 
     loadRecaptchaScript()
       .then(() => {
-        if (cancelled || !window.grecaptcha) return;
+        if (cancelled || !window.grecaptcha || typeof window.grecaptcha.ready !== 'function') return;
         window.grecaptcha.ready(() => {
           if (cancelled || !containerRef.current || widgetIdRef.current !== null || !window.grecaptcha) {
             return;
           }
-          widgetIdRef.current = window.grecaptcha.render(containerRef.current, {
-            sitekey: siteKey,
-            size: 'invisible',
-            callback: (token: string) => {
-              if (pendingResolveRef.current) {
-                pendingResolveRef.current(token);
-                pendingResolveRef.current = null;
-                pendingRejectRef.current = null;
-              }
-            },
-            'expired-callback': () => {
-              if (pendingRejectRef.current) {
-                pendingRejectRef.current(new Error('Verification expired'));
-                pendingResolveRef.current = null;
-                pendingRejectRef.current = null;
-              }
-            },
-            'error-callback': () => {
-              if (pendingRejectRef.current) {
-                pendingRejectRef.current(new Error('Verification error'));
-                pendingResolveRef.current = null;
-                pendingRejectRef.current = null;
-              }
-            },
-          });
+          try {
+            widgetIdRef.current = window.grecaptcha.render(containerRef.current, {
+              sitekey: siteKey,
+              size: 'invisible',
+              callback: (token: string) => {
+                if (pendingResolveRef.current) {
+                  pendingResolveRef.current(token);
+                  pendingResolveRef.current = null;
+                }
+              },
+              'expired-callback': () => {
+                if (pendingResolveRef.current) {
+                  pendingResolveRef.current('');
+                  pendingResolveRef.current = null;
+                }
+              },
+              'error-callback': () => {
+                if (pendingResolveRef.current) {
+                  pendingResolveRef.current('');
+                  pendingResolveRef.current = null;
+                }
+              },
+            });
+          } catch {}
         });
       })
       .catch(() => {});
@@ -119,24 +129,33 @@ export function useLeadSecurity() {
     let recaptchaToken = '';
 
     if (siteKey) {
-      await loadRecaptchaScript();
+      try {
+        await loadRecaptchaScript();
+        if (window.grecaptcha && widgetIdRef.current !== null) {
+          recaptchaToken = await new Promise<string>((resolve) => {
+            const timeout = window.setTimeout(() => {
+              pendingResolveRef.current = null;
+              resolve('');
+            }, 3000);
 
-      recaptchaToken = await new Promise<string>((resolve, reject) => {
-        if (!window.grecaptcha || widgetIdRef.current === null) {
-          reject(new Error('Security widget not ready. Please try again.'));
-          return;
+            pendingResolveRef.current = (token: string) => {
+              window.clearTimeout(timeout);
+              resolve(token || '');
+            };
+
+            try {
+              window.grecaptcha?.reset(widgetIdRef.current as number);
+              window.grecaptcha?.execute(widgetIdRef.current as number);
+            } catch {
+              window.clearTimeout(timeout);
+              pendingResolveRef.current = null;
+              resolve('');
+            }
+          });
         }
-        pendingResolveRef.current = resolve;
-        pendingRejectRef.current = reject;
-        try {
-          window.grecaptcha.reset(widgetIdRef.current);
-          window.grecaptcha.execute(widgetIdRef.current);
-        } catch (err) {
-          pendingResolveRef.current = null;
-          pendingRejectRef.current = null;
-          reject(err);
-        }
-      });
+      } catch {
+        recaptchaToken = '';
+      }
     }
 
     const attribution = captureClientAttribution();

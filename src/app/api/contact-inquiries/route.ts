@@ -48,53 +48,60 @@ export async function POST(req: Request) {
 
     await connectToDatabase();
 
-    const [newInquiry, geo] = await Promise.all([
-      ContactInquiry.create({
-        fullName: body.fullName,
-        email: body.email,
-        phone: body.phone,
-        country: body.country,
-        subject: body.subject,
-        message: body.message,
-        inquiryType: body.inquiryType || body.subject,
-        source: body.source || 'Contact Us Page',
-      }),
-      resolveIpLocation(guard.ip),
-    ]);
+    const newInquiry = await ContactInquiry.create({
+      fullName: body.fullName,
+      email: body.email,
+      phone: body.phone,
+      country: body.country,
+      subject: body.subject || 'General Inquiry',
+      message: body.message || '',
+      inquiryType: body.inquiryType || body.subject || 'Contact Inquiry',
+      source: body.source || 'Contact Us Page',
+    });
+
+    let geo: Awaited<ReturnType<typeof resolveIpLocation>> = null;
+    try {
+      geo = await resolveIpLocation(guard.ip);
+    } catch {}
 
     const resolvedCountry = (body.country || '').trim() || geo?.country || '';
 
-    const zohoSynced = await pushLeadToZoho({
-      fullName: body.fullName,
-      email: body.email,
-      phone: body.phone,
-      country: resolvedCountry,
-      message: body.message,
-      inquiryType: body.subject || body.inquiryType || 'Contact Inquiry',
-      source: body.source || 'Contact Us Page',
-      landingUrl,
-      pageUrl,
-      referrer,
-      ip: geo?.ip || guard.ip,
-      location: geo?.formatted || '',
-    });
+    let zohoSynced = false;
+    try {
+      zohoSynced = await pushLeadToZoho({
+        fullName: body.fullName,
+        email: body.email,
+        phone: body.phone,
+        country: resolvedCountry,
+        message: body.message || '',
+        inquiryType: body.subject || body.inquiryType || 'Contact Inquiry',
+        source: body.source || 'Contact Us Page',
+        landingUrl,
+        pageUrl,
+        referrer,
+        ip: geo?.ip || guard.ip,
+        location: geo?.formatted || '',
+      });
+    } catch {}
 
-    await sendLeadEmails({
-      fullName: body.fullName,
-      email: body.email,
-      phone: body.phone,
-      country: resolvedCountry,
-      subject: body.subject,
-      inquiryType: body.inquiryType || body.subject,
-      source: body.source || 'Contact Us Page',
-      landingUrl,
-      pageUrl,
-      referrer,
-      message: body.message,
-      ip: geo?.ip || guard.ip,
-      location: geo?.formatted || '',
-      zohoSynced,
-    });
+    try {
+      await sendLeadEmails({
+        fullName: body.fullName,
+        email: body.email,
+        phone: body.phone,
+        country: resolvedCountry,
+        subject: body.subject || 'General Inquiry',
+        inquiryType: body.inquiryType || body.subject || 'Contact Inquiry',
+        source: body.source || 'Contact Us Page',
+        landingUrl,
+        pageUrl,
+        referrer,
+        message: body.message || '',
+        ip: geo?.ip || guard.ip,
+        location: geo?.formatted || '',
+        zohoSynced,
+      });
+    } catch {}
 
     return NextResponse.json({ success: true, data: newInquiry }, { status: 201 });
   } catch {

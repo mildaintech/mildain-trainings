@@ -29,7 +29,7 @@ const highlights = [
 const onDark = { color: '#ffffff' };
 const onDarkSoft = { color: 'rgba(255,255,255,0.8)' };
 const inputBase =
-  'block w-full h-11 rounded-lg border bg-background px-3.5 text-sm text-foreground placeholder:text-foreground/40 outline-none transition-colors';
+  'block w-full h-9 sm:h-11 rounded-lg border bg-background px-3 sm:px-3.5 text-[13px] sm:text-sm text-foreground placeholder:text-foreground/40 outline-none transition-colors';
 const fieldState = (hasError: boolean) =>
   hasError
     ? 'border-destructive focus:ring-2 focus:ring-destructive/20'
@@ -38,8 +38,8 @@ const fieldState = (hasError: boolean) =>
 function FieldError({ id, message }: { id: string; message: string }) {
   if (!message) return null;
   return (
-    <p id={id} role="alert" className="mt-1.5 flex items-center gap-1 text-xs font-medium text-destructive">
-      <AlertCircle size={13} className="shrink-0" />
+    <p id={id} role="alert" className="mt-1 flex items-center gap-1 text-[11px] sm:text-xs font-medium text-destructive">
+      <AlertCircle size={12} className="shrink-0" />
       {message}
     </p>
   );
@@ -47,7 +47,7 @@ function FieldError({ id, message }: { id: string; message: string }) {
 
 function Label({ htmlFor, children, required }: { htmlFor: string; children: React.ReactNode; required?: boolean }) {
   return (
-    <label htmlFor={htmlFor} className="mb-1.5 block text-[13px] font-medium text-foreground">
+    <label htmlFor={htmlFor} className="mb-1 sm:mb-1.5 block text-xs sm:text-[13px] font-medium text-foreground">
       {children}
       {required && <span className="ml-0.5 text-destructive">*</span>}
     </label>
@@ -126,7 +126,7 @@ export default function QuickInquiry({
     if (!formData.fullName.trim()) {
       newErrors.fullName = 'Full Name is required';
       isValid = false;
-    } else if (!nameRegex.test(formData.fullName)) {
+    } else if (!nameRegex.test(formData.fullName.trim())) {
       newErrors.fullName = 'Please enter a valid name';
       isValid = false;
     }
@@ -135,7 +135,7 @@ export default function QuickInquiry({
     if (!formData.email.trim()) {
       newErrors.email = 'Email Address is required';
       isValid = false;
-    } else if (!emailRegex.test(formData.email)) {
+    } else if (!emailRegex.test(formData.email.trim())) {
       newErrors.email = 'Please enter a valid email address';
       isValid = false;
     }
@@ -171,7 +171,9 @@ export default function QuickInquiry({
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          ...formData,
+          fullName: formData.fullName.trim(),
+          email: formData.email.trim(),
+          message: formData.message.trim(),
           phone,
           country: userCountryName,
           course: courseName || undefined,
@@ -207,7 +209,7 @@ export default function QuickInquiry({
         });
       }
     } catch {
-      setErrors({ ...errors, global: 'Security verification failed or network error. Please try again.' });
+      setErrors({ ...errors, global: 'Network error. Please check your connection and try again.' });
     } finally {
       setIsSubmitting(false);
     }
@@ -216,17 +218,18 @@ export default function QuickInquiry({
   return (
     <div
       role="dialog"
+      aria-modal="true"
       aria-labelledby="quick-inquiry-title"
-      className="relative z-20 mx-auto flex max-h-[calc(100dvh-2rem)] w-full max-w-md flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-2xl md:max-w-5xl md:flex-row"
+      className="relative z-20 mx-auto my-auto flex max-h-[76dvh] sm:max-h-[calc(100dvh-2rem)] w-[88vw] max-w-[360px] sm:w-full sm:max-w-md flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-2xl md:max-w-5xl md:flex-row"
     >
       {onClose && (
         <button
           type="button"
           onClick={onClose}
-          aria-label="Close"
-          className="absolute right-4 top-4 z-20 rounded-full p-1.5 text-foreground/50 transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+          aria-label="Close modal"
+          className="absolute right-3 top-3 sm:right-4 sm:top-4 z-20 rounded-full p-1 sm:p-1.5 text-foreground/50 transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
         >
-          <X size={20} />
+          <X size={18} />
         </button>
       )}
 
@@ -236,36 +239,40 @@ export default function QuickInquiry({
         <div className="relative">
           <p className="text-sm font-medium" style={onDarkSoft}>Mildain Trainings</p>
           <h3 className="mt-4 text-3xl font-semibold leading-tight" style={onDark}>
-            Begin Your Learning Journey with Us!
+            Build Skills That Advance Your Career
           </h3>
           <p className="mt-4 text-[16px] leading-relaxed" style={onDarkSoft}>
-            Get personalized course recommendations and expert guidance to choose the right training program for your career growth and professional development.
+            Speak with a learning advisor to choose the right program, schedule, and certification path.
           </p>
+
+          <ul className="relative mt-10 space-y-3.5">
+            {highlights.map((item) => (
+              <li key={item} className="flex items-center gap-3 text-[15px]" style={onDark}>
+                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-white/15">
+                  <Check size={14} strokeWidth={2.5} style={onDark} />
+                </span>
+                {item}
+              </li>
+            ))}
+          </ul>
         </div>
 
-        <ul className="relative mt-10 space-y-3.5">
-          {highlights.map((item) => (
-            <li key={item} className="flex items-center gap-3 text-[15px]" style={onDark}>
-              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-white/15">
-                <Check size={13} strokeWidth={3} color="#ffffff" />
-              </span>
-              {item}
-            </li>
-          ))}
-        </ul>
+        <p className="relative text-sm" style={onDarkSoft}>
+          Trusted by professionals across 40+ countries
+        </p>
       </aside>
 
       <div className="min-w-0 flex-1 overflow-y-auto">
         <div className="h-1 bg-btn-gradient md:hidden" />
 
-        <form onSubmit={handleSubmit} className="space-y-4 p-6 sm:p-10">
+        <form onSubmit={handleSubmit} className="space-y-2.5 sm:space-y-4 p-4 sm:p-8 md:p-10">
           {SecurityElements}
 
-          <div className="pr-8">
-            <h3 id="quick-inquiry-title" className="text-2xl font-semibold text-foreground">
+          <div className="pr-7">
+            <h3 id="quick-inquiry-title" className="text-lg sm:text-2xl font-semibold text-foreground leading-snug">
               {title}
             </h3>
-            <p className="mt-1 text-sm text-foreground/60">
+            <p className="mt-0.5 sm:mt-1 text-xs sm:text-sm text-foreground/60 leading-snug">
               {subtitle}
             </p>
           </div>
@@ -273,14 +280,14 @@ export default function QuickInquiry({
           {errors.global && (
             <div
               role="alert"
-              className="flex items-start gap-2 rounded-lg border border-destructive/20 bg-destructive/10 p-3 text-xs font-medium text-destructive"
+              className="flex items-start gap-2 rounded-lg border border-destructive/20 bg-destructive/10 p-2.5 sm:p-3 text-xs font-medium text-destructive"
             >
-              <AlertCircle size={15} className="mt-px shrink-0" />
+              <AlertCircle size={14} className="mt-px shrink-0" />
               <span>{errors.global}</span>
             </div>
           )}
 
-          <div className="grid gap-4 lg:grid-cols-2">
+          <div className="grid gap-2.5 sm:gap-4 lg:grid-cols-2">
             <div>
               <Label htmlFor="qi-fullName" required>Full name</Label>
               <input
@@ -319,19 +326,19 @@ export default function QuickInquiry({
           <div>
             <Label htmlFor="qi-phone" required>Phone number</Label>
             <div
-              className={`flex h-11 w-full items-center rounded-lg border bg-background px-3.5 transition-colors ${
+              className={`flex h-9 sm:h-11 w-full items-center rounded-lg border bg-background px-3 sm:px-3.5 transition-colors ${
                 errors.phone
                   ? 'border-destructive focus-within:ring-2 focus-within:ring-destructive/20'
                   : 'border-border hover:border-foreground/30 focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/15'
               }`}
             >
               <PhoneInput
-                key={userCountryCode}
                 id="qi-phone"
                 international
                 defaultCountry={userCountryCode}
                 value={phone}
                 onChange={handlePhoneChange}
+                placeholder="Enter phone number"
                 className="custom-phone-input"
               />
             </div>
@@ -345,13 +352,13 @@ export default function QuickInquiry({
             <textarea
               id="qi-message"
               name="message"
-              rows={3}
+              rows={1}
               value={formData.message}
               onChange={handleChange}
               placeholder="Tell us what you are looking for"
               aria-invalid={!!errors.message}
               aria-describedby={errors.message ? 'qi-message-error' : undefined}
-              className={`${inputBase} h-auto min-h-[88px] resize-none py-3 ${fieldState(!!errors.message)}`}
+              className={`${inputBase} h-auto min-h-[42px] sm:min-h-[84px] resize-none py-2 sm:py-3 ${fieldState(!!errors.message)}`}
             ></textarea>
             <FieldError id="qi-message-error" message={errors.message} />
           </div>
@@ -359,11 +366,11 @@ export default function QuickInquiry({
           <button
             type="submit"
             disabled={isSubmitting}
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-btn-gradient text-sm font-semibold text-primary-foreground shadow-sm transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 focus-visible:ring-offset-card disabled:cursor-not-allowed disabled:opacity-70"
+            className="flex h-10 sm:h-12 w-full items-center justify-center gap-2 rounded-lg bg-btn-gradient text-xs sm:text-sm font-semibold text-primary-foreground shadow-sm transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 focus-visible:ring-offset-card disabled:cursor-not-allowed disabled:opacity-70"
           >
             {isSubmitting ? (
               <>
-                <Loader2 size={17} className="animate-spin" />
+                <Loader2 size={16} className="animate-spin" />
                 Sending...
               </>
             ) : (
@@ -371,7 +378,7 @@ export default function QuickInquiry({
             )}
           </button>
 
-          <p className="text-center text-[11px] leading-relaxed text-foreground/55">
+          <p className="text-center text-[10px] sm:text-[11px] leading-snug text-foreground/55">
             By registering here, I agree to Mildain Trainings{' '}
             <Link href="/terms-and-conditions" className="font-medium text-primary hover:underline">
               Terms &amp; Condition
@@ -386,9 +393,10 @@ export default function QuickInquiry({
 
       <style dangerouslySetInnerHTML={{ __html: `
         .custom-phone-input { display: flex; align-items: center; gap: 8px; width: 100%; }
-        .custom-phone-input input { width: 100%; border: none; outline: none; background: transparent; color: inherit; font-size: 14px; }
+        .custom-phone-input input { width: 100%; border: none; outline: none; background: transparent; color: inherit; font-size: 13px; }
+        @media (min-width: 640px) { .custom-phone-input input { font-size: 14px; } }
         .custom-phone-input input::placeholder { opacity: 0.5; }
-        .custom-phone-input .PhoneInputCountry { padding-right: 10px; margin-right: 0; border-right: 1px solid rgba(128, 128, 128, 0.3); }
+        .custom-phone-input .PhoneInputCountry { padding-right: 8px; margin-right: 0; border-right: 1px solid rgba(128, 128, 128, 0.3); }
       ` }} />
     </div>
   );
