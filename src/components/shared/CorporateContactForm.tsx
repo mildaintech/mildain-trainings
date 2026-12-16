@@ -68,7 +68,7 @@ export default function CorporateContactForm() {
     let isValid = true;
     const newErrors = { fullName: '', email: '', phone: '', message: '', global: '' };
 
-    const nameRegex = /^[A-Za-z\s]{3,50}$/;
+    const nameRegex = /^[A-Za-z\s.'-]{2,60}$/;
     if (!formData.fullName.trim()) {
       newErrors.fullName = 'Full Name is required';
       isValid = false;
@@ -94,11 +94,6 @@ export default function CorporateContactForm() {
       isValid = false;
     }
 
-    if (formData.message.trim().length > 0 && formData.message.trim().length < 2) {
-      newErrors.message = 'Message must be at least 10 characters long';
-      isValid = false;
-    }
-
     setErrors(newErrors);
     return isValid;
   };
@@ -110,7 +105,13 @@ export default function CorporateContactForm() {
     setIsSubmitting(true);
 
     try {
-      const securityPayload = await executeSecurity();
+      let securityPayload: Record<string, unknown> = {};
+      try {
+        const sec = await executeSecurity();
+        if (sec && typeof sec === 'object') {
+          securityPayload = sec as Record<string, unknown>;
+        }
+      } catch {}
 
       const payload = {
         ...formData,

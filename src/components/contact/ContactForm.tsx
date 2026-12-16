@@ -71,7 +71,7 @@ export default function ContactForm() {
     let isValid = true;
     const newErrors = { fullName: '', email: '', phone: '', subject: '', message: '', global: '' };
 
-    const nameRegex = /^[A-Za-z\s]{3,50}$/;
+    const nameRegex = /^[A-Za-z\s.'-]{2,60}$/;
     if (!formData.fullName.trim()) {
       newErrors.fullName = 'Full Name is required';
       isValid = false;
@@ -102,11 +102,6 @@ export default function ContactForm() {
       isValid = false;
     }
 
-    if (formData.message.trim().length < 2) {
-      newErrors.message = 'Message must be at least 10 characters long';
-      isValid = false;
-    }
-
     setErrors(newErrors);
     return isValid;
   };
@@ -118,7 +113,13 @@ export default function ContactForm() {
     setIsSubmitting(true);
 
     try {
-      const securityPayload = await executeSecurity();
+      let securityPayload: Record<string, unknown> = {};
+      try {
+        const sec = await executeSecurity();
+        if (sec && typeof sec === 'object') {
+          securityPayload = sec as Record<string, unknown>;
+        }
+      } catch {}
 
       const payload = {
         ...formData,
@@ -251,7 +252,7 @@ export default function ContactForm() {
           </div>
 
           <div>
-            <label htmlFor="message" className={labelBase}>How can we help you? <span className="text-primary">*</span></label>
+            <label htmlFor="message" className={labelBase}>How can we help you? <span className="text-muted-foreground font-normal">(optional)</span></label>
             <textarea
               id="message"
               name="message"
