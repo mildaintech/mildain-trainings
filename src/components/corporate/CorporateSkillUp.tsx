@@ -126,7 +126,7 @@ export default function CorporateSkillUp() {
 
       {isVideoOpen && (
         <div 
- className="fixed inset-0 z-[100] flex items-start justify-center pt-14 sm:items-center sm:pt-4 justify-center bg-white/15 dark:bg-white/15 dark:bg-black/20 backdrop-blur-[3px] p-4 sm:p-8"
+ className="fixed inset-0 z-[100] flex items-start justify-center pt-14 sm:items-center sm:pt-4 justify-center bg-white/15 dark:bg-black/45 backdrop-blur-[2px] p-4 sm:p-8"
           onClick={() => setIsVideoOpen(false)}
         >
           <button 
@@ -153,7 +153,7 @@ export default function CorporateSkillUp() {
 
       {isModalOpen && mounted && createPortal(
         <div 
- className="fixed inset-0 z-[999999] flex items-start justify-center pt-14 sm:items-center sm:pt-4 justify-center bg-white/15 dark:bg-white/15 dark:bg-black/20 backdrop-blur-[3px] p-4"
+ className="fixed inset-0 z-[999999] flex items-start justify-center pt-14 sm:items-center sm:pt-4 justify-center bg-white/15 dark:bg-black/45 backdrop-blur-[2px] p-4"
           onClick={() => setIsModalOpen(false)}
         >
  <div onClick={(e) => e.stopPropagation()} className="w-full max-w-[460px]">

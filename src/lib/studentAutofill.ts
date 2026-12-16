@@ -4,7 +4,8 @@ export interface StudentAutofillData {
   phone: string;
 }
 
-const STORAGE_KEY = 'mildain_student_autofill_v1';
+const LEGACY_STORAGE_KEY = 'mildain_student_autofill_v1';
+const STORAGE_KEY = 'mildain_student_autofill_v2';
 
 function normalizePhone(raw: string): string {
   const cleaned = raw.trim().replace(/[^\d+]/g, '');
@@ -22,56 +23,25 @@ function normalizePhone(raw: string): string {
   return '';
 }
 
-function extractFromObject(obj: unknown, target: StudentAutofillData, depth = 0): void {
-  if (!obj || typeof obj !== 'object' || depth > 3) return;
-  const record = obj as Record<string, unknown>;
-
-  if (!target.email) {
-    const emailCandidate = record.email || record.userEmail || record.studentEmail || record.emailId;
-    if (typeof emailCandidate === 'string' && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailCandidate.trim())) {
-      target.email = emailCandidate.trim();
-    }
-  }
-
-  if (!target.fullName) {
-    const nameCandidate = record.fullName || record.name || record.studentName || record.userName;
-    if (typeof nameCandidate === 'string' && nameCandidate.trim().length >= 2 && !nameCandidate.includes('@')) {
-      target.fullName = nameCandidate.trim();
-    }
-  }
-
-  if (!target.phone) {
-    const phoneCandidate = record.phone || record.mobile || record.phoneNumber || record.contactNumber;
-    if (typeof phoneCandidate === 'string') {
-      const norm = normalizePhone(phoneCandidate);
-      if (norm) target.phone = norm;
-    }
-  }
-
-  for (const val of Object.values(record)) {
-    if (val && typeof val === 'object') {
-      extractFromObject(val, target, depth + 1);
-    }
-  }
-}
-
-function scanStorage(storage: Storage, target: StudentAutofillData): void {
-  try {
-    for (let i = 0; i < storage.length; i++) {
-      const key = storage.key(i);
-      if (!key) continue;
-      const raw = storage.getItem(key);
-      if (!raw) continue;
-
-      if (raw.startsWith('{') || raw.startsWith('[')) {
-        try {
-          extractFromObject(JSON.parse(raw), target);
-        } catch {}
-      } else if (!target.email && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(raw.trim())) {
-        target.email = raw.trim();
-      }
-    }
-  } catch {}
+function isValidPersonName(name: string): boolean {
+  const trimmed = name.trim();
+  if (trimmed.length < 2 || trimmed.length > 50) return false;
+  if (!/^[A-Za-z\s.'-]+$/.test(trimmed)) return false;
+  const blockedWords = [
+    'course',
+    'training',
+    'certification',
+    'analytics',
+    'science',
+    'management',
+    'security',
+    'cloud',
+    'telecom',
+    'corporate',
+    'mildain',
+  ];
+  const lower = trimmed.toLowerCase();
+  return !blockedWords.some((word) => lower.includes(word));
 }
 
 export function getStudentAutofill(): StudentAutofillData {
@@ -84,27 +54,23 @@ export function getStudentAutofill(): StudentAutofillData {
   if (typeof window === 'undefined') return result;
 
   try {
-    const savedRaw = window.localStorage.getItem(STORAGE_KEY);
-    if (savedRaw) {
-      extractFromObject(JSON.parse(savedRaw), result);
-    }
+    window.localStorage.removeItem(LEGACY_STORAGE_KEY);
   } catch {}
 
-  scanStorage(window.localStorage, result);
-  scanStorage(window.sessionStorage, result);
-
   try {
-    const cookies = document.cookie.split(';');
-    for (const cookie of cookies) {
-      const eqIdx = cookie.indexOf('=');
-      if (eqIdx === -1) continue;
-      const val = decodeURIComponent(cookie.slice(eqIdx + 1).trim());
-      if (!result.email && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val)) {
-        result.email = val;
-      } else if (val.startsWith('{')) {
-        try {
-          extractFromObject(JSON.parse(val), result);
-        } catch {}
+    const savedRaw = window.localStorage.getItem(STORAGE_KEY);
+    if (savedRaw) {
+      const parsed = JSON.parse(savedRaw);
+      if (parsed && typeof parsed === 'object') {
+        if (typeof parsed.fullName === 'string' && isValidPersonName(parsed.fullName)) {
+          result.fullName = parsed.fullName.trim();
+        }
+        if (typeof parsed.email === 'string' && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(parsed.email.trim())) {
+          result.email = parsed.email.trim();
+        }
+        if (typeof parsed.phone === 'string') {
+          result.phone = normalizePhone(parsed.phone);
+        }
       }
     }
   } catch {}
@@ -118,7 +84,7 @@ export function getStudentAutofill(): StudentAutofillData {
     if (qEmail && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(qEmail.trim())) {
       result.email = qEmail.trim();
     }
-    if (qName && qName.trim().length >= 2) {
+    if (qName && isValidPersonName(qName)) {
       result.fullName = qName.trim();
     }
     if (qPhone) {
@@ -133,14 +99,15 @@ export function getStudentAutofill(): StudentAutofillData {
 export function saveStudentAutofill(partial: Partial<StudentAutofillData>): void {
   if (typeof window === 'undefined') return;
   try {
+    window.localStorage.removeItem(LEGACY_STORAGE_KEY);
     const current = getStudentAutofill();
     const next: StudentAutofillData = {
       fullName:
-        typeof partial.fullName === 'string' && partial.fullName.trim()
+        typeof partial.fullName === 'string' && isValidPersonName(partial.fullName)
           ? partial.fullName.trim()
           : current.fullName,
       email:
-        typeof partial.email === 'string' && partial.email.trim()
+        typeof partial.email === 'string' && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(partial.email.trim())
           ? partial.email.trim()
           : current.email,
       phone:

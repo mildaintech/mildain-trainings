@@ -62,8 +62,6 @@ export default function CorporateQuickInquiry({
   courseName = '',
 }: CorporateQuickInquiryProps) {
   const router = useRouter();
-  const companyInputRef = useRef<HTMLInputElement | null>(null);
-  const emailInputRef = useRef<HTMLInputElement | null>(null);
   const messageEditedRef = useRef(false);
 
   const [formData, setFormData] = useState(() => ({
@@ -107,14 +105,6 @@ export default function CorporateQuickInquiry({
       setPhone((prev) => prev || saved.phone);
     }
 
-    const focusTimer = window.setTimeout(() => {
-      if (companyInputRef.current) {
-        companyInputRef.current.focus({ preventScroll: true });
-      } else if (!saved.email && emailInputRef.current) {
-        emailInputRef.current.focus({ preventScroll: true });
-      }
-    }, 120);
-
     const cookies = document.cookie.split('; ');
     const regionCookie = cookies.find((row) => row.startsWith('userRegion='));
     const regionValue = regionCookie ? regionCookie.split('=')[1] : null;
@@ -136,8 +126,6 @@ export default function CorporateQuickInquiry({
           setUserCountryName('India');
         });
     }
-
-    return () => window.clearTimeout(focusTimer);
   }, [courseName]);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
@@ -147,17 +135,11 @@ export default function CorporateQuickInquiry({
     }
     setFormData({ ...formData, [name]: value });
     setErrors({ ...errors, [name]: '', global: '' });
-    if (name === 'email') {
-      saveStudentAutofill({ email: value });
-    }
   };
 
   const handlePhoneChange = (value: string | undefined) => {
     setPhone(value);
     setErrors({ ...errors, phone: '', global: '' });
-    if (value) {
-      saveStudentAutofill({ phone: value });
-    }
   };
 
   const validateForm = () => {
@@ -265,7 +247,7 @@ export default function CorporateQuickInquiry({
       role="dialog"
       aria-modal="true"
       aria-labelledby="corporate-inquiry-title"
-      className="relative z-20 mx-auto flex max-h-[78dvh] sm:max-h-[calc(100dvh-2rem)] w-[93vw] max-w-[440px] sm:w-full sm:max-w-[480px] flex-col overflow-hidden rounded-2xl border border-border bg-card text-foreground antialiased shadow-[0_20px_50px_rgba(0,0,0,0.22)] md:ml-[50%] md:w-[min(64rem,calc(100vw-2rem))] md:max-w-none md:-translate-x-1/2 md:flex-row"
+      className="relative z-20 mx-auto flex max-h-[78dvh] sm:max-h-[calc(100dvh-2rem)] w-[93vw] max-w-[440px] sm:w-full sm:max-w-[480px] flex-col overflow-hidden rounded-2xl border border-border bg-card text-foreground antialiased shadow-[0_24px_60px_rgba(0,0,0,0.45)] md:ml-[50%] md:w-[min(64rem,calc(100vw-2rem))] md:max-w-none md:-translate-x-1/2 md:flex-row"
     >
       <div className="h-1.5 w-full shrink-0 bg-btn-gradient md:hidden" />
 
@@ -336,7 +318,6 @@ export default function CorporateQuickInquiry({
             <div>
               <Label htmlFor="cqi-companyName" required>Company name</Label>
               <input
-                ref={companyInputRef}
                 id="cqi-companyName"
                 type="text"
                 name="companyName"
@@ -354,7 +335,6 @@ export default function CorporateQuickInquiry({
             <div>
               <Label htmlFor="cqi-email" required>Email address</Label>
               <input
-                ref={emailInputRef}
                 id="cqi-email"
                 type="email"
                 name="email"

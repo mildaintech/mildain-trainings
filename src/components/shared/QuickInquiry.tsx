@@ -70,8 +70,6 @@ export default function QuickInquiry({
   courseName = '',
 }: QuickInquiryProps) {
   const router = useRouter();
-  const fullNameInputRef = useRef<HTMLInputElement | null>(null);
-  const emailInputRef = useRef<HTMLInputElement | null>(null);
   const messageEditedRef = useRef(false);
 
   const [formData, setFormData] = useState(() => ({
@@ -114,14 +112,6 @@ export default function QuickInquiry({
       setPhone((prev) => prev || saved.phone);
     }
 
-    const focusTimer = window.setTimeout(() => {
-      if (!saved.fullName && fullNameInputRef.current) {
-        fullNameInputRef.current.focus({ preventScroll: true });
-      } else if (!saved.email && emailInputRef.current) {
-        emailInputRef.current.focus({ preventScroll: true });
-      }
-    }, 120);
-
     const cookies = document.cookie.split('; ');
     const regionCookie = cookies.find((row) => row.startsWith('userRegion='));
     const regionValue = regionCookie ? regionCookie.split('=')[1] : null;
@@ -143,8 +133,6 @@ export default function QuickInquiry({
           setUserCountryName('India');
         });
     }
-
-    return () => window.clearTimeout(focusTimer);
   }, [courseName]);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
@@ -154,17 +142,11 @@ export default function QuickInquiry({
     }
     setFormData({ ...formData, [name]: value });
     setErrors({ ...errors, [name]: '', global: '' });
-    if (name === 'fullName' || name === 'email') {
-      saveStudentAutofill({ [name]: value });
-    }
   };
 
   const handlePhoneChange = (value: string | undefined) => {
     setPhone(value);
     setErrors({ ...errors, phone: '', global: '' });
-    if (value) {
-      saveStudentAutofill({ phone: value });
-    }
   };
 
   const validateForm = () => {
@@ -280,7 +262,7 @@ export default function QuickInquiry({
       role="dialog"
       aria-modal="true"
       aria-labelledby="quick-inquiry-title"
-      className="relative z-20 mx-auto flex max-h-[78dvh] sm:max-h-[calc(100dvh-2rem)] w-[93vw] max-w-[440px] sm:w-full sm:max-w-[480px] flex-col overflow-hidden rounded-2xl border border-border bg-card text-foreground antialiased shadow-[0_20px_50px_rgba(0,0,0,0.22)] md:max-w-5xl md:flex-row"
+      className="relative z-20 mx-auto flex max-h-[78dvh] sm:max-h-[calc(100dvh-2rem)] w-[93vw] max-w-[440px] sm:w-full sm:max-w-[480px] flex-col overflow-hidden rounded-2xl border border-border bg-card text-foreground antialiased shadow-[0_24px_60px_rgba(0,0,0,0.45)] md:max-w-5xl md:flex-row"
     >
       <div className="h-1.5 w-full shrink-0 bg-btn-gradient md:hidden" />
 
@@ -351,7 +333,6 @@ export default function QuickInquiry({
             <div>
               <Label htmlFor="qi-fullName" required>Full name</Label>
               <input
-                ref={fullNameInputRef}
                 id="qi-fullName"
                 type="text"
                 name="fullName"
@@ -369,7 +350,6 @@ export default function QuickInquiry({
             <div>
               <Label htmlFor="qi-email" required>Email address</Label>
               <input
-                ref={emailInputRef}
                 id="qi-email"
                 type="email"
                 name="email"
