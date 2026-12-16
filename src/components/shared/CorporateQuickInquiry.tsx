@@ -207,16 +207,16 @@ export default function CorporateQuickInquiry({
       role="dialog"
       aria-modal="true"
       aria-labelledby="corporate-inquiry-title"
-      className="relative z-20 mx-auto my-auto flex max-h-[76dvh] sm:max-h-[calc(100dvh-2rem)] w-[88vw] max-w-[360px] sm:w-full sm:max-w-md flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-2xl md:ml-[50%] md:w-[min(64rem,calc(100vw-2rem))] md:max-w-none md:-translate-x-1/2 md:flex-row"
+      className="relative z-20 mx-auto mt-1 mb-auto sm:my-auto flex max-h-[74dvh] sm:max-h-[calc(100dvh-2rem)] w-[86vw] max-w-[340px] sm:w-full sm:max-w-md flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-2xl md:ml-[50%] md:w-[min(64rem,calc(100vw-2rem))] md:max-w-none md:-translate-x-1/2 md:flex-row"
     >
       {onClose && (
         <button
           type="button"
           onClick={onClose}
           aria-label="Close modal"
-          className="absolute right-3 top-3 sm:right-4 sm:top-4 z-20 cursor-pointer rounded-full p-1 sm:p-1.5 text-foreground/50 transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+          className="absolute right-2.5 top-2.5 sm:right-4 sm:top-4 z-20 flex h-9 w-9 sm:h-10 sm:w-10 cursor-pointer items-center justify-center rounded-full bg-muted/90 text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
         >
-          <X size={18} />
+          <X size={22} strokeWidth={2.25} />
         </button>
       )}
 
@@ -255,7 +255,7 @@ export default function CorporateQuickInquiry({
         <form onSubmit={handleSubmit} className="space-y-2.5 sm:space-y-4 p-4 sm:p-8 md:p-10">
           {SecurityElements}
 
-          <div className="pr-7">
+          <div className="pr-10 sm:pr-11">
             <h3 id="corporate-inquiry-title" className="text-lg sm:text-2xl font-semibold text-foreground leading-snug">
               Corporate Training Inquiry
             </h3>
@@ -345,7 +345,7 @@ export default function CorporateQuickInquiry({
               placeholder="Tell us what you are looking for"
               aria-invalid={!!errors.message}
               aria-describedby={errors.message ? 'cqi-message-error' : undefined}
-              className={`${inputBase} h-auto min-h-[42px] sm:min-h-[84px] resize-none py-2 sm:py-3 ${fieldState(!!errors.message)}`}
+              className={`${inputBase} h-auto min-h-[40px] sm:min-h-[84px] resize-none py-2 sm:py-3 ${fieldState(!!errors.message)}`}
             ></textarea>
             <FieldError id="cqi-message-error" message={errors.message} />
           </div>

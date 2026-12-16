@@ -305,7 +305,7 @@ export default function CourseCurriculum({
                 setIsDownloadModalOpen(false);
               }
             }}
-            className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/40 backdrop-blur-[1px] p-4 overflow-y-auto"
+ className="fixed inset-0 z-[9999] flex items-start pt-5 sm:items-center sm:pt-4 justify-center bg-black/25 p-4 overflow-y-auto"
           >
             <div className="w-full max-w-5xl my-auto" onClick={(e) => e.stopPropagation()}>
               <QuickInquiry

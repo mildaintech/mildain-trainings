@@ -254,7 +254,7 @@ export default function CourseCareerSupport({
         showBrochureModal &&
         createPortal(
           <div
-            className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 overflow-y-auto"
+ className="fixed inset-0 z-[9999] flex items-start pt-5 sm:items-center sm:pt-4 justify-center bg-black/25 p-4 overflow-y-auto"
             onClick={() => setShowBrochureModal(false)}
           >
             <div className="w-full max-w-5xl my-auto" onClick={(e) => e.stopPropagation()}>

@@ -60,7 +60,7 @@ export default function HeroInquiryModalButton({
         mounted &&
         createPortal(
           <div
-            className="fixed inset-0 z-[999999] flex items-center justify-center bg-background/80 backdrop-blur-sm p-4 overflow-y-auto"
+ className="fixed inset-0 z-[999999] flex items-start pt-5 sm:items-center sm:pt-4 justify-center bg-background/80 p-4 overflow-y-auto"
             onClick={() => setIsModalOpen(false)}
           >
             <div onClick={(e) => e.stopPropagation()} className="w-full max-w-5xl my-auto">

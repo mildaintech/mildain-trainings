@@ -229,7 +229,7 @@ export default function StickyBottomBar() {
               setIsCallbackOpen(false);
             }
           }}
-          className="fixed inset-0 z-[300] flex items-center justify-center bg-black/40 backdrop-blur-[1px] p-4"
+ className="fixed inset-0 z-[300] flex items-start pt-5 sm:items-center sm:pt-4 justify-center bg-black/25 p-4"
         >
           <QuickInquiry
             onClose={() => setIsCallbackOpen(false)}
