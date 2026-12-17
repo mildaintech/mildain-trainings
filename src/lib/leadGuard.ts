@@ -75,38 +75,6 @@ function isFakeTextPattern(fullName: string, email: string): boolean {
   return false;
 }
 
-async function verifyRecaptchaToken(token: unknown, ip: string): Promise<boolean> {
-  const secretKey = process.env.RECAPTCHA_SECRET_KEY;
-  if (!secretKey) return true;
-  if (!token || typeof token !== 'string' || !token.trim()) return true;
-
-  try {
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 4000);
-
-    const params = new URLSearchParams();
-    params.append('secret', secretKey);
-    params.append('response', token.trim());
-    if (ip && ip !== 'unknown') {
-      params.append('remoteip', ip);
-    }
-
-    const res = await fetch('https://www.google.com/recaptcha/api/siteverify', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: params.toString(),
-      signal: controller.signal,
-    });
-
-    clearTimeout(timeout);
-    if (!res.ok) return true;
-    const data = await res.json();
-    return Boolean(data.success);
-  } catch {
-    return true;
-  }
-}
-
 export async function verifyLeadRequest(req: Request, body: any): Promise<LeadGuardResult> {
   const ip = getClientIp(req);
 
@@ -130,16 +98,6 @@ export async function verifyLeadRequest(req: Request, body: any): Promise<LeadGu
       ok: false,
       status: 400,
       message: 'Please enter a valid active phone number.',
-      ip,
-    };
-  }
-
-  const captchaValid = await verifyRecaptchaToken(body?.recaptchaToken, ip);
-  if (!captchaValid) {
-    return {
-      ok: false,
-      status: 400,
-      message: 'Security verification failed. Please refresh and try again.',
       ip,
     };
   }
