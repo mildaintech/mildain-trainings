@@ -25,9 +25,6 @@ export async function POST(req: Request) {
 
     const guard = await verifyLeadRequest(req, body);
     if (!guard.ok) {
-      if (guard.silentBlock) {
-        return NextResponse.json({ success: true }, { status: 200 });
-      }
       return NextResponse.json(
         { success: false, message: guard.message || 'Invalid request' },
         { status: guard.status || 400 }
@@ -82,7 +79,12 @@ export async function POST(req: Request) {
         ip: geo?.ip || guard.ip,
         location: geo?.formatted || '',
       });
-    } catch {}
+      if (!zohoSynced) {
+        console.error('Zoho sync returned false for inquiry:', body.email);
+      }
+    } catch (err) {
+      console.error('Zoho lead sync error:', err);
+    }
 
     try {
       await sendLeadEmails({
@@ -103,13 +105,16 @@ export async function POST(req: Request) {
         location: geo?.formatted || '',
         zohoSynced,
       });
-    } catch {}
+    } catch (err) {
+      console.error('Lead email error:', err);
+    }
 
     return NextResponse.json(
-      { success: true, data: newInquiry },
+      { success: true, zohoSynced, data: newInquiry },
       { status: 201 }
     );
-  } catch {
+  } catch (err) {
+    console.error('Inquiry API error:', err);
     return NextResponse.json(
       { success: false, message: 'Failed to save inquiry to database' },
       { status: 500 }

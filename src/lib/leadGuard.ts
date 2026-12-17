@@ -78,12 +78,6 @@ function isFakeTextPattern(fullName: string, email: string): boolean {
 export async function verifyLeadRequest(req: Request, body: any): Promise<LeadGuardResult> {
   const ip = getClientIp(req);
 
-  const honeypotValue =
-    body?.website || body?.companyWebsite || body?.faxNumber || body?.honeypot || '';
-  if (typeof honeypotValue === 'string' && honeypotValue.trim().length > 0) {
-    return { ok: false, silentBlock: true, ip };
-  }
-
   if (isFakeTextPattern(body?.fullName, body?.email)) {
     return {
       ok: false,
