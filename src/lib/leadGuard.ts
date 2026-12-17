@@ -101,7 +101,7 @@ export async function verifyLeadRequest(req: Request, body: any): Promise<LeadGu
     const record = await RateLimit.findOneAndUpdate(
       { ip },
       { $inc: { count: 1 }, $setOnInsert: { createdAt: new Date() } },
-      { upsert: true, new: true }
+      { upsert: true, returnDocument: 'after' }
     );
 
     if (record && record.count > 15) {
