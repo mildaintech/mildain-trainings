@@ -155,70 +155,103 @@ export default function StickyBottomBar() {
   return (
     <>
       <div
-        className={`fixed inset-x-0 w-full max-w-full overflow-hidden bg-background border-t border-border border-b-4 border-b-muted-foreground/30 z-[100] h-12 md:h-14 flex justify-center shadow-lg transition-all duration-300 ease-in-out ${
+        className={`fixed z-[100] inset-x-3 mx-auto max-w-[390px] bottom-[calc(1rem+env(safe-area-inset-bottom))] md:inset-x-0 md:mx-0 md:w-full md:max-w-full md:bottom-0 transition-all duration-300 ease-in-out ${
           isVisible
-            ? 'bottom-0 translate-y-0 opacity-100'
-            : '-bottom-20 translate-y-full opacity-0 pointer-events-none'
+            ? 'translate-y-0 opacity-100'
+            : 'translate-y-[calc(100%+4rem)] opacity-0 pointer-events-none'
         }`}
       >
-        <div className="w-full max-w-[1440px] h-full flex justify-between items-center overflow-hidden">
-          <div className="flex-1 min-w-0 flex items-center justify-evenly sm:justify-start h-full gap-1.5 sm:gap-5 md:gap-8 px-2 sm:px-6 lg:px-12 xl:px-16">
-            <button
-              type="button"
-              onClick={() => setIsCallbackOpen(true)}
-              className="min-w-0 flex items-center gap-1.5 sm:gap-2 hover:opacity-80 transition-opacity group cursor-pointer"
-            >
-              <div className="bg-primary rounded-full w-6 h-6 sm:w-7 sm:h-7 md:w-8 md:h-8 flex items-center justify-center shadow-sm shrink-0 group-hover:scale-105 transition-transform">
-                <Phone
-                  className="text-primary-foreground w-3 h-3 sm:w-3.5 sm:h-3.5 md:w-4 md:h-4"
-                  fill="currentColor"
-                />
-              </div>
-
-              <span className="text-foreground font-semibold text-[11px] sm:text-xs md:text-sm whitespace-nowrap">
-                Request a Callback
-              </span>
-            </button>
-
-            <div className="w-px h-5 md:h-6 bg-border shrink-0"></div>
-
-            <a
-              href="tel:+918929199704"
-              rel="noopener noreferrer"
-              className="min-w-0 flex items-center gap-1.5 sm:gap-2 hover:opacity-80 transition-opacity group"
-            >
-              <div className="bg-primary rounded-full w-6 h-6 sm:w-7 sm:h-7 md:w-8 md:h-8 flex items-center justify-center shadow-sm shrink-0 group-hover:scale-105 transition-transform">
-                <PhoneCall
-                  className="text-primary-foreground w-3 h-3 sm:w-3.5 sm:h-3.5 md:w-4 md:h-4"
-                  fill="currentColor"
-                />
-              </div>
-
-              <span className="text-foreground font-semibold text-[11px] sm:text-xs md:text-sm whitespace-nowrap">
-                Call Us
-                <span className="hidden md:inline">
-                  {' '}+918929199704
-                </span>
-              </span>
-            </a>
-          </div>
+        <div className="flex md:hidden items-center gap-1.5 rounded-full bg-background/95 backdrop-blur-md border border-border/80 p-1.5 shadow-[0_12px_32px_rgba(0,0,0,0.22)]">
+          <button
+            type="button"
+            onClick={() => setIsCallbackOpen(true)}
+            className="flex-1 min-w-0 h-11 rounded-full px-3 flex items-center justify-center gap-2 bg-muted/60 hover:bg-muted active:scale-[0.98] transition-all cursor-pointer"
+          >
+            <span className="bg-primary rounded-full w-6 h-6 flex items-center justify-center shadow-sm shrink-0">
+              <Phone
+                className="text-primary-foreground w-3.5 h-3.5"
+                fill="currentColor"
+              />
+            </span>
+            <span className="text-foreground font-bold text-[12.5px] min-[375px]:text-[13px] whitespace-nowrap">
+              Talk to Advisor
+            </span>
+          </button>
 
           <button
             type="button"
             onClick={handleLiveChat}
-            className="bg-btn-gradient text-primary-foreground h-full flex items-center justify-center gap-1.5 sm:gap-2 px-3.5 sm:px-6 md:px-10 hover:opacity-90 transition-opacity shrink-0 shadow-sm cursor-pointer"
+            className="shrink-0 h-11 rounded-full px-4 min-[375px]:px-5 bg-btn-gradient text-primary-foreground flex items-center justify-center gap-1.5 shadow-sm hover:opacity-95 active:scale-[0.98] transition-all cursor-pointer"
           >
-            <div className="bg-background rounded-full w-5 h-5 md:w-6 md:h-6 flex items-center justify-center shrink-0">
+            <span className="bg-background rounded-full w-6 h-6 flex items-center justify-center shrink-0">
               <MessageCircle
-                className="text-primary w-3 h-3 md:w-3.5 md:h-3.5"
+                className="text-primary w-3.5 h-3.5"
                 fill="currentColor"
               />
-            </div>
-
-            <span className="font-bold text-[11px] sm:text-xs md:text-sm whitespace-nowrap">
+            </span>
+            <span className="font-bold text-[12.5px] min-[375px]:text-[13px] whitespace-nowrap">
               Live Chat
             </span>
           </button>
+        </div>
+
+        <div className="hidden md:flex w-full bg-background border-t border-border border-b-4 border-b-muted-foreground/30 h-14 justify-center shadow-lg">
+          <div className="w-full max-w-[1440px] h-full flex justify-between items-center overflow-hidden">
+            <div className="flex-1 min-w-0 flex items-center justify-start h-full gap-8 px-6 lg:px-12 xl:px-16">
+              <button
+                type="button"
+                onClick={() => setIsCallbackOpen(true)}
+                className="min-w-0 flex items-center gap-2 hover:opacity-80 transition-opacity group cursor-pointer"
+              >
+                <div className="bg-primary rounded-full w-8 h-8 flex items-center justify-center shadow-sm shrink-0 group-hover:scale-105 transition-transform">
+                  <Phone
+                    className="text-primary-foreground w-4 h-4"
+                    fill="currentColor"
+                  />
+                </div>
+
+                <span className="text-foreground font-semibold text-sm whitespace-nowrap">
+                  Request a Callback
+                </span>
+              </button>
+
+              <div className="w-px h-6 bg-border shrink-0"></div>
+
+              <a
+                href="tel:+918929199704"
+                rel="noopener noreferrer"
+                className="min-w-0 flex items-center gap-2 hover:opacity-80 transition-opacity group"
+              >
+                <div className="bg-primary rounded-full w-8 h-8 flex items-center justify-center shadow-sm shrink-0 group-hover:scale-105 transition-transform">
+                  <PhoneCall
+                    className="text-primary-foreground w-4 h-4"
+                    fill="currentColor"
+                  />
+                </div>
+
+                <span className="text-foreground font-semibold text-sm whitespace-nowrap">
+                  Call Us +918929199704
+                </span>
+              </a>
+            </div>
+
+            <button
+              type="button"
+              onClick={handleLiveChat}
+              className="bg-btn-gradient text-primary-foreground h-full flex items-center justify-center gap-2 px-10 hover:opacity-90 transition-opacity shrink-0 shadow-sm cursor-pointer"
+            >
+              <div className="bg-background rounded-full w-6 h-6 flex items-center justify-center shrink-0">
+                <MessageCircle
+                  className="text-primary w-3.5 h-3.5"
+                  fill="currentColor"
+                />
+              </div>
+
+              <span className="font-bold text-sm whitespace-nowrap">
+                Live Chat
+              </span>
+            </button>
+          </div>
         </div>
       </div>
 
@@ -229,7 +262,7 @@ export default function StickyBottomBar() {
               setIsCallbackOpen(false);
             }
           }}
- className="fixed inset-0 z-[300] flex items-start justify-center pt-14 sm:items-center sm:pt-4 justify-center bg-white/15 dark:bg-black/45 backdrop-blur-[2px] p-4"
+          className="fixed inset-0 z-[300] flex items-start justify-center pt-14 sm:items-center sm:pt-4 bg-black/45 backdrop-blur-[2px] p-4"
         >
           <QuickInquiry
             onClose={() => setIsCallbackOpen(false)}
