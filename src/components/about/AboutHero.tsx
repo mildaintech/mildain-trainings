@@ -39,14 +39,14 @@ export default function AboutHero() {
           </span>
 
           <h1 className="text-[42px] sm:text-[52px] md:text-[60px] lg:text-[68px] font-extrabold leading-[1.05] tracking-tight mb-6 text-white">
-            Empowering Careers Through{' '}
+            Professional Upskilling Trainings {' '}
             <span className="bg-gradient-to-r from-[#a8e0d6] via-white to-[#a8e0d6] bg-clip-text text-transparent">
-              Expert Training
+              for Future-Ready Skills
             </span>
           </h1>
 
           <p className="text-[17px] md:text-[19px] lg:text-[21px] text-white/85 leading-relaxed max-w-[640px]">
-            We help professionals and organizations build in-demand skills with industry-aligned training, delivered by a global team.
+            Helping individuals, working professionals, and corporate teams master demanding skills in AI and technology through hands-on training from top industry trainers.
           </p>
         </div>
       </div>

@@ -1,13 +1,13 @@
 'use client';
 
 import React from 'react';
-import { Target, Eye, Lightbulb, ShieldCheck, Users, Rocket } from 'lucide-react';
+import { Target, Eye, Award, BookOpenCheck, CalendarClock, Users, BriefcaseBusiness } from 'lucide-react';
 
 const values = [
-  { icon: Lightbulb, title: 'Practical Learning', text: 'Skills you can apply on the job from day one.' },
-  { icon: ShieldCheck, title: 'Integrity', text: 'Honest guidance and transparent communication.' },
-  { icon: Users, title: 'Learner First', text: 'Every program is shaped around learner outcomes.' },
-  { icon: Rocket, title: 'Continuous Growth', text: 'We keep improving as the industry evolves.' },
+  { icon: Award, title: 'Accredited Certifications', text: 'Get certification in ISACA, CompTIA, and PMI courses.' },
+  { icon: BookOpenCheck, title: 'Industry-Aligned Curriculum', text: 'Upskilling with curriculum co-created with global experts.' },
+  { icon: CalendarClock, title: 'Flexible Training Schedules', text: 'Online, offline, and Fly-me-a-Trainer on-site facilities.' },
+  { icon: BriefcaseBusiness, title: 'Post-Training Career Assistance', text: 'On-demand mock tests, interview prep, and lifetime access to course content.' },
 ];
 
 export default function MissionVision() {
@@ -34,8 +34,7 @@ export default function MissionVision() {
             </div>
             <h3 className="text-[24px] md:text-[28px] font-bold text-foreground mb-3">Our Mission</h3>
             <p className="text-[17px] md:text-[19px] text-muted-foreground leading-relaxed">
-              To make high-quality, industry-relevant training accessible to professionals and organizations, helping
-              them gain the skills and certifications that drive career and business growth.
+              Mildain Trainings is committed to being a trusted training partner for all while maximizing our team’s potential in providing accessible, practical, and relevant learning experiences for all participants enrolled.
             </p>
           </div>
 
@@ -46,8 +45,7 @@ export default function MissionVision() {
             </div>
             <h3 className="text-[24px] md:text-[28px] font-bold text-foreground mb-3">Our Vision</h3>
             <p className="text-[17px] md:text-[19px] text-muted-foreground leading-relaxed">
-              To be a trusted global partner in workforce upskilling, known for training that is practical,
-              transparent and focused on measurable outcomes.
+              We envision a future where learners upskill and grow through flexible learning and organizations thrive with future-ready talent taking advantage of smart technologies and leading industry transformation.
             </p>
           </div>
         </div>

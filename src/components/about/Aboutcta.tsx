@@ -28,14 +28,13 @@ export default function AboutCTA() {
               Ready to get started?
             </span>
             <h2 className="mt-4 text-[32px] md:text-[48px] font-extrabold text-white leading-[1.1] tracking-tight">
-              Let's Build Your Team's{' '}
+              Build Demanding Skills to{' '}
               <span className="bg-gradient-to-r from-[#a8e0d6] via-white to-[#a8e0d6] bg-clip-text text-transparent">
-                Next Skill Set
+                Advance Your Career
               </span>
             </h2>
             <p className="mt-5 text-[16px] md:text-[19px] text-white/85 leading-relaxed">
-              Talk to our team about corporate training, partnerships or certification programs. We'll help you find the
-              right fit.
+              Share what you want to accomplish, and our consultants will help you find the right course to get there.
             </p>
 
             <div className="mt-9 flex flex-col sm:flex-row items-center justify-center gap-4">

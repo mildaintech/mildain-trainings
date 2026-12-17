@@ -1,38 +1,45 @@
 'use client';
 
 import React from 'react';
-import { GraduationCap, Building2, Award, BookOpen, Globe2, Users } from 'lucide-react';
+import {
+  UserRoundCheck,
+  Route,
+  FlaskConical,
+  BriefcaseBusiness,
+  MessagesSquare,
+  TrendingUp,
+} from 'lucide-react';
 
 const features = [
   {
-    icon: GraduationCap,
-    title: 'Expert Instructors',
-    text: 'Learn from experienced professionals who bring real-world practice into every session.',
+    icon: UserRoundCheck,
+    title: 'Certified Trainers',
+    text: 'Learn practical skills from seasoned experts with over 15 years of experience.',
   },
   {
-    icon: Award,
-    title: 'Certification-Focused',
-    text: 'Training mapped to globally recognized certifications from leading industry bodies.',
+    icon: Route,
+    title: 'Customized Learning Paths',
+    text: 'Choose online cohorts, self-paced modules, or training on-site that fits your schedule.',
   },
   {
-    icon: Building2,
-    title: 'Corporate Training',
-    text: 'Customized programs that upskill entire teams and align with your business goals.',
+    icon: FlaskConical,
+    title: 'Practical Labs',
+    text: 'Apply skills in a risk-free, simulated, or live training setting to improve information retention and build confidence.',
   },
   {
-    icon: BookOpen,
-    title: 'Structured Curriculum',
-    text: 'Clear learning paths with hands-on practice, so concepts turn into usable skills.',
+    icon: BriefcaseBusiness,
+    title: 'Real-world Case Studies',
+    text: 'Prepare for complex challenges from day one by addressing real business scenarios.',
   },
   {
-    icon: Globe2,
-    title: 'Global Presence',
-    text: 'Teams in India and the USA to support learners and organizations across regions.',
+    icon: MessagesSquare,
+    title: 'Interactive Live Sessions',
+    text: 'Take part in Q&A sessions and group discussions directly with trainers and peers.',
   },
   {
-    icon: Users,
-    title: 'Dedicated Support',
-    text: 'A responsive team ready to help before, during and after your training.',
+    icon: TrendingUp,
+    title: 'Measurable Skill Growth',
+    text: 'Track your progress with regular assessments and detailed performance feedback throughout this learning journey.',
   },
 ];
 
@@ -43,15 +50,15 @@ export default function WhyChooseUs() {
         <div className="text-center max-w-[720px] mx-auto mb-12 md:mb-16">
           <span className="inline-flex items-center gap-3 text-[12px] md:text-[13px] font-semibold tracking-[0.22em] uppercase text-primary mb-4">
             <span className="w-8 h-[2px] bg-primary rounded-full" />
-            Why Us
+            Why Mildain Trainings?
             <span className="w-8 h-[2px] bg-primary rounded-full" />
           </span>
           <h2 className="mb-4">
-            Why Choose{' '}
-            <span className="text-primary">Mildain Trainings</span>
+            We Are Trusted By{' '}
+            <span className="text-primary">Professionals and Enterprises</span>
           </h2>
           <p className="text-[18px] md:text-[20px] text-muted-foreground leading-relaxed">
-            Everything we do is designed to help you learn faster, certify with confidence and apply skills at work.
+            Upskilling participants globally across sectors such as government, defense, corporate, and healthcare.
           </p>
         </div>
 

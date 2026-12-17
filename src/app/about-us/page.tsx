@@ -10,7 +10,7 @@ import AboutCTA from '@/components/about/Aboutcta';
 import { ScrollButton } from '@/components/layout/ScrollButton';
 import StickyBottomBar from '@/components/shared/StickyBottomBar';
 import Gallery from '@/components/about/Gallery';
-
+import Leadership from "@/components/about/Leadership";
 
 export const dynamic = 'force-dynamic';
 
@@ -29,8 +29,9 @@ export default async function AboutPage() {
           dangerouslySetInnerHTML={{ __html: schemaData }}
         />
       )}
-      <AboutHero />
+      <AboutHero />  
       <AboutStory />
+      <Leadership />
       <Gallery />
       <AboutStats />
       <MissionVision />

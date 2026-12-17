@@ -4,10 +4,10 @@ import React from 'react';
 import { CheckCircle2, GraduationCap, Users, Award, Globe2 } from 'lucide-react';
 
 const highlights = [
-  'Industry-aligned curriculum built around real job roles',
-  'Training for individuals and corporate teams',
-  'Preparation for globally recognized certifications',
-  'Support from a team across India and the USA',
+  '10+ Years of Training and Upskilling Experience',
+  '9K+ Corporate Trainings Delivered Globally',
+  'Over 25,000 Professionals Trained Successfully',
+  'Certified Trainers with Over a Decade of Experience',
 ];
 
 const tiles = [
@@ -28,19 +28,13 @@ export default function AboutStory() {
               Our Story
             </span>
             <h2 className="mb-5 text-foreground">
-              Building Skills That{' '}
+              Smart Training that{' '}
               <span className="text-primary/90">
-                Move Careers Forward
+                Powers Career Growth
               </span>
             </h2>
             <p className="text-[18px] md:text-[20px] text-muted-foreground leading-relaxed mb-5">
-              Mildain Trainings exists to close the gap between what professionals know and what the industry needs.
-              We combine practical, hands-on learning with expert guidance so every learner and every team can grow
-              with confidence.
-            </p>
-            <p className="text-[18px] md:text-[20px] text-muted-foreground leading-relaxed mb-8">
-              Whether you are upskilling a workforce or taking the next step in your own career, we design training
-              that is clear, relevant and focused on results.
+              Mildain Trainings is a platform dedicated to upskilling professionals and corporate teams in boosting their technical capabilities. We began this journey in 2012, from one-on-one and self-paced learning to instructor-led corporate programs; we have grown our offerings to support unique learning requirements across global markets. We have dedicated trainers with over a decade of experience in delivering interactive and practical training with flexible schedules to meet learners' needs.
             </p>
 
             <ul className="flex flex-col gap-3.5">
