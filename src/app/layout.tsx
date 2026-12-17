@@ -18,6 +18,7 @@ const plusJakartaSans = Plus_Jakarta_Sans({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL('https://mildaintrainings.com'),
   title: 'Mildain Trainings - Learn Smarter, Achieve Knowledge',
   description: 'Expand your knowledge and open doors to exciting careers with our online education platform.',
   verification: {
