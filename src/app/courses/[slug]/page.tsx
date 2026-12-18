@@ -1,6 +1,7 @@
 import React from 'react';
 import { notFound } from 'next/navigation';
-import { cookies } from 'next/headers';
+import { cookies, headers } from 'next/headers';
+import { resolveServerRegion } from '@/lib/region';
 import { Metadata } from 'next';
 import { unstable_cache } from 'next/cache';
 import mongoose from 'mongoose';
@@ -379,8 +380,9 @@ export default async function CourseDetailPage({
   const decodedSlug = decodeURIComponent(slug).trim();
   const currentPath = `/courses/${decodedSlug}`;
 
-  const [cookieStore, pageData] = await Promise.all([
+  const [cookieStore, headerStore, pageData] = await Promise.all([
     cookies(),
+    headers(),
     getCachedCoursePageData(decodedSlug),
   ]);
 
@@ -390,8 +392,7 @@ export default async function CourseDetailPage({
 
   const { plainCourse, resolvedSubcategory, relatedPrograms, mainCatSlug } = pageData;
 
-  const regionCookie = cookieStore.get('userRegion');
-  const userRegion = regionCookie?.value === 'IN' ? 'IN' : 'US';
+  const userRegion = await resolveServerRegion(cookieStore, headerStore);
 
   const isIndia = userRegion === 'IN';
   const amount = isIndia ? plainCourse.inrPrice || 0 : plainCourse.usdPrice || 0;
