@@ -36,18 +36,36 @@ function InlineFlag({ code }: { code: string }) {
 
 export default function Footer() {
   const router = useRouter();
-  const [selectedRegion, setSelectedRegion] = useState('US');
+  const [selectedRegion, setSelectedRegion] = useState('IN');
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
   const [countryBundle, setCountryBundle] = useState<CountryBundle | null>(null);
 
   useEffect(() => {
+    let active = true;
     setMounted(true);
     const cookies = document.cookie.split('; ');
     const regionCookie = cookies.find((row) => row.startsWith('userRegion='));
     if (regionCookie) {
-      setSelectedRegion(regionCookie.split('=')[1]);
+      const value = regionCookie.split('=')[1];
+      if (value) {
+        setSelectedRegion(value);
+        return;
+      }
     }
+
+    fetch('/api/region', { cache: 'no-store' })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (active && (data?.region === 'IN' || data?.region === 'US')) {
+          setSelectedRegion(data.region);
+        }
+      })
+      .catch(() => {});
+
+    return () => {
+      active = false;
+    };
   }, []);
 
   useEffect(() => {

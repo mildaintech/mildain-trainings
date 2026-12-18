@@ -111,9 +111,12 @@ export async function resolveServerRegion(
   cookieStore: CookieReader,
   headerStore: HeaderReader
 ): Promise<UserRegion> {
-  const cookieVal = cookieStore.get('userRegion')?.value?.trim().toUpperCase();
-  if (cookieVal === 'IN' || cookieVal === 'US') {
-    return cookieVal;
+  const cookieVal = cookieStore.get('userRegion')?.value?.trim().toUpperCase() || '';
+  if (cookieVal === 'IN') {
+    return 'IN';
+  }
+  if (/^[A-Z]{2}$/.test(cookieVal)) {
+    return 'US';
   }
 
   const geoHeader =
