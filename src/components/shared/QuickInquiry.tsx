@@ -125,12 +125,15 @@ export default function QuickInquiry({
       setUserCountryCode('US');
       setUserCountryName('United States');
     } else {
-      fetch('https://ipapi.co/json/')
-        .then((res) => res.json())
+      fetch('/api/region', { cache: 'no-store' })
+        .then((res) => (res.ok ? res.json() : null))
         .then((data) => {
-          if (data.country_code) {
-            setUserCountryCode(data.country_code);
-            setUserCountryName(data.country_name || 'India');
+          if (data?.region === 'US') {
+            setUserCountryCode('US');
+            setUserCountryName('United States');
+          } else {
+            setUserCountryCode('IN');
+            setUserCountryName('India');
           }
         })
         .catch(() => {

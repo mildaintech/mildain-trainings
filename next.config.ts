@@ -176,7 +176,7 @@ const redirectRules: [string, string][] = [
   ['/mulesoft-training', '/courses'],
   ['/mulesoft-training/getting-started-anypoint-platform-mule-4', '/courses'],
   ['/nlp-with-r-training-online-training-course', '/courses'],
-  ['/pmp-certification-training', '/courses'],
+  ['/pmp-certification-training', '/courses/pmp-certification-training'],
   ['/policy', '/courses'],
   ['/prince2-training', '/courses'],
   ['/programming-courses', '/courses'],
