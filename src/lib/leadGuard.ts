@@ -1,6 +1,3 @@
-import { connectToDatabase } from '@/lib/db';
-import RateLimit from '@/models/RateLimit';
-
 export interface LeadGuardResult {
   ok: boolean;
   silentBlock?: boolean;
@@ -20,98 +17,37 @@ export function getClientIp(req: Request): string {
   return 'unknown';
 }
 
-function isFakePhonePattern(phone: string): boolean {
-  const digits = (phone || '').replace(/\D/g, '');
-  if (digits.length < 7 || digits.length > 15) return true;
-
-  const localTen = digits.length >= 10 ? digits.slice(-10) : digits;
-
-  if (/^(\d)\1+$/.test(localTen)) return true;
-
-  const sequentialPatterns = [
-    '0123456789',
-    '1234567890',
-    '9876543210',
-    '0987654321',
-    '1234512345',
-    '1122334455',
-    '9988776655',
-  ];
-  if (sequentialPatterns.includes(localTen)) return true;
-
-  if (digits.startsWith('91') && digits.length === 12) {
-    const indianMobile = digits.slice(2);
-    if (!/^[6-9]\d{9}$/.test(indianMobile)) return true;
-  }
-
-  return false;
-}
-
-function isFakeTextPattern(fullName: string, email: string): boolean {
-  const cleanName = (fullName || '').trim().toLowerCase();
-  const cleanEmail = (email || '').trim().toLowerCase();
-
-  if (cleanName.length < 2 || cleanName.length > 60) return true;
-  if (/^(.)\1{2,}$/.test(cleanName.replace(/\s/g, ''))) return true;
-
-  const blockedNames = ['test', 'testing', 'asdf', 'qwerty', 'admin', 'demo', 'user', 'abc', 'xyz'];
-  if (blockedNames.includes(cleanName)) return true;
-
-  const blockedEmails = [
-    'test@test.com',
-    'test@gmail.com',
-    'abc@gmail.com',
-    'xyz@gmail.com',
-    'admin@admin.com',
-    'demo@demo.com',
-    'example@example.com',
-    'asdf@gmail.com',
-  ];
-  if (blockedEmails.includes(cleanEmail)) return true;
-
-  const localPart = cleanEmail.split('@')[0] || '';
-  if (/^(.)\1{3,}$/.test(localPart)) return true;
-
-  return false;
-}
-
 export async function verifyLeadRequest(req: Request, body: any): Promise<LeadGuardResult> {
   const ip = getClientIp(req);
+  const cleanName = String(body?.fullName || '').trim();
+  const cleanEmail = String(body?.email || '').trim();
+  const phoneDigits = String(body?.phone || '').replace(/\D/g, '');
 
-  if (isFakeTextPattern(body?.fullName, body?.email)) {
+  if (cleanName.length < 1 || cleanName.length > 120) {
     return {
       ok: false,
       status: 400,
-      message: 'Please enter a valid name and email address.',
+      message: 'Please enter a valid name.',
       ip,
     };
   }
 
-  if (isFakePhonePattern(body?.phone)) {
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
     return {
       ok: false,
       status: 400,
-      message: 'Please enter a valid active phone number.',
+      message: 'Please enter a valid email address.',
       ip,
     };
   }
 
-  if (ip !== 'unknown') {
-    await connectToDatabase();
-    const record = await RateLimit.findOneAndUpdate(
-      { ip },
-      { $inc: { count: 1 }, $setOnInsert: { createdAt: new Date() } },
-      { upsert: true, returnDocument: 'after' }
-    );
-
-    if (record && record.count > 15) {
-      return {
-        ok: false,
-        status: 429,
-        message: 'Too many submissions from your network. Please try again after 1 hour.',
-        ip,
-      };
-    }
+  if (phoneDigits.length < 6 || phoneDigits.length > 16) {
+    return {
+      ok: false,
+      status: 400,
+      message: 'Please enter a valid phone number.',
+      ip,
+    };
   }
 
   return { ok: true, ip };
