@@ -99,7 +99,7 @@ export default function HeroSection() {
     <>
       <style>{styles}</style>
 
-      <div className="relative flex w-full flex-col overflow-hidden border-b border-gold/30 bg-background lg:h-[calc(100vh-76px)] lg:min-h-[680px] lg:max-h-[800px]">
+      <div className="relative flex w-full flex-col overflow-hidden border-b border-gold/30 bg-background lg:h-[calc(100vh-76px)] lg:min-h-[620px] lg:max-h-[700px]">
         <div aria-hidden="true" className="pointer-events-none absolute inset-0">
           <div className="absolute inset-0 bg-gradient-to-br from-primary/10 via-background to-gold/20" />
           <div className="hero-grid absolute inset-0" />
@@ -109,7 +109,7 @@ export default function HeroSection() {
 
         <div className="relative z-10 mx-auto h-full w-full max-w-[1440px] flex-grow px-4 sm:px-6 lg:px-12 xl:px-16">
           <div className="grid h-full w-full grid-cols-1 items-stretch lg:grid-cols-2 lg:gap-8">
-            <div className="relative order-1 h-[380px] w-full sm:h-[520px] lg:order-2 lg:h-full">
+            <div className="relative order-1 h-[260px] w-full sm:h-[400px] lg:order-2 lg:h-full">
               {slides.map((item, i) => (
                 <Image
                   key={item.id}
@@ -127,7 +127,7 @@ export default function HeroSection() {
 
             </div>
 
-            <div className="relative z-30 order-2 mx-auto flex h-full w-full max-w-2xl flex-col items-start justify-center px-2 pb-6 text-left sm:px-0 lg:order-1 lg:mx-0 lg:pb-16" {...pauseHandlers}>
+            <div className="relative z-30 order-2 mx-auto flex h-full w-full max-w-2xl flex-col items-start justify-center px-2 pb-6 text-left sm:px-0 lg:order-1 lg:mx-0 lg:pb-12" {...pauseHandlers}>
               <div key={current} className="w-full">
                 <h1 className="hero-rise mb-4 mt-2 text-[34px] sm:text-[48px] lg:mt-0 lg:whitespace-nowrap lg:text-[52px] xl:text-[64px] 2xl:text-[72px]">
                   <span className="whitespace-pre-line lg:whitespace-pre">{slide.title}</span>
@@ -182,7 +182,7 @@ export default function HeroSection() {
           ))}
         </div>
       </div>
-
+      <div className="absolute bottom-0 left-0 right-0 z-20 h-[1px] bg-gradient-to-r from-transparent via-gold/50 to-transparent" />
       {isModalOpen && mounted && createPortal(
         <div
           className="fixed inset-0 z-[999999] flex items-start justify-center bg-white/15 p-4 pt-14 backdrop-blur-[2px] dark:bg-black/45 sm:items-center sm:pt-4"
