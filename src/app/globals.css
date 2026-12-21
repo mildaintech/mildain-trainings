@@ -24,6 +24,8 @@
     --input: 172 20% 90%;
     --ring: 172 43% 10%; 
     --radius: 0.75rem;
+    --gold: 40 58% 56%;
+--gold-foreground: 172 43% 10%;
   }
 }
 
@@ -38,18 +40,27 @@
     scroll-behavior: smooth;
   }
 
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    font-family: 'Baskervville', Georgia, serif;
+    font-weight: 600;
+    font-style: normal;
+  }
+
   h1 {
-    @apply text-[32px] sm:text-[44px] lg:text-[56px] font-semibold tracking-tight text-foreground leading-tight;
-    font-family: var(--font-jakarta), 'Satoshi', sans-serif;
+    @apply text-[32px] sm:text-[44px] lg:text-[56px] font-semibold text-foreground leading-tight;
   }
 
   h2 {
-    @apply text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-foreground leading-snug;
-    font-family: var(--font-jakarta), 'Satoshi', sans-serif;
+    @apply text-3xl sm:text-4xl lg:text-5xl font-semibold text-foreground leading-snug;
   }
 
   h3 {
-    @apply text-2xl sm:text-3xl lg:text-4xl font-bold text-foreground leading-snug;
+    @apply text-2xl sm:text-3xl lg:text-4xl font-semibold text-foreground leading-snug;
   }
 
   h4 {
@@ -65,7 +76,8 @@
   }
 
   p {
-    @apply text-[14px] sm:text-[16px] md:text-[18px] lg:text-[20px] xl:text-[22px] 2xl:text-[24px] leading-relaxed text-foreground/80 font-medium;
+    @apply text-[16px] sm:text-[18px] md:text-[20px] lg:text-[22px] xl:text-[24px] 2xl:text-[26px] leading-relaxed text-foreground/80 font-medium;
+    font-family: var(--font-eb-garamond), Georgia, serif;
   }
 
   a {
