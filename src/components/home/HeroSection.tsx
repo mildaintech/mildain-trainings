@@ -182,7 +182,7 @@ export default function HeroSection() {
           ))}
         </div>
       </div>
-      <div className="absolute bottom-0 left-0 right-0 z-20 h-[1px] bg-gradient-to-r from-transparent via-gold/50 to-transparent" />
+
       {isModalOpen && mounted && createPortal(
         <div
           className="fixed inset-0 z-[999999] flex items-start justify-center bg-white/15 p-4 pt-14 backdrop-blur-[2px] dark:bg-black/45 sm:items-center sm:pt-4"
