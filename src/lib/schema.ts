@@ -11,7 +11,7 @@ export const generateOrganizationSchema = () => {
     ],
     "contactPoint": {
       "@type": "ContactPoint",
-      "telephone": "+91-9876543210",
+      "telephone": "+91-8929199704",
       "contactType": "customer service"
     }
   });
