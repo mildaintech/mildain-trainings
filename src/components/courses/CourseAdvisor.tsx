@@ -147,7 +147,7 @@ export default function CourseAdvisor({
                         {advisors[currentIndex].role}
                       </p>
                     )}
-                    <p className="text-[15px] sm:text-[17px] leading-relaxed italic font-semibold text-foreground mb-0">
+                    <p className="text-[16px] sm:text-[18px] leading-relaxed italic font-semibold text-foreground mb-0">
                       “{advisors[currentIndex]?.description}”
                     </p>
                   </div>

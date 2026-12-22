@@ -46,7 +46,7 @@ export default function CourseBenefits({ course, isIndia }: { course?: any, isIn
           <h2 className="mb-3">
             {heading}
           </h2>
-          <p className=" text-[18px] sm:text-[20px] font-medium max-w-4xl">
+          <p className=" text-[18px] sm:text-[20px] font-medium max-w-5xl">
             {desc}
           </p>
         </div>

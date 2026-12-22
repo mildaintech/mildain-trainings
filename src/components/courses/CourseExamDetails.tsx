@@ -37,7 +37,7 @@ export default function CourseExamDetails({ course }: { course?: any }) {
               {heading && <span className="text-primary">{heading} </span>}
             </h2>
             {subHeading && (
-              <p className="text-muted-foreground max-w-2xl mb-0">
+              <p className="text-muted-foreground max-w-5xl mb-0">
                 {subHeading}
               </p>
             )}

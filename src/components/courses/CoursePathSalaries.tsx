@@ -89,7 +89,7 @@ export default function CoursePathSalaries({
         <div className="mb-14 text-center">
           <h2 className="text-primary-foreground mb-4">{heading}</h2>
           {description && (
-            <p className="text-primary-foreground/90 text-[15px] md:text-[16px] max-w-4xl mx-auto leading-relaxed whitespace-pre-wrap mb-0">
+            <p className="text-primary-foreground/90 text-[17px] md:text-[19px] max-w-5xl mx-auto leading-relaxed whitespace-pre-wrap mb-0">
               {description}
             </p>
           )}
