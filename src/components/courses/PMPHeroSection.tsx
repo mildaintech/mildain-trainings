@@ -1,9 +1,23 @@
-import React from 'react';
+'use client';
+
+import React, { useState } from 'react';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
-import { CheckCircle2, Star, Shield, ChevronRight } from 'lucide-react';
+import { CheckCircle2, Star, Shield, ChevronRight, Play, X } from 'lucide-react';
 import HeroInquiryModalButton from './HeroInquiryModalButton';
 import CorporateQuoteModalButton from './CorporateQuoteModalButton';
+
+function getYouTubeEmbedUrl(rawUrl?: string): string {
+  const url = (rawUrl || '').trim();
+  if (!url) return '';
+  const match = url.match(
+    /(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/|youtube\.com\/shorts\/)([A-Za-z0-9_-]{11})/
+  );
+  if (match && match[1]) {
+    return `https://www.youtube.com/embed/${match[1]}?autoplay=1&rel=0`;
+  }
+  return '';
+}
 
 export default function PMPHeroSection({
   course,
@@ -12,6 +26,8 @@ export default function PMPHeroSection({
   course?: any;
   formattedCategory?: string;
 }) {
+  const [isPlayingVideo, setIsPlayingVideo] = useState(false);
+
   if (!course) return null;
 
   const pageName =
@@ -21,6 +37,9 @@ export default function PMPHeroSection({
     (course?.heroTitle ? course.heroTitle.replace(/<[^>]*>/g, '').trim() : formattedCategory);
   const bullets = course?.heroSubtitleLines || [];
   const buttons = course?.heroButtons || [];
+  const videoUrl = String(course?.heroVideoUrl || '').trim();
+  const videoTitle = String(course?.heroVideoTitle || pageName || 'Course Video').trim();
+  const embedUrl = getYouTubeEmbedUrl(videoUrl);
 
   return (
     <div className="relative w-full flex flex-col bg-background">
@@ -114,23 +133,73 @@ export default function PMPHeroSection({
             )}
           </div>
 
-          <div className="relative flex justify-center items-end w-full min-h-[180px] sm:h-auto sm:min-h-[400px] lg:min-h-[500px] order-2 lg:order-2 pb-6 lg:pb-0">
-            {course?.heroBannerImage && (
-              <div className="relative w-full z-10 flex justify-center items-end h-full">
-                <img
-                  src={course.heroBannerImage}
-                  alt={course.heroBannerAlt || pageName || 'Course Banner'}
-                  title={course.heroBannerTitle}
-                  width={550}
-                  height={450}
-                  loading="eager"
-                  fetchPriority="high"
-                  decoding="async"
-                  className="w-full max-w-[340px] sm:max-w-[450px] lg:max-w-[550px] h-auto object-contain drop-shadow-2xl relative z-10"
-                />
-                <div className="absolute bottom-0 left-0 w-full h-[30%] bg-gradient-to-t from-white to-transparent z-20 pointer-events-none"></div>
-                <div className="absolute top-full left-0 w-full h-[20%] bg-gradient-to-b from-white to-transparent z-20 pointer-events-none"></div>
+          <div className="relative flex justify-center items-center w-full min-h-[240px] sm:min-h-[400px] lg:min-h-[460px] order-2 lg:order-2 pb-6 lg:pb-0">
+            {isPlayingVideo && videoUrl ? (
+              <div className="relative w-full max-w-[560px] overflow-hidden rounded-2xl border border-border bg-black shadow-2xl z-20">
+                <button
+                  type="button"
+                  onClick={() => setIsPlayingVideo(false)}
+                  aria-label="Close video"
+                  className="absolute right-3 top-3 z-30 flex h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-black/75 text-white hover:bg-black"
+                >
+                  <X size={18} />
+                </button>
+                <div className="aspect-video w-full">
+                  {embedUrl ? (
+                    <iframe
+                      src={embedUrl}
+                      title={videoTitle}
+                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                      allowFullScreen
+                      className="h-full w-full border-0"
+                    />
+                  ) : (
+                    <video
+                      src={videoUrl}
+                      controls
+                      autoPlay
+                      playsInline
+                      className="h-full w-full object-cover"
+                    />
+                  )}
+                </div>
+                <div className="bg-card px-4 py-3 text-left">
+                  <p className="text-sm font-bold text-foreground line-clamp-1">{videoTitle}</p>
+                </div>
               </div>
+            ) : (
+              course?.heroBannerImage && (
+                <div className="relative w-full z-10 flex justify-center items-end h-full">
+                  <img
+                    src={course.heroBannerImage}
+                    alt={course.heroBannerAlt || pageName || 'Course Banner'}
+                    title={course.heroBannerTitle}
+                    width={550}
+                    height={450}
+                    loading="eager"
+                    fetchPriority="high"
+                    decoding="async"
+                    className="w-full max-w-[340px] sm:max-w-[450px] lg:max-w-[550px] h-auto object-contain drop-shadow-2xl relative z-10"
+                  />
+                  {videoUrl && (
+                    <button
+                      type="button"
+                      onClick={() => setIsPlayingVideo(true)}
+                      aria-label={`Play ${videoTitle}`}
+                      className="group absolute left-1/2 top-1/2 z-30 flex -translate-x-1/2 -translate-y-1/2 cursor-pointer flex-col items-center gap-2 rounded-2xl bg-black/70 px-5 py-4 text-white shadow-2xl backdrop-blur-sm transition hover:scale-105 hover:bg-black/85"
+                    >
+                      <span className="flex h-14 w-14 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg">
+                        <Play size={24} className="ml-0.5 fill-current" />
+                      </span>
+                      <span className="max-w-[220px] truncate text-xs font-bold tracking-wide">
+                        {videoTitle}
+                      </span>
+                    </button>
+                  )}
+                  <div className="absolute bottom-0 left-0 w-full h-[30%] bg-gradient-to-t from-white to-transparent z-20 pointer-events-none"></div>
+                  <div className="absolute top-full left-0 w-full h-[20%] bg-gradient-to-b from-white to-transparent z-20 pointer-events-none"></div>
+                </div>
+              )
             )}
           </div>
         </div>
@@ -218,7 +287,7 @@ export default function PMPHeroSection({
                     ))}
                   </div>
                   <span className="text-[11px] sm:text-[13px] font-bold text-foreground flex items-center gap-1">
-                    <span className="text-[#FFB800]">🏆</span> {course.learnerCount}+ Learners
+                    <span className="text-[#FFB800]">??</span> {course.learnerCount}+ Learners
                   </span>
                 </div>
               )}

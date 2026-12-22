@@ -23,6 +23,8 @@ const courseSchema = new mongoose.Schema(
     heroSubtitle: { type: String },
     heroSubtitleLines: [{ type: String }],
     heroBannerImage: { type: String },
+    heroVideoUrl: { type: String, default: "" },
+    heroVideoTitle: { type: String, default: "" },
     heroBannerAlt: { type: String },
     heroBannerTitle: { type: String },
     heroProviderLogo: { type: String },

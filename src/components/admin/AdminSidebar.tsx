@@ -22,8 +22,7 @@ export default function AdminSidebar() {
   const navItems = [
     { name: "Dashboard", href: "/admin", icon: LayoutDashboard },
     { name: "Manage Courses", href: "/admin/courses", icon: BookOpen },
-    { name: "Manage Blogs", href: "/admin/blogs", icon: FileText },
-    { name: "Blog Authors", href: "/admin/authors", icon: UserCheck },
+    { name: "Manage Blogs", href: "/admin/blogs", icon: FileText },    { name: "Blog Authors", href: "/admin/authors", icon: UserCheck },
     { name: "Users & Students", href: "/admin/users", icon: Users },
     { name: "Transactions", href: "/admin/transactions", icon: CreditCard },
     { name: "Coupons & Offers", href: "/admin/coupons", icon: Tag },
