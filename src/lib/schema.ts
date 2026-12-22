@@ -19,9 +19,15 @@ export const generateOrganizationSchema = () => {
 
 export const generateCourseProductSchema = (course: any, currentPath: string, isIndia: boolean) => {
   if (!course) return null;
-  
-  const amount = isIndia ? (course.inrPrice || 0) : (course.usdPrice || 0);
-  const currency = isIndia ? "INR" : "USD";
+
+  const target = `${course.slug || ''} ${currentPath || ''}`.toLowerCase();
+  const isIndiaLocationPage = /(noida|delhi|gurgaon|gurugram|mumbai|pune|bangalore|bengaluru|hyderabad|chennai|kolkata|india)/i.test(target);
+  const effectiveIndia = Boolean(isIndia || isIndiaLocationPage);
+
+  const amount = effectiveIndia
+    ? (course.inrPrice ?? course.usdPrice ?? 0)
+    : (course.usdPrice ?? course.inrPrice ?? 0);
+  const currency = effectiveIndia ? "INR" : "USD";
 
   return JSON.stringify({
     "@context": "https://schema.org/",
@@ -37,7 +43,7 @@ export const generateCourseProductSchema = (course: any, currentPath: string, is
       "@type": "Offer",
       "url": `https://www.mildaintrainings.com${currentPath}`,
       "priceCurrency": currency,
-      "price": amount.toString(),
+      "price": String(amount),
       "availability": "https://schema.org/InStock"
     },
     "aggregateRating": {
