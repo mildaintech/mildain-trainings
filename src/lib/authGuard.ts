@@ -117,16 +117,6 @@ export async function verifyLoginRequest(req: Request, body: any): Promise<AuthG
     }
   }
 
-  const captchaValid = await verifyRecaptchaToken(body?.recaptchaToken, ip);
-  if (!captchaValid) {
-    return {
-      ok: false,
-      status: 400,
-      message: 'Security verification failed. Please refresh and try again.',
-      ip,
-    };
-  }
-
   return { ok: true, ip };
 }
 
