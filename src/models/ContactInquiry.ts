@@ -7,7 +7,8 @@ const contactInquirySchema = new mongoose.Schema(
     phone: { type: String, required: true },
     country: { type: String, default: "India" },
     subject: { type: String, required: true },
-    message: { type: String, required: true },
+    message: { type: String, default: "" },
+    inquiryType: { type: String, default: "Contact Inquiry" },
     source: { type: String, default: "Contact Us Page" }
   },
   { timestamps: true }

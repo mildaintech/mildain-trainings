@@ -122,7 +122,7 @@ export default function InquiryForm() {
   }, []);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-    setFormData({ ...formData, [e.target.name]: e.target.value });
+    setFormData({ ...formData, fullName: formData.fullName.trim(), email: formData.email.trim(), message: formData.message.trim(), [e.target.name]: e.target.value });
     setErrors({ ...errors, [e.target.name]: '', global: '' });
   };
 
@@ -139,7 +139,7 @@ export default function InquiryForm() {
     if (!formData.fullName.trim()) {
       newErrors.fullName = 'Full Name is required';
       isValid = false;
-    } else if (!nameRegex.test(formData.fullName)) {
+    } else if (!nameRegex.test(formData.fullName.trim())) {
       newErrors.fullName = 'Please enter a valid name';
       isValid = false;
     }
@@ -148,7 +148,7 @@ export default function InquiryForm() {
     if (!formData.email.trim()) {
       newErrors.email = 'Email Address is required';
       isValid = false;
-    } else if (!emailRegex.test(formData.email)) {
+    } else if (!emailRegex.test(formData.email.trim())) {
       newErrors.email = 'Please enter a valid email address';
       isValid = false;
     }

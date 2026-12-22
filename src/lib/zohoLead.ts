@@ -141,19 +141,29 @@ export async function pushLeadToZoho(body: ZohoLeadPayload): Promise<boolean> {
     zohoData.append('Description', metaDetails);
     zohoData.append('Address - Country / Region', (body.country || '').trim() || 'Not Specified');
 
-    const response = await fetch(zohoWebhookUrl, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/x-www-form-urlencoded',
-      },
-      body: zohoData.toString(),
-    });
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 8000);
+    let response: Response;
+    try {
+      response = await fetch(zohoWebhookUrl, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/x-www-form-urlencoded',
+        },
+        body: zohoData.toString(),
+        redirect: 'manual',
+        signal: controller.signal,
+      });
+    } finally {
+      clearTimeout(timer);
+    }
 
-    if (!response.ok) {
+    const isOk = response.ok || (response.status >= 300 && response.status < 400);
+    if (!isOk) {
       console.error('Zoho WebToLead HTTP error:', response.status);
     }
 
-    return response.ok;
+    return isOk;
   } catch (err) {
     console.error('Zoho WebToLead error:', err);
     return false;

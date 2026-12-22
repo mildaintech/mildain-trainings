@@ -250,8 +250,8 @@ export default function QuickInquiry({
           return;
         }
 
-        if (onClose) onClose();
         router.push('/thank-you');
+        if (onClose) onClose();
       } else {
         setErrors({
           ...errors,

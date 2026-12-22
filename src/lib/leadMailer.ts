@@ -51,6 +51,9 @@ function createTransporter() {
     host,
     port,
     secure: port === 465,
+    connectionTimeout: 10000,
+    greetingTimeout: 10000,
+    socketTimeout: 15000,
     auth: { user, pass },
   });
 }
@@ -384,7 +387,7 @@ export async function sendLeadEmails(lead: LeadEmailPayload): Promise<void> {
     </html>
   `;
 
-  await Promise.allSettled([
+  const emailResults = await Promise.allSettled([
     transporter.sendMail({
       from: fromAddress,
       to: lead.email,
@@ -397,9 +400,14 @@ export async function sendLeadEmails(lead: LeadEmailPayload): Promise<void> {
           from: fromAddress,
           to: adminEmail,
           replyTo: lead.email,
-          subject: `New Lead (${safeType}): ${lead.fullName}`,
+          subject: `New Lead (${courseOrSubject || 'General Inquiry'}): ${lead.fullName}`,
           html: adminHtml,
         })
       : Promise.resolve(),
   ]);
+  emailResults.forEach((res, idx) => {
+    if (res.status === 'rejected') {
+      console.error(idx === 0 ? 'Lead user email failed:' : 'Lead admin email failed:', res.reason);
+    }
+  });
 }

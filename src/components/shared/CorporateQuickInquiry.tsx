@@ -235,8 +235,8 @@ export default function CorporateQuickInquiry({
         });
         setPhone('');
         resetSecurity();
-        if (onClose) onClose();
         router.push('/thank-you');
+        if (onClose) onClose();
       } else {
         setErrors({
           ...errors,
