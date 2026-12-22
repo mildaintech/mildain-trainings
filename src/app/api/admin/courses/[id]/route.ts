@@ -24,6 +24,8 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
     const { id } = await params;
     const body = await request.json();
 
+    if (typeof body.heroVideoUrl === "string") body.heroVideoUrl = body.heroVideoUrl.trim();
+    if (typeof body.heroVideoTitle === "string") body.heroVideoTitle = body.heroVideoTitle.trim();
     if (!Array.isArray(body.roles)) {
       body.roles = [];
     }
