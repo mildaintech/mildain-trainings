@@ -163,9 +163,7 @@ export default function PMPHeroSection({
                     />
                   )}
                 </div>
-                <div className="bg-card px-4 py-3 text-left">
-                  <p className="text-sm font-bold text-foreground line-clamp-1">{videoTitle}</p>
-                </div>
+                
               </div>
             ) : (
               course?.heroBannerImage && (
@@ -186,14 +184,9 @@ export default function PMPHeroSection({
                       type="button"
                       onClick={() => setIsPlayingVideo(true)}
                       aria-label={`Play ${videoTitle}`}
-                      className="group absolute left-1/2 top-1/2 z-30 flex -translate-x-1/2 -translate-y-1/2 cursor-pointer flex-col items-center gap-2 rounded-2xl bg-black/70 px-5 py-4 text-white shadow-2xl backdrop-blur-sm transition hover:scale-105 hover:bg-black/85"
+                      className="group absolute left-1/2 top-[66%] z-30 flex -translate-x-1/2 -translate-y-1/2 cursor-pointer items-center gap-2.5 rounded-full border border-white/30 bg-slate-950/75 px-4 py-2.5 text-white shadow-[0_14px_34px_rgba(0,0,0,0.45)] backdrop-blur-md transition duration-200 hover:scale-105 hover:bg-slate-950/90"
                     >
-                      <span className="flex h-14 w-14 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg">
-                        <Play size={24} className="ml-0.5 fill-current" />
-                      </span>
-                      <span className="max-w-[220px] truncate text-xs font-bold tracking-wide">
-                        {videoTitle}
-                      </span>
+                      <span className="relative flex h-10 w-10 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-md"><span className="absolute inset-0 rounded-full bg-primary/40 animate-ping" /><Play size={18} className="relative ml-0.5 fill-current" /></span><span className="pr-1 text-xs sm:text-sm font-semibold tracking-wide whitespace-nowrap">Watch Video</span>
                     </button>
                   )}
                   <div className="absolute bottom-0 left-0 w-full h-[30%] bg-gradient-to-t from-white to-transparent z-20 pointer-events-none"></div>
