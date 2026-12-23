@@ -29,6 +29,13 @@ const toSlug = (value: string) =>
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '');
 
+const getIdOrSlug = (val: any): string => {
+  if (!val) return '';
+  if (typeof val === 'string') return val.trim().toLowerCase();
+  if (typeof val === 'object') return (val._id || val.slug || val.name || '').toString().trim().toLowerCase();
+  return '';
+};
+
 export default function RelatedPrograms({
   category,
   subcategory,
@@ -37,8 +44,8 @@ export default function RelatedPrograms({
   initialPrograms,
   initialCategorySlug,
 }: {
-  category?: string;
-  subcategory?: string;
+  category?: any;
+  subcategory?: any;
   currentSlug?: string;
   isIndia?: boolean;
   initialPrograms?: any[];
@@ -53,7 +60,7 @@ export default function RelatedPrograms({
   const [loading, setLoading] = useState<boolean>(programs.length === 0);
   const [currentIndex, setCurrentIndex] = useState<number>(0);
   const [isPaused, setIsPaused] = useState<boolean>(false);
-  const timerRef = useRef<NodeJS.Timeout | null>(null);
+  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -74,7 +81,7 @@ export default function RelatedPrograms({
           const subArray = Array.isArray(subData) ? subData : subData?.data || [];
           subArray.forEach((sub: any) => {
             const logo = sub.logoImage || sub.image || '';
-            if (sub._id) subcategoriesMap[sub._id.toString()] = logo;
+            if (sub._id) subcategoriesMap[sub._id.toString().toLowerCase()] = logo;
             if (sub.name) subcategoriesMap[sub.name.trim().toLowerCase()] = logo;
             if (sub.slug) subcategoriesMap[sub.slug.trim().toLowerCase()] = logo;
           });
@@ -85,17 +92,15 @@ export default function RelatedPrograms({
           const catData = await catRes.json();
           const catArray = Array.isArray(catData) ? catData : catData?.data || [];
           catArray.forEach((cat: any) => {
-            if (cat._id && cat.slug) categoriesSlugMap[cat._id.toString()] = cat.slug;
+            if (cat._id && cat.slug) categoriesSlugMap[cat._id.toString().toLowerCase()] = cat.slug;
             if (cat.name && cat.slug) categoriesSlugMap[cat.name.trim().toLowerCase()] = cat.slug;
           });
         }
 
-        const rawCategoryKey =
-          typeof category === 'string'
-            ? category.trim().toLowerCase()
-            : (category as any)?._id?.toString() || '';
+        const targetCat = getIdOrSlug(category);
+        const targetSub = getIdOrSlug(subcategory);
         const mainCatSlug =
-          categoriesSlugMap[rawCategoryKey] ||
+          categoriesSlugMap[targetCat] ||
           (typeof category === 'string' ? toSlug(category) : '');
         setResolvedCategorySlug(mainCatSlug);
 
@@ -108,18 +113,14 @@ export default function RelatedPrograms({
         const dataArray = Array.isArray(rawData) ? rawData : rawData?.data || [];
 
         const baseSlug = stripLocationFromSlug(currentSlug || '');
-        const isAiTopic = /ai|agentic|generative|machine-learning|deep-learning|forward-deployed|fde/i.test(
-          `${baseSlug} ${category || ''} ${subcategory || ''}`
+        const isCyberOrIsaca = /cyber|security|isaca|cisa|cism|crisc|cgeit|cdpse/i.test(
+          `${baseSlug} ${targetCat} ${targetSub}`
         );
-
-        const targetCat =
-          typeof category === 'string'
-            ? category.trim().toLowerCase()
-            : (category as any)?._id?.toString().trim().toLowerCase() || '';
-        const targetSub =
-          typeof subcategory === 'string'
-            ? subcategory.trim().toLowerCase()
-            : (subcategory as any)?._id?.toString().trim().toLowerCase() || '';
+        const isAiTopic =
+          !isCyberOrIsaca &&
+          /agentic|artificial-intelligence|\bai\b/i.test(
+            `${baseSlug} ${targetCat} ${targetSub}`
+          );
 
         const cleanPool = dataArray.filter((course: any) => {
           if (!course?.slug) return false;
@@ -129,75 +130,42 @@ export default function RelatedPrograms({
           return true;
         });
 
-        let matched: any[] = [];
+        const subMatches = targetSub
+          ? cleanPool.filter((course: any) => getIdOrSlug(course.subcategory) === targetSub)
+          : [];
 
-        if (isAiTopic) {
-          matched = cleanPool.filter((course: any) => {
-            const cCat =
-              typeof course.category === 'string'
-                ? course.category.trim().toLowerCase()
-                : course.category?._id?.toString().trim().toLowerCase() || '';
-            const text = `${course.slug || ''} ${course.title || ''} ${cCat}`;
-            return /artificial[\s-]*intelligence|agentic|generative[\s-]*ai|machine[\s-]*learning|deep[\s-]*learning|forward[\s-]*deployed|fde/i.test(
-              text
-            );
-          });
-        } else {
-          const subMatches = targetSub
-            ? cleanPool.filter((course: any) => {
-                const cSub =
-                  typeof course.subcategory === 'string'
-                    ? course.subcategory.trim().toLowerCase()
-                    : course.subcategory?._id?.toString().trim().toLowerCase() || '';
-                return cSub === targetSub;
-              })
-            : [];
+        const catMatches = targetCat
+          ? cleanPool.filter((course: any) => getIdOrSlug(course.category) === targetCat)
+          : [];
 
-          const catMatches = targetCat
-            ? cleanPool.filter((course: any) => {
-                const cCat =
-                  typeof course.category === 'string'
-                    ? course.category.trim().toLowerCase()
-                    : course.category?._id?.toString().trim().toLowerCase() || '';
-                return cCat === targetCat;
-              })
-            : [];
+        const aiTopicMatches = isAiTopic
+          ? cleanPool.filter((course: any) => {
+              const text = `${course.slug || ''} ${course.title || ''} ${getIdOrSlug(course.category)}`;
+              return /artificial[\s-]*intelligence|agentic|generative[\s-]*ai|machine[\s-]*learning|deep[\s-]*learning|forward[\s-]*deployed|fde/i.test(
+                text
+              );
+            })
+          : [];
 
-          matched = [...subMatches, ...catMatches];
-        }
+        const combined = isAiTopic
+          ? [...subMatches, ...aiTopicMatches, ...catMatches]
+          : [...subMatches, ...catMatches];
 
         const seen = new Set<string>();
         const uniqueList: any[] = [];
 
-        for (const prog of matched) {
+        for (const prog of combined) {
           if (seen.has(prog.slug)) continue;
           seen.add(prog.slug);
 
-          let subLogo = '';
-          if (prog.subcategory) {
-            const subIdStr =
-              typeof prog.subcategory === 'object'
-                ? prog.subcategory?._id?.toString()
-                : prog.subcategory?.toString();
-            const subNameStr =
-              typeof prog.subcategory === 'string'
-                ? prog.subcategory.trim().toLowerCase()
-                : '';
-            subLogo =
-              (subIdStr && subcategoriesMap[subIdStr]) ||
-              (subNameStr && subcategoriesMap[subNameStr]) ||
-              '';
-          }
+          const subKey = getIdOrSlug(prog.subcategory);
+          const catKey = getIdOrSlug(prog.category);
+          const subLogo = (subKey && subcategoriesMap[subKey]) || '';
 
           uniqueList.push({
             ...prog,
             resolvedLogo: subLogo || prog.logoImage || prog.image || prog.heroProviderLogoUrl || '',
-            resolvedCategorySlug:
-              categoriesSlugMap[
-                typeof prog.category === 'string'
-                  ? prog.category.trim().toLowerCase()
-                  : prog.category?._id?.toString() || ''
-              ] || mainCatSlug,
+            resolvedCategorySlug: categoriesSlugMap[catKey] || mainCatSlug,
           });
         }
 
@@ -244,6 +212,7 @@ export default function RelatedPrograms({
   if (!loading && programs.length === 0) return null;
 
   const archiveHref = resolvedCategorySlug ? `/${resolvedCategorySlug}` : '/courses';
+  const categoryLabel = typeof category === 'string' && category.trim() ? category : 'Programs';
 
   return (
     <section
@@ -295,13 +264,14 @@ export default function RelatedPrograms({
                 ? `${currencySymbol}${Number(price).toLocaleString(isIndia ? 'en-IN' : 'en-US')}`
                 : 'Contact Us';
 
-              const points: string[] = Array.isArray(prog.keyPoints) && prog.keyPoints.length > 0
-                ? prog.keyPoints.slice(0, 3)
-                : [
-                    'Expert Trainers with over 15 years of Industry Experience',
-                    'Interactive Training Modes with Flexible Learning Paths',
-                    'Hands-on Projects & Career Guidance Support',
-                  ];
+              const points: string[] =
+                Array.isArray(prog.keyPoints) && prog.keyPoints.length > 0
+                  ? prog.keyPoints.slice(0, 3)
+                  : [
+                      'Expert Trainers with over 15 years of Industry Experience',
+                      'Interactive Training Modes with Flexible Learning Paths',
+                      'Hands-on Projects & Career Guidance Support',
+                    ];
 
               return (
                 <div
@@ -317,7 +287,7 @@ export default function RelatedPrograms({
                           className="w-full h-full object-contain"
                         />
                       ) : (
-                        <span className="text-xs font-extrabold text-[#183631]">AI+</span>
+                        <span className="text-xs font-extrabold text-[#183631]">MT</span>
                       )}
                     </div>
                   </div>
@@ -365,7 +335,7 @@ export default function RelatedPrograms({
             href={archiveHref}
             className="text-sm font-semibold text-foreground hover:text-primary hover:underline"
           >
-            View all {typeof category === 'string' ? category : 'Artificial Intelligence'} Programs
+            View all {categoryLabel} Programs
           </Link>
         </div>
       </div>
