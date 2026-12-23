@@ -63,9 +63,6 @@ export default function IsacaHeader({
               Home
             </Link>
             <ChevronRight className="w-3.5 h-3.5 text-white/50" />
-            <Link href="/courses" className="text-[13px] md:text-[14px] text-white/80 font-medium hover:text-white transition-colors">
-              Courses
-            </Link>
             <ChevronRight className="w-3.5 h-3.5 text-white/50" />
             <span className="text-[13px] md:text-[14px] text-white font-semibold">{name}</span>
           </nav>
@@ -89,7 +86,7 @@ export default function IsacaHeader({
           </h1>
 
           {description && (
-            <p className="text-[16px] md:text-[18px] lg:text-[19px] text-white/80 leading-[1.75] max-w-[680px]">
+            <p className="text-[18px] md:text-[20px] lg:text-[21px] text-white/80 leading-[1.75] max-w-[840px]">
               {description}
             </p>
           )}

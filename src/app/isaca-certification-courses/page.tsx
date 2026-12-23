@@ -6,7 +6,10 @@ import IsacaHeader from "@/components/isaca/IsacaHeader";
 import IsacaOverviewSection from "@/components/isaca/IsacaOverviewSection";
 import IsacaCoursesGrid from "@/components/isaca/IsacaCoursesGrid";
 import IsacaFaqs, { type IsacaFaqItem } from "@/components/isaca/IsacaFaqs";
-
+import PartnerLogos from "@/components/home/PartnerLogos";
+import TrustSection from "@/components/shared/TrustSection";
+import WhyChooseMildain from "@/components/shared/WhyChooseMildain";
+import EnterpriseLogos from "@/components/shared/EnterpriseLogos";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
@@ -84,11 +87,12 @@ export default async function IsacaCertificationCoursesPage() {
         headerTitle="ISACA Certification Courses"
         description="Industry-recognized governance, risk, audit, and cybersecurity training programs."
       />
-
       <IsacaOverviewSection />
-
       <IsacaCoursesGrid courses={plainCourses} />
-
+      <PartnerLogos />
+      <TrustSection />
+      <WhyChooseMildain />
+      <EnterpriseLogos />
       <IsacaFaqs faqs={ISACA_FAQS} />
     </div>
   );
