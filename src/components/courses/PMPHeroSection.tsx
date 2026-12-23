@@ -184,12 +184,12 @@ export default function PMPHeroSection({
                     type="button"
                     onClick={() => setIsPlayingVideo(true)}
                     aria-label="Watch Intro Video"
-                    className="group absolute left-1/2 top-[74%] z-30 flex -translate-x-1/2 -translate-y-1/2 cursor-pointer items-center gap-3 rounded-full border border-white/25 bg-slate-900/65 px-4 py-2.5 text-white shadow-[0_14px_34px_rgba(0,0,0,0.45)] backdrop-blur-md transition duration-200 hover:scale-105 hover:bg-slate-900/80"
+                    className="group absolute left-1/2 top-[82%] z-30 flex -translate-x-1/2 -translate-y-1/2 cursor-pointer items-center gap-2 rounded-full border border-white/25 bg-slate-900/65 px-3 py-1.5 text-white shadow-[0_10px_24px_rgba(0,0,0,0.4)] backdrop-blur-md transition duration-200 hover:scale-105 hover:bg-slate-900/80"
                   >
-                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white shadow-sm transition-transform duration-200 group-hover:scale-105">
-                      <Play size={18} className="ml-0.5 fill-[#1877F2] text-[#1877F2]" />
+                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white shadow-sm transition-transform duration-200 group-hover:scale-105">
+                      <Play size={13} className="ml-0.5 fill-[#1877F2] text-[#1877F2]" />
                     </span>
-                    <span className="pr-2 text-sm sm:text-base font-medium tracking-wide whitespace-nowrap">
+                    <span className="pr-1.5 text-xs sm:text-[13px] font-medium tracking-wide whitespace-nowrap">
                       Watch Intro Video
                     </span>
                   </button>
