@@ -16,12 +16,6 @@ const isLocationPageCourse = (c: any) =>
   LOCATION_SLUG_RE.test(c?.slug || '') ||
   LOCATION_TITLE_RE.test(c?.title || '');
 
-const stripLocationFromSlug = (slug = '') =>
-  slug
-    .replace(new RegExp(LOCATION_PATTERN, 'gi'), '-')
-    .replace(/-{2,}/g, '-')
-    .replace(/^-|-$/g, '');
-
 const toSlug = (value: string) =>
   (value || '')
     .trim()
@@ -29,11 +23,23 @@ const toSlug = (value: string) =>
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '');
 
-const getIdOrSlug = (val: any): string => {
-  if (!val) return '';
-  if (typeof val === 'string') return val.trim().toLowerCase();
-  if (typeof val === 'object') return (val._id || val.slug || val.name || '').toString().trim().toLowerCase();
-  return '';
+const extractRawKeys = (val: any): string[] => {
+  if (!val) return [];
+  if (typeof val === 'string') {
+    const trimmed = val.trim().toLowerCase();
+    return trimmed ? [trimmed, toSlug(trimmed)] : [];
+  }
+  if (typeof val === 'object') {
+    const keys: string[] = [];
+    if (val._id) keys.push(val._id.toString().trim().toLowerCase());
+    if (val.slug) keys.push(val.slug.toString().trim().toLowerCase());
+    if (val.name) {
+      const n = val.name.toString().trim().toLowerCase();
+      keys.push(n, toSlug(n));
+    }
+    return keys;
+  }
+  return [];
 };
 
 export default function RelatedPrograms({
@@ -57,6 +63,9 @@ export default function RelatedPrograms({
   const [resolvedCategorySlug, setResolvedCategorySlug] = useState<string>(
     initialCategorySlug || (typeof category === 'string' ? toSlug(category) : '')
   );
+  const [resolvedCategoryName, setResolvedCategoryName] = useState<string>(
+    typeof category === 'string' && category.trim() ? category.trim() : ''
+  );
   const [loading, setLoading] = useState<boolean>(programs.length === 0);
   const [currentIndex, setCurrentIndex] = useState<number>(0);
   const [isPaused, setIsPaused] = useState<boolean>(false);
@@ -75,34 +84,83 @@ export default function RelatedPrograms({
 
         if (!active) return;
 
-        const subcategoriesMap: Record<string, string> = {};
+        const subLogoMap: Record<string, string> = {};
+        const subAliasMap: Record<string, string> = {};
         if (subRes.ok) {
           const subData = await subRes.json();
           const subArray = Array.isArray(subData) ? subData : subData?.data || [];
           subArray.forEach((sub: any) => {
+            const canonical = (sub._id || sub.slug || sub.name || '').toString().toLowerCase();
             const logo = sub.logoImage || sub.image || '';
-            if (sub._id) subcategoriesMap[sub._id.toString().toLowerCase()] = logo;
-            if (sub.name) subcategoriesMap[sub.name.trim().toLowerCase()] = logo;
-            if (sub.slug) subcategoriesMap[sub.slug.trim().toLowerCase()] = logo;
+            const aliases = [sub._id, sub.slug, sub.name]
+              .filter(Boolean)
+              .map((v: any) => v.toString().trim().toLowerCase());
+            aliases.forEach((a: string) => {
+              subAliasMap[a] = canonical;
+              subAliasMap[toSlug(a)] = canonical;
+              if (logo) {
+                subLogoMap[a] = logo;
+                subLogoMap[toSlug(a)] = logo;
+              }
+            });
           });
         }
 
-        const categoriesSlugMap: Record<string, string> = {};
+        const catAliasMap: Record<string, string> = {};
+        const catSlugMap: Record<string, string> = {};
+        const catNameMap: Record<string, string> = {};
         if (catRes.ok) {
           const catData = await catRes.json();
           const catArray = Array.isArray(catData) ? catData : catData?.data || [];
           catArray.forEach((cat: any) => {
-            if (cat._id && cat.slug) categoriesSlugMap[cat._id.toString().toLowerCase()] = cat.slug;
-            if (cat.name && cat.slug) categoriesSlugMap[cat.name.trim().toLowerCase()] = cat.slug;
+            const canonical = (cat._id || cat.slug || cat.name || '').toString().toLowerCase();
+            const aliases = [cat._id, cat.slug, cat.name]
+              .filter(Boolean)
+              .map((v: any) => v.toString().trim().toLowerCase());
+            aliases.forEach((a: string) => {
+              catAliasMap[a] = canonical;
+              catAliasMap[toSlug(a)] = canonical;
+              if (cat.slug) {
+                catSlugMap[a] = cat.slug;
+                catSlugMap[toSlug(a)] = cat.slug;
+              }
+              if (cat.name) {
+                catNameMap[a] = cat.name;
+                catNameMap[toSlug(a)] = cat.name;
+              }
+            });
           });
         }
 
-        const targetCat = getIdOrSlug(category);
-        const targetSub = getIdOrSlug(subcategory);
-        const mainCatSlug =
-          categoriesSlugMap[targetCat] ||
+        const resolveCatKey = (val: any): string => {
+          const keys = extractRawKeys(val);
+          for (const k of keys) {
+            if (catAliasMap[k]) return catAliasMap[k];
+          }
+          return keys[0] || '';
+        };
+
+        const resolveSubKey = (val: any): string => {
+          const keys = extractRawKeys(val);
+          for (const k of keys) {
+            if (subAliasMap[k]) return subAliasMap[k];
+          }
+          return keys[0] || '';
+        };
+
+        const targetCatKey = resolveCatKey(category);
+        const targetSubKey = resolveSubKey(subcategory);
+
+        const matchedSlug =
+          catSlugMap[targetCatKey] ||
+          initialCategorySlug ||
           (typeof category === 'string' ? toSlug(category) : '');
-        setResolvedCategorySlug(mainCatSlug);
+        const matchedName =
+          catNameMap[targetCatKey] ||
+          (typeof category === 'string' && category.trim() ? category.trim() : 'Programs');
+
+        if (matchedSlug) setResolvedCategorySlug(matchedSlug);
+        setResolvedCategoryName(matchedName);
 
         if (!coursesRes.ok) {
           if (active) setLoading(false);
@@ -112,16 +170,6 @@ export default function RelatedPrograms({
         const rawData = await coursesRes.json();
         const dataArray = Array.isArray(rawData) ? rawData : rawData?.data || [];
 
-        const baseSlug = stripLocationFromSlug(currentSlug || '');
-        const isCyberOrIsaca = /cyber|security|isaca|cisa|cism|crisc|cgeit|cdpse/i.test(
-          `${baseSlug} ${targetCat} ${targetSub}`
-        );
-        const isAiTopic =
-          !isCyberOrIsaca &&
-          /agentic|artificial-intelligence|\bai\b/i.test(
-            `${baseSlug} ${targetCat} ${targetSub}`
-          );
-
         const cleanPool = dataArray.filter((course: any) => {
           if (!course?.slug) return false;
           if (course.slug === currentSlug) return false;
@@ -130,27 +178,15 @@ export default function RelatedPrograms({
           return true;
         });
 
-        const subMatches = targetSub
-          ? cleanPool.filter((course: any) => getIdOrSlug(course.subcategory) === targetSub)
+        const subMatches = targetSubKey
+          ? cleanPool.filter((course: any) => resolveSubKey(course.subcategory) === targetSubKey)
           : [];
 
-        const catMatches = targetCat
-          ? cleanPool.filter((course: any) => getIdOrSlug(course.category) === targetCat)
+        const catMatches = targetCatKey
+          ? cleanPool.filter((course: any) => resolveCatKey(course.category) === targetCatKey)
           : [];
 
-        const aiTopicMatches = isAiTopic
-          ? cleanPool.filter((course: any) => {
-              const text = `${course.slug || ''} ${course.title || ''} ${getIdOrSlug(course.category)}`;
-              return /artificial[\s-]*intelligence|agentic|generative[\s-]*ai|machine[\s-]*learning|deep[\s-]*learning|forward[\s-]*deployed|fde/i.test(
-                text
-              );
-            })
-          : [];
-
-        const combined = isAiTopic
-          ? [...subMatches, ...aiTopicMatches, ...catMatches]
-          : [...subMatches, ...catMatches];
-
+        const combined = [...subMatches, ...catMatches];
         const seen = new Set<string>();
         const uniqueList: any[] = [];
 
@@ -158,14 +194,14 @@ export default function RelatedPrograms({
           if (seen.has(prog.slug)) continue;
           seen.add(prog.slug);
 
-          const subKey = getIdOrSlug(prog.subcategory);
-          const catKey = getIdOrSlug(prog.category);
-          const subLogo = (subKey && subcategoriesMap[subKey]) || '';
+          const subKeys = extractRawKeys(prog.subcategory);
+          const subLogo = subKeys.map((k) => subLogoMap[k]).find(Boolean) || '';
+          const progCatKey = resolveCatKey(prog.category);
 
           uniqueList.push({
             ...prog,
             resolvedLogo: subLogo || prog.logoImage || prog.image || prog.heroProviderLogoUrl || '',
-            resolvedCategorySlug: categoriesSlugMap[catKey] || mainCatSlug,
+            resolvedCategorySlug: catSlugMap[progCatKey] || matchedSlug,
           });
         }
 
@@ -184,7 +220,7 @@ export default function RelatedPrograms({
     return () => {
       active = false;
     };
-  }, [category, subcategory, currentSlug]);
+  }, [category, subcategory, currentSlug, initialCategorySlug]);
 
   const visibleCount = 3;
   const maxIndex = Math.max(0, programs.length - visibleCount);
@@ -212,7 +248,6 @@ export default function RelatedPrograms({
   if (!loading && programs.length === 0) return null;
 
   const archiveHref = resolvedCategorySlug ? `/${resolvedCategorySlug}` : '/courses';
-  const categoryLabel = typeof category === 'string' && category.trim() ? category : 'Programs';
 
   return (
     <section
@@ -335,7 +370,7 @@ export default function RelatedPrograms({
             href={archiveHref}
             className="text-sm font-semibold text-foreground hover:text-primary hover:underline"
           >
-            View all {categoryLabel} Programs
+            View all {resolvedCategoryName} Programs
           </Link>
         </div>
       </div>
