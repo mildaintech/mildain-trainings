@@ -9,7 +9,17 @@ import PhoneInput, { isValidPhoneNumber } from 'react-phone-number-input';
 import { useLeadSecurity } from '@/hooks/useLeadSecurity';
 import { AUTOFILL_EVENT, StudentAutofillData, getStudentAutofill, saveStudentAutofill } from '@/lib/studentAutofill';
 
-export default function InquiryForm() {
+interface InquiryFormProps {
+  courseName?: string;
+  inquiryType?: string;
+  source?: string;
+}
+
+export default function InquiryForm({
+  courseName = '',
+  inquiryType = '',
+  source = '',
+}: InquiryFormProps) {
   const router = useRouter();
   const [formData, setFormData] = useState({
     fullName: '',
@@ -187,8 +197,8 @@ export default function InquiryForm() {
           ...formData,
           phone,
           country: userCountryName,
-          inquiryType: 'Course Guidance Inquiry',
-          source: 'Course Sidebar Form',
+          inquiryType: inquiryType || (courseName ? `${courseName} Inquiry` : 'Course Inquiry'),
+          source: source || (typeof window !== 'undefined' ? `Page Form - ${window.location.pathname}` : 'Course Sidebar Form'),
           ...securityPayload,
         }),
       });

@@ -438,7 +438,7 @@ export default async function CourseDetailPage({
               <CourseCurriculum course={plainCourse} subcategoryData={resolvedSubcategory} embedded />
             </div>
             <div className="w-full lg:w-[35%] xl:w-[30%] lg:sticky lg:top-[105px] h-fit z-20">
-              <InquiryForm />
+              <InquiryForm courseName={plainCourse.title || ""} inquiryType="Course Inquiry" source="Course Sidebar Form" />
             </div>
           </div>
         </div>

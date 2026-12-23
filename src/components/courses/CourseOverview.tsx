@@ -131,7 +131,7 @@ export default function CourseOverview({
           {overviewCard}
         </div>
         <div className="w-full lg:w-[35%] xl:w-[30%] lg:sticky lg:top-[105px] h-fit z-20">
-          <InquiryForm />
+          <InquiryForm courseName={course?.title || ""} inquiryType="Course Inquiry" source="Course Overview Form" />
         </div>
       </div>
     </div>

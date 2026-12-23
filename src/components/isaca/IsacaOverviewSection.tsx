@@ -33,7 +33,7 @@ export default function IsacaOverviewSection({
           </div>
 
           <div className="lg:col-span-5 w-full">
-              <InquiryForm />
+              <InquiryForm courseName="ISACA Certification Courses" inquiryType="ISACA Certification Inquiry" source="ISACA Certification Courses Page" />
           </div>
         </div>
       </div>
