@@ -66,7 +66,7 @@ export default function RelatedPrograms({
   const [resolvedCategoryName, setResolvedCategoryName] = useState<string>(
     typeof category === 'string' && category.trim() ? category.trim() : ''
   );
-  const [loading, setLoading] = useState<boolean>(programs.length === 0);
+  const [loading, setLoading] = useState<boolean>(true);
   const [currentIndex, setCurrentIndex] = useState<number>(0);
   const [isPaused, setIsPaused] = useState<boolean>(false);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -205,8 +205,10 @@ export default function RelatedPrograms({
           });
         }
 
-        if (active && uniqueList.length > 0) {
-          setPrograms(uniqueList);
+        if (active) {
+          if (uniqueList.length > 0) {
+            setPrograms(uniqueList);
+          }
           setCurrentIndex(0);
         }
       } catch (err) {
