@@ -5,6 +5,7 @@ import HeroSection from '@/components/home/HeroSection';
 import PartnerLogos from '@/components/home/PartnerLogos';
 import ExploreProgramsServer from '@/components/courses/ExploreProgramsServer';
 
+import CareerBuildBanner from "@/components/home/CareerBuildBanner";
 const TrustSection = dynamic(() => import('@/components/shared/TrustSection'));
 const CommitmentSection = dynamic(() => import('@/components/home/CommitmentSection'));
 const ProgramsStandOut = dynamic(() => import('@/components/home/ProgramsStandOut'));
@@ -51,6 +52,7 @@ export default async function Home() {
       <InsightsCarousel />
       <StickyBottomBar />
       <ScrollButton />
-    </div>
+          <CareerBuildBanner />
+</div>
   );
 }

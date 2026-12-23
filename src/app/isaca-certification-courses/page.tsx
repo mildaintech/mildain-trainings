@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { connectToDatabase } from "@/lib/db";
 import Course from "@/models/Course";
 import IsacaHeader from "@/components/isaca/IsacaHeader";
+import IsacaOverviewSection from "@/components/isaca/IsacaOverviewSection";
 import IsacaCoursesGrid from "@/components/isaca/IsacaCoursesGrid";
 import IsacaFaqs, { type IsacaFaqItem } from "@/components/isaca/IsacaFaqs";
 
@@ -83,6 +84,8 @@ export default async function IsacaCertificationCoursesPage() {
         headerTitle="ISACA Certification Courses"
         description="Industry-recognized governance, risk, audit, and cybersecurity training programs."
       />
+
+      <IsacaOverviewSection />
 
       <IsacaCoursesGrid courses={plainCourses} />
 
