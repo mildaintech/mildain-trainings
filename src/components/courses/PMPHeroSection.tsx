@@ -180,15 +180,20 @@ export default function PMPHeroSection({
                     className="w-full max-w-[340px] sm:max-w-[450px] lg:max-w-[550px] h-auto object-contain drop-shadow-2xl relative z-10"
                   />
                   {videoUrl && (
-                    <button
-                      type="button"
-                      onClick={() => setIsPlayingVideo(true)}
-                      aria-label={`Play ${videoTitle}`}
-                      className="group absolute left-1/2 top-[66%] z-30 flex -translate-x-1/2 -translate-y-1/2 cursor-pointer items-center gap-2.5 rounded-full border border-white/30 bg-slate-950/75 px-4 py-2.5 text-white shadow-[0_14px_34px_rgba(0,0,0,0.45)] backdrop-blur-md transition duration-200 hover:scale-105 hover:bg-slate-950/90"
-                    >
-                      <span className="relative flex h-10 w-10 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-md"><span className="absolute inset-0 rounded-full bg-primary/40 animate-ping" /><Play size={18} className="relative ml-0.5 fill-current" /></span><span className="pr-1 text-xs sm:text-sm font-semibold tracking-wide whitespace-nowrap">Watch Video</span>
-                    </button>
-                  )}
+                  <button
+                    type="button"
+                    onClick={() => setIsPlayingVideo(true)}
+                    aria-label="Watch Intro Video"
+                    className="group absolute left-1/2 top-[74%] z-30 flex -translate-x-1/2 -translate-y-1/2 cursor-pointer items-center gap-3 rounded-full border border-white/25 bg-slate-900/65 px-4 py-2.5 text-white shadow-[0_14px_34px_rgba(0,0,0,0.45)] backdrop-blur-md transition duration-200 hover:scale-105 hover:bg-slate-900/80"
+                  >
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white shadow-sm transition-transform duration-200 group-hover:scale-105">
+                      <Play size={18} className="ml-0.5 fill-[#1877F2] text-[#1877F2]" />
+                    </span>
+                    <span className="pr-2 text-sm sm:text-base font-medium tracking-wide whitespace-nowrap">
+                      Watch Intro Video
+                    </span>
+                  </button>
+                )}
                   <div className="absolute bottom-0 left-0 w-full h-[30%] bg-gradient-to-t from-white to-transparent z-20 pointer-events-none"></div>
                   <div className="absolute top-full left-0 w-full h-[20%] bg-gradient-to-b from-white to-transparent z-20 pointer-events-none"></div>
                 </div>
