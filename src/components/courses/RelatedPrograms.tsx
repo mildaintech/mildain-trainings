@@ -2,20 +2,14 @@
 
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { CalendarDays, Tag, CheckCircle2 } from 'lucide-react';
 
-const LOCATION_SLUG_REGEX =
-  /(?:^|-)(?:in-)?(?:noida|delhi|ncr|gurgaon|gurugram|thailand|bangkok|mumbai|pune|bangalore|bengaluru|hyderabad|chennai|kolkata|india|dubai|uae|singapore|usa|uk|london|canada|australia|germany)(?:$|-)/i;
+const LOCATION_REGEX =
+  /(?:^|-)(?:in-)?(?:noida|delhi|ncr|gurgaon|gurugram|thailand|bangkok|mumbai|pune|bangalore|bengaluru|hyderabad|chennai|kolkata|india|dubai|uae|singapore|usa|uk|london|canada|australia|germany)(?:$|-)|\b(?:in\s+)?(?:noida|delhi|delhi[\s-]*ncr|gurgaon|gurugram|thailand|bangkok|mumbai|pune|bangalore|bengaluru|hyderabad|chennai|kolkata|india|dubai|uae|singapore|usa|uk|london|canada|australia|germany)\b/i;
 
-const LOCATION_TITLE_REGEX =
-  /\b(?:in\s+)?(?:noida|delhi|delhi[\s-]*ncr|gurgaon|gurugram|thailand|bangkok|mumbai|pune|bangalore|bengaluru|hyderabad|chennai|kolkata|india|dubai|uae|singapore|usa|uk|london|canada|australia|germany)\b/i;
-
-const isLocationSpecificCourse = (course: any): boolean => {
+const isLocationCourse = (course: any) => {
   if (!course) return false;
   if (course.isLocationPage) return true;
-  if (LOCATION_SLUG_REGEX.test(course.slug || '')) return true;
-  if (LOCATION_TITLE_REGEX.test(course.title || '')) return true;
-  return false;
+  return LOCATION_REGEX.test(course.slug || '') || LOCATION_REGEX.test(course.title || '');
 };
 
 const toSlug = (value: string) =>
@@ -40,24 +34,18 @@ export default function RelatedPrograms({
   initialPrograms?: any[];
   initialCategorySlug?: string;
 }) {
-  const hasServerData = initialPrograms !== undefined;
-  const [programs, setPrograms] = useState<any[]>(() => (initialPrograms || []).filter((c) => !isLocationSpecificCourse(c)));
+  const [programs, setPrograms] = useState<any[]>(() =>
+    (initialPrograms || []).filter((c: any) => !isLocationCourse(c) && c?.slug !== currentSlug)
+  );
   const [resolvedCategorySlug, setResolvedCategorySlug] = useState<string>(
     initialCategorySlug || (typeof category === 'string' ? toSlug(category) : '')
   );
-  const [loading, setLoading] = useState(!hasServerData);
+  const [loading, setLoading] = useState<boolean>(programs.length < 3);
 
   useEffect(() => {
-    if (hasServerData) return;
-
     let active = true;
 
     async function fetchRelatedData() {
-      if (!subcategory && !category) {
-        if (active) setLoading(false);
-        return;
-      }
-
       try {
         const [coursesRes, subRes, catRes] = await Promise.all([
           fetch('/api/admin/courses'),
@@ -73,15 +61,9 @@ export default function RelatedPrograms({
           const subArray = Array.isArray(subData) ? subData : subData?.data || [];
           subArray.forEach((sub: any) => {
             const logo = sub.logoImage || sub.image || '';
-            if (sub._id) {
-              subcategoriesMap[sub._id.toString()] = logo;
-            }
-            if (sub.name) {
-              subcategoriesMap[sub.name.trim().toLowerCase()] = logo;
-            }
-            if (sub.slug) {
-              subcategoriesMap[sub.slug.trim().toLowerCase()] = logo;
-            }
+            if (sub._id) subcategoriesMap[sub._id.toString()] = logo;
+            if (sub.name) subcategoriesMap[sub.name.trim().toLowerCase()] = logo;
+            if (sub.slug) subcategoriesMap[sub.slug.trim().toLowerCase()] = logo;
           });
         }
 
@@ -90,12 +72,8 @@ export default function RelatedPrograms({
           const catData = await catRes.json();
           const catArray = Array.isArray(catData) ? catData : catData?.data || [];
           catArray.forEach((cat: any) => {
-            if (cat._id && cat.slug) {
-              categoriesSlugMap[cat._id.toString()] = cat.slug;
-            }
-            if (cat.name && cat.slug) {
-              categoriesSlugMap[cat.name.trim().toLowerCase()] = cat.slug;
-            }
+            if (cat._id && cat.slug) categoriesSlugMap[cat._id.toString()] = cat.slug;
+            if (cat.name && cat.slug) categoriesSlugMap[cat.name.trim().toLowerCase()] = cat.slug;
           });
         }
 
@@ -109,190 +87,172 @@ export default function RelatedPrograms({
         setResolvedCategorySlug(mainCatSlug);
 
         if (!coursesRes.ok) {
-          throw new Error('Failed to fetch courses');
+          if (active) setLoading(false);
+          return;
         }
 
         const rawData = await coursesRes.json();
         const dataArray = Array.isArray(rawData) ? rawData : rawData?.data || [];
 
-        if (Array.isArray(dataArray)) {
-          const targetSub = subcategory
-            ? typeof subcategory === 'string'
-              ? subcategory.trim().toLowerCase()
-              : (subcategory as any)._id?.toString().trim().toLowerCase() || ''
-            : '';
-          const targetCat = category
-            ? typeof category === 'string'
-              ? category.trim().toLowerCase()
-              : (category as any)._id?.toString().trim().toLowerCase() || ''
-            : '';
+        const isAgenticOrAi = /agentic|artificial-intelligence|\bai\b/i.test(
+          `${currentSlug || ''} ${category || ''} ${subcategory || ''}`
+        );
 
-          const nonLocationCourses = dataArray.filter(
-            (course: any) => course.slug !== currentSlug && !isLocationSpecificCourse(course)
-          );
+        const coreCourses = dataArray.filter(
+          (course: any) =>
+            course?.slug &&
+            course.slug !== currentSlug &&
+            course.status !== 'draft' &&
+            !isLocationCourse(course)
+        );
 
-          const subMatches = targetSub
-            ? nonLocationCourses.filter((course: any) => {
-                const courseSub =
-                  typeof course.subcategory === 'string'
-                    ? course.subcategory.trim().toLowerCase()
-                    : course.subcategory?._id?.toString().trim().toLowerCase() || '';
-                return courseSub === targetSub;
-              })
-            : [];
+        const targetCat = typeof category === 'string' ? category.trim().toLowerCase() : '';
+        const targetSub = typeof subcategory === 'string' ? subcategory.trim().toLowerCase() : '';
 
-          const catMatches = targetCat
-            ? nonLocationCourses.filter((course: any) => {
-                const courseCat =
-                  typeof course.category === 'string'
-                    ? course.category.trim().toLowerCase()
-                    : course.category?._id?.toString().trim().toLowerCase() || '';
-                return courseCat === targetCat;
-              })
-            : [];
+        const priorityList = isAgenticOrAi
+          ? coreCourses.filter((c: any) =>
+              /ai|artificial|agentic|generative|machine-learning|deep-learning|fde/i.test(
+                `${c.slug || ''} ${c.title || ''} ${c.category || ''}`
+              )
+            )
+          : coreCourses.filter((c: any) => {
+              const cSub = typeof c.subcategory === 'string' ? c.subcategory.trim().toLowerCase() : '';
+              const cCat = typeof c.category === 'string' ? c.category.trim().toLowerCase() : '';
+              return (targetSub && cSub === targetSub) || (targetCat && cCat === targetCat);
+            });
 
-          const seenSlugs = new Set<string>();
-          const filtered: any[] = [];
-          for (const item of [...subMatches, ...catMatches, ...nonLocationCourses]) {
-            const key = item.slug || item._id?.toString() || '';
-            if (!key || seenSlugs.has(key)) continue;
-            seenSlugs.add(key);
-            filtered.push(item);
-            if (filtered.length >= 3) break;
+        const seen = new Set<string>();
+        const merged: any[] = [];
+        for (const item of [...priorityList, ...coreCourses]) {
+          const key = item.slug;
+          if (!key || seen.has(key)) continue;
+          seen.add(key);
+
+          let subLogo = '';
+          if (item.subcategory) {
+            const subKey =
+              typeof item.subcategory === 'object'
+                ? item.subcategory?._id?.toString()
+                : item.subcategory?.toString().trim().toLowerCase();
+            if (subKey && subcategoriesMap[subKey]) subLogo = subcategoriesMap[subKey];
           }
 
-          const enhancedPrograms = filtered.map((prog: any) => {
-            let subLogo = '';
-            if (prog.subcategory) {
-              const subIdStr =
-                typeof prog.subcategory === 'object'
-                  ? prog.subcategory?._id?.toString()
-                  : prog.subcategory?.toString();
-              const subNameStr =
-                typeof prog.subcategory === 'string'
-                  ? prog.subcategory.trim().toLowerCase()
-                  : '';
-
-              if (subIdStr && subcategoriesMap[subIdStr]) {
-                subLogo = subcategoriesMap[subIdStr];
-              } else if (subNameStr && subcategoriesMap[subNameStr]) {
-                subLogo = subcategoriesMap[subNameStr];
-              }
-            }
-
-            const progCatKey =
-              typeof prog.category === 'string'
-                ? prog.category.trim().toLowerCase()
-                : prog.category?._id?.toString() || '';
-            const progCategorySlug =
-              categoriesSlugMap[progCatKey] ||
-              (typeof prog.category === 'string' ? toSlug(prog.category) : mainCatSlug);
-
-            return {
-              ...prog,
-              resolvedLogo:
-                subLogo || prog.logoImage || prog.image || prog.heroProviderLogoUrl,
-              resolvedCategorySlug: progCategorySlug,
-            };
+          merged.push({
+            ...item,
+            resolvedLogo: subLogo || item.logoImage || item.image || item.heroProviderLogoUrl || '',
           });
 
-          setPrograms((enhancedPrograms).filter((c: any) => !isLocationSpecificCourse(c)));
+          if (merged.length >= 6) break;
         }
-      } catch (error) {
+
+        if (active && merged.length > 0) {
+          setPrograms(merged);
+        }
+      } catch (err) {
+        console.error('Failed to load related programs:', err);
       } finally {
         if (active) setLoading(false);
       }
     }
 
     fetchRelatedData();
-
     return () => {
       active = false;
     };
-  }, [hasServerData, category, subcategory, currentSlug]);
+  }, [category, subcategory, currentSlug, isIndia]);
 
-  const formatPrice = (inrPrice: number, usdPrice: number) => {
-    if (isIndia) {
-      return inrPrice ? `\u20B9${inrPrice.toLocaleString('en-IN')}` : 'Contact for Price';
-    }
-    return usdPrice ? `$${usdPrice.toLocaleString('en-US')}` : 'Contact for Price';
-  };
+  if (!loading && programs.length === 0) return null;
 
-  if (loading || programs.length === 0) return null;
+  const archiveHref = resolvedCategorySlug ? `/${resolvedCategorySlug}` : '/courses';
 
   return (
-    <div className="w-full bg-background py-12 lg:py-16 border-t border-border">
-      <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-12 xl:px-16">
-        <h2 className="text-center mb-12">Related Programs</h2>
+    <section className="w-full bg-secondary/5 py-14 lg:py-16 px-4 sm:px-6 lg:px-16 border-t border-border">
+      <div className="max-w-[1440px] mx-auto w-full">
+        <h2 className="text-center text-3xl sm:text-4xl font-serif font-medium text-foreground mb-10 lg:mb-12">
+          Related Programs
+        </h2>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-8 mb-10">
-          {programs.map((program) => {
-            const programHref = program.resolvedCategorySlug
-              ? `/${program.resolvedCategorySlug}/${program.slug}`
-              : `/courses/${program.slug}`;
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 xl:gap-5">
+          {programs.map((course: any) => {
+            const banner = course.bannerImage || course.heroBannerImage || course.image || '';
+            const logo = course.resolvedLogo || course.logoImage || course.image || '';
 
             return (
-              <Link
-                href={programHref}
-                key={program._id}
-                className="bg-card rounded-lg shadow-sm border border-border overflow-hidden relative flex flex-col transition-transform hover:-translate-y-1 block group"
+              <div
+                key={course._id || course.slug}
+                className="bg-card rounded-sm shadow-sm border border-border flex flex-col overflow-visible transition-all duration-300 hover:shadow-md hover:border-primary/30 w-full"
               >
-                <div className="h-[80px] bg-btn-gradient w-full shrink-0"></div>
+                <div className="relative w-full h-40 p-1 sm:h-44 rounded-sm bg-muted/30">
+                  {banner ? (
+                    <img
+                      src={banner}
+                      alt={course.title}
+                      loading="lazy"
+                      decoding="async"
+                      className="w-full h-40 sm:h-44 object-cover rounded-sm"
+                    />
+                  ) : (
+                    <div className="w-full h-40 sm:h-44 bg-muted rounded-sm" />
+                  )}
 
-                <div className="absolute top-[50px] left-6 w-auto h-12 rounded-tl-md rounded-br-md bg-white flex items-center justify-center shadow-md border border-slate-100 overflow-hidden p-[5px]">
-                  <img
-                    src={program.resolvedLogo}
-                    alt={program.title || 'Program Logo'}
-                    loading="lazy"
-                    decoding="async"
-                    className="w-full h-full object-contain"
-                  />
+                  <div className="absolute -bottom-6 left-6 h-[52px] max-w-[85%] w-fit bg-card rounded-sm shadow-md border border-border flex items-center justify-center px-2 py-1 z-10">
+                    {logo ? (
+                      <img
+                        src={logo}
+                        alt={course.title}
+                        loading="lazy"
+                        decoding="async"
+                        className="h-full w-auto object-contain"
+                      />
+                    ) : (
+                      <span className="text-[11px] font-bold text-foreground uppercase px-2">
+                        {course.provider || 'AI+'}
+                      </span>
+                    )}
+                  </div>
                 </div>
 
-                <div className="pt-10 p-6 flex flex-col flex-grow">
-                  <h3 className="text-[20px] font-bold text-foreground mb-4 line-clamp-2 min-h-[56px]">
-                    {program.title}
-                  </h3>
+                <div className="pt-10 px-6 pb-6 flex flex-col flex-1 bg-card rounded-b-lg">
+                  <h4 className="text-[18px] sm:text-[20px] font-bold leading-snug line-clamp-2 min-h-[52px] mb-4">
+                    {course.title}
+                  </h4>
 
-                  <div className="flex items-center gap-4 text-[14px] text-muted-foreground mb-6 font-medium">
-                    <div className="flex items-center gap-1.5">
-                      <CalendarDays size={16} className="text-muted-foreground" />
-                      <span>{program.duration || 'N/A'}</span>
-                    </div>
-                    <div className="w-[1px] h-4 bg-border"></div>
-                    <div className="flex items-center gap-1.5">
-                      <Tag size={16} className="text-muted-foreground" />
-                      <span className="text-primary font-bold">
-                        {formatPrice(program.inrPrice, program.usdPrice)}
+                  <div className="mt-auto mb-4 space-y-1">
+                    <p className="text-[13px] sm:text-[14px] text-muted-foreground">
+                      Duration:{' '}
+                      <span className="font-bold text-foreground">
+                        {course.duration || '12 Weeks'}
                       </span>
-                    </div>
+                    </p>
+                    <p className="text-[13px] sm:text-[14px] text-muted-foreground">
+                      Cohort Starts:{' '}
+                      <span className="font-bold text-foreground">
+                        {course.cohortStarts || 'Upcoming Batch'}
+                      </span>
+                    </p>
                   </div>
 
-                  <ul className="flex flex-col gap-3">
-                    {(program.heroSubtitleLines || []).slice(0, 4).map((point: string, index: number) => (
-                      <li key={index} className="flex items-start gap-3">
-                        <div className="w-5 h-5 rounded-full bg-primary flex items-center justify-center shrink-0 mt-0.5">
-                          <CheckCircle2 size={14} className="text-primary-foreground" strokeWidth={3} />
-                        </div>
-                        <span className="text-[14px] text-muted-foreground line-clamp-2">{point}</span>
-                      </li>
-                    ))}
-                  </ul>
+                  <Link
+                    href={`/courses/${course.slug}`}
+                    className="block w-full py-2.5 bg-btn-gradient text-primary-foreground text-center rounded-[4px] font-semibold text-[15px] shadow-md shadow-primary/20 hover:opacity-95 transition-all"
+                  >
+                    View Program
+                  </Link>
                 </div>
-              </Link>
+              </div>
             );
           })}
         </div>
 
-        <div className="text-center mt-2">
+        <div className="mt-10 text-center">
           <Link
-            href={resolvedCategorySlug ? `/${resolvedCategorySlug}` : '/courses'}
-            className="text-primary font-bold text-[16px] hover:underline transition-all"
+            href={archiveHref}
+            className="text-sm font-semibold text-foreground hover:underline"
           >
-            View all {category} Programs
+            View all {typeof category === 'string' ? category : 'Artificial Intelligence'} Programs
           </Link>
         </div>
       </div>
-    </div>
+    </section>
   );
 }
