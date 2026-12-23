@@ -2,7 +2,11 @@
 
 import React, { useEffect, useState, useRef, useMemo } from 'react';
 import Link from 'next/link';
-import { CalendarDays, Tag, CheckCircle2, ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
+
+const shineBase =
+  'pointer-events-none absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent to-transparent transition-transform duration-1000 ease-in-out group-hover:translate-x-full';
+const shineLight = `${shineBase} via-white/20`;
 
 const LOCATION_PATTERN =
   '(?:^|-)(?:in-)?(?:noida|delhi|ncr|gurgaon|gurugram|thailand|bangkok|mumbai|pune|bangalore|bengaluru|hyderabad|chennai|kolkata|india|dubai|uae|singapore|usa|uk|london|canada|australia|germany)(?:$|-)';
@@ -22,53 +26,6 @@ const toSlug = (value: string) =>
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '');
-
-const stripHtml = (html = '') =>
-  html
-    .replace(/<[^>]*>/g, ' ')
-    .replace(/&nbsp;/gi, ' ')
-    .replace(/&amp;/gi, '&')
-    .replace(/&#39;/g, "'")
-    .replace(/&quot;/gi, '"')
-    .replace(/\s+/g, ' ')
-    .trim();
-
-const extractHeroPoints = (prog: any): string[] => {
-  const arrayCandidates = [
-    prog?.heroBullets,
-    prog?.heroHighlights,
-    prog?.heroFeatures,
-    prog?.heroPoints,
-    prog?.highlights,
-    prog?.keyPoints,
-  ];
-
-  for (const arr of arrayCandidates) {
-    if (Array.isArray(arr) && arr.length > 0) {
-      const cleaned = arr
-        .map((item: any) => (typeof item === 'string' ? stripHtml(item) : stripHtml(item?.text || item?.title || '')))
-        .filter(Boolean);
-      if (cleaned.length > 0) return cleaned.slice(0, 3);
-    }
-  }
-
-  const htmlCandidates = [
-    prog?.heroHtml,
-    prog?.heroContent,
-    prog?.heroDescription,
-    prog?.heroSubtitle,
-  ];
-
-  for (const raw of htmlCandidates) {
-    if (typeof raw !== 'string' || !raw.trim()) continue;
-    const matches = Array.from(raw.matchAll(/<li[^>]*>([\s\S]*?)<\/li>/gi))
-      .map((m) => stripHtml(m[1] || ''))
-      .filter(Boolean);
-    if (matches.length > 0) return matches.slice(0, 3);
-  }
-
-  return [];
-};
 
 const extractRawKeys = (val: any): string[] => {
   if (!val) return [];
@@ -131,7 +88,12 @@ export default function RelatedPrograms({
 
     async function fetchRelatedData() {
       try {
-        const coursesRes = await fetch('/api/admin/courses', { cache: 'force-cache' });
+        const [coursesRes, subRes, catRes] = await Promise.all([
+          fetch('/api/admin/courses', { cache: 'force-cache' }),
+          fetch('/api/admin/subcategories', { cache: 'force-cache' }),
+          fetch('/api/admin/categories', { cache: 'force-cache' }),
+        ]);
+
         if (!active || !coursesRes.ok) {
           if (active) setLoading(false);
           return;
@@ -140,61 +102,52 @@ export default function RelatedPrograms({
         const rawData = await coursesRes.json();
         const dataArray = Array.isArray(rawData) ? rawData : rawData?.data || [];
 
-        const needMeta = !initialCategorySlug || typeof category !== 'string';
         const subLogoMap: Record<string, string> = {};
         const subAliasMap: Record<string, string> = {};
+        if (subRes.ok) {
+          const subData = await subRes.json();
+          const subArray = Array.isArray(subData) ? subData : subData?.data || [];
+          subArray.forEach((sub: any) => {
+            const canonical = (sub._id || sub.slug || sub.name || '').toString().toLowerCase();
+            const logo = sub.logoImage || sub.image || '';
+            const aliases = [sub._id, sub.slug, sub.name]
+              .filter(Boolean)
+              .map((v: any) => v.toString().trim().toLowerCase());
+            aliases.forEach((a: string) => {
+              subAliasMap[a] = canonical;
+              subAliasMap[toSlug(a)] = canonical;
+              if (logo) {
+                subLogoMap[a] = logo;
+                subLogoMap[toSlug(a)] = logo;
+              }
+            });
+          });
+        }
+
         const catAliasMap: Record<string, string> = {};
         const catSlugMap: Record<string, string> = {};
         const catNameMap: Record<string, string> = {};
-
-        if (needMeta) {
-          const [subRes, catRes] = await Promise.all([
-            fetch('/api/admin/subcategories', { cache: 'force-cache' }),
-            fetch('/api/admin/categories', { cache: 'force-cache' }),
-          ]);
-
-          if (subRes.ok) {
-            const subData = await subRes.json();
-            const subArray = Array.isArray(subData) ? subData : subData?.data || [];
-            subArray.forEach((sub: any) => {
-              const canonical = (sub._id || sub.slug || sub.name || '').toString().toLowerCase();
-              const logo = sub.logoImage || sub.image || '';
-              const aliases = [sub._id, sub.slug, sub.name]
-                .filter(Boolean)
-                .map((v: any) => v.toString().trim().toLowerCase());
-              aliases.forEach((a: string) => {
-                subAliasMap[a] = canonical;
-                subAliasMap[toSlug(a)] = canonical;
-                if (logo) {
-                  subLogoMap[a] = logo;
-                  subLogoMap[toSlug(a)] = logo;
-                }
-              });
+        if (catRes.ok) {
+          const catData = await catRes.json();
+          const catArray = Array.isArray(catData) ? catData : catData?.data || [];
+          catArray.forEach((cat: any) => {
+            const canonical = (cat._id || cat.slug || cat.name || '').toString().toLowerCase();
+            const aliases = [cat._id, cat.slug, cat.name]
+              .filter(Boolean)
+              .map((v: any) => v.toString().trim().toLowerCase());
+            aliases.forEach((a: string) => {
+              catAliasMap[a] = canonical;
+              catAliasMap[toSlug(a)] = canonical;
+              if (cat.slug) {
+                catSlugMap[a] = cat.slug;
+                catSlugMap[toSlug(a)] = cat.slug;
+              }
+              if (cat.name) {
+                catNameMap[a] = cat.name;
+                catNameMap[toSlug(a)] = cat.name;
+              }
             });
-          }
-
-          if (catRes.ok) {
-            const catData = await catRes.json();
-            const catArray = Array.isArray(catData) ? catData : catData?.data || [];
-            catArray.forEach((cat: any) => {
-              const canonical = (cat._id || cat.slug || cat.name || '').toString().toLowerCase();
-              const aliases = [cat._id, cat.slug, cat.name]
-                .filter(Boolean)
-                .map((v: any) => v.toString().trim().toLowerCase());
-              aliases.forEach((a: string) => {
-                catAliasMap[a] = canonical;
-                catAliasMap[toSlug(a)] = canonical;
-                if (cat.slug) {
-                  catSlugMap[a] = cat.slug;
-                  catSlugMap[toSlug(a)] = cat.slug;
-                }
-                if (cat.name) {
-                  catNameMap[a] = cat.name;
-                  catNameMap[toSlug(a)] = cat.name;
-                }
-              });
-            });
-          }
+          });
         }
 
         const resolveCatKey = (val: any): string => {
@@ -308,15 +261,15 @@ export default function RelatedPrograms({
 
   return (
     <section
-      className="w-full py-12 md:py-16 bg-background"
+      className="w-full bg-secondary/5 py-14 lg:py-18 px-4 sm:px-6 lg:px-16 border-t border-border"
       onMouseEnter={() => setIsPaused(true)}
       onMouseLeave={() => setIsPaused(false)}
     >
-      <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-12 xl:px-16">
-        <div className="flex items-center justify-between mb-8 md:mb-12">
+      <div className="max-w-[1440px] mx-auto w-full">
+        <div className="flex items-center justify-between mb-10 lg:mb-12">
           <div className="w-10 hidden sm:block" />
-          <h2 className="text-center text-3xl sm:text-4xl lg:text-5xl font-serif font-medium text-foreground flex-1">
-            Related Programs
+          <h2 className="text-center text-3xl sm:text-4xl font-bold tracking-tight text-foreground flex-1">
+            Related <span className="text-primary">Programs</span>
           </h2>
           {programs.length > visibleCount ? (
             <div className="flex items-center gap-2">
@@ -324,7 +277,7 @@ export default function RelatedPrograms({
                 type="button"
                 onClick={handlePrev}
                 aria-label="Previous programs"
-                className="w-9 h-9 rounded-full border border-border bg-card flex items-center justify-center hover:border-primary hover:text-primary transition-colors cursor-pointer"
+                className="w-9 h-9 rounded-sm border border-border bg-card flex items-center justify-center hover:border-primary hover:text-primary transition-colors cursor-pointer"
               >
                 <ChevronLeft className="w-4 h-4" />
               </button>
@@ -332,7 +285,7 @@ export default function RelatedPrograms({
                 type="button"
                 onClick={handleNext}
                 aria-label="Next programs"
-                className="w-9 h-9 rounded-full border border-border bg-card flex items-center justify-center hover:border-primary hover:text-primary transition-colors cursor-pointer"
+                className="w-9 h-9 rounded-sm border border-border bg-card flex items-center justify-center hover:border-primary hover:text-primary transition-colors cursor-pointer"
               >
                 <ChevronRight className="w-4 h-4" />
               </button>
@@ -343,81 +296,101 @@ export default function RelatedPrograms({
         </div>
 
         {loading && programs.length === 0 ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 xl:gap-5">
             {[0, 1, 2].map((i) => (
-              <div key={i} className="h-80 rounded-xl border border-border bg-muted/40 animate-pulse" />
+              <div
+                key={i}
+                className="bg-card rounded-sm shadow-sm border border-border flex flex-col overflow-visible animate-pulse w-full"
+              >
+                <div className="relative w-full h-40 sm:h-44 rounded-sm bg-muted">
+                  <div className="absolute -bottom-6 left-6 w-[120px] h-[52px] bg-card rounded-sm shadow-md border border-border" />
+                </div>
+                <div className="pt-10 px-6 pb-6 flex flex-col flex-1 bg-card rounded-b-lg">
+                  <div className="h-6 bg-muted rounded w-3/4 mb-3" />
+                  <div className="h-6 bg-muted rounded w-1/2 mb-6" />
+                  <div className="mt-auto space-y-2 mb-6">
+                    <div className="h-4 bg-muted rounded w-full" />
+                    <div className="h-4 bg-muted rounded w-5/6" />
+                  </div>
+                  <div className="w-full py-5 bg-muted rounded-[4px]" />
+                </div>
+              </div>
             ))}
           </div>
         ) : (
-          <div className="overflow-hidden">
+          <div className="overflow-hidden pt-1 pb-4">
             <div
-              className="flex transition-transform duration-500 ease-in-out gap-6"
+              className="flex transition-transform duration-500 ease-in-out gap-5"
               style={{
-                transform: `translateX(calc(-${currentIndex} * ((100% + 24px) / 3)))`,
+                transform: `translateX(calc(-${currentIndex} * ((100% + 20px) / 3)))`,
               }}
             >
-              {programs.map((prog: any) => {
-                const price = isIndia ? prog.inrPrice || prog.price : prog.usdPrice || prog.price;
-                const currencySymbol = isIndia ? '\u20B9' : '$';
-                const formattedPrice = price
-                  ? `${currencySymbol}${Number(price).toLocaleString(isIndia ? 'en-IN' : 'en-US')}`
-                  : 'Contact Us';
-
-                const points = extractHeroPoints(prog);
+              {programs.map((course: any) => {
+                const banner = course.bannerImage || course.heroBannerImage || course.image || '';
+                const logoSrc = course.resolvedLogo || course.logoImage || course.image || '';
 
                 return (
                   <div
-                    key={prog._id || prog.slug}
-                    className="w-full md:w-[calc((100%-24px)/2)] lg:w-[calc((100%-48px)/3)] shrink-0 rounded-xl border border-border bg-card shadow-sm overflow-hidden flex flex-col hover:shadow-md transition-shadow"
+                    key={course._id || course.slug}
+                    className="w-full md:w-[calc((100%-20px)/2)] lg:w-[calc((100%-40px)/3)] shrink-0 bg-card rounded-sm shadow-sm border border-border flex flex-col overflow-visible transition-all duration-300 hover:shadow-md hover:shadow-primary/10 hover:border-primary/30"
                   >
-                    <div className="relative h-28 bg-gradient-to-br from-[#0f2623] via-[#183631] to-[#2e6157] p-4 flex items-end">
-                      <div className="w-12 h-12 rounded-lg bg-white p-1.5 shadow-md flex items-center justify-center">
-                        {prog.resolvedLogo ? (
+                    <div className="relative w-full h-40 p-1 sm:h-44 rounded-sm bg-muted/30">
+                      {banner ? (
+                        <img
+                          src={banner}
+                          alt={course.title}
+                          loading="lazy"
+                          decoding="async"
+                          className="w-full h-40 sm:h-44 object-cover rounded-sm"
+                        />
+                      ) : (
+                        <div className="w-full h-40 sm:h-44 bg-muted rounded-sm" />
+                      )}
+
+                      <div className="absolute -bottom-6 left-6 h-[52px] min-w-auto max-w-[85%] w-fit bg-card rounded-sm shadow-md border border-border flex items-center justify-center px-1 py-1 z-10">
+                        {logoSrc ? (
                           <img
-                            src={prog.resolvedLogo}
-                            alt={prog.title}
+                            src={logoSrc}
+                            alt={`${course.title} provider logo`}
                             loading="lazy"
                             decoding="async"
-                            className="w-full h-full object-contain"
+                            className="h-full w-auto object-contain"
                           />
                         ) : (
-                          <span className="text-xs font-extrabold text-[#183631]">MT</span>
+                          <span className="text-[11px] font-bold text-foreground text-center uppercase px-2">
+                            {course.provider || 'LOGO'}
+                          </span>
                         )}
                       </div>
                     </div>
 
-                    <div className="p-6 flex flex-col flex-1">
-                      <h3 className="text-xl font-bold text-foreground leading-snug mb-3 line-clamp-2 min-h-[56px]">
-                        {prog.title}
+                    <div className="pt-10 px-6 pb-6 flex flex-col flex-1 bg-card rounded-b-lg">
+                      <h3 className="text-[18px] sm:text-[20px] font-bold leading-snug line-clamp-2 min-h-[52px] mb-4">
+                        {course.title}
                       </h3>
 
-                      <div className="flex flex-wrap items-center gap-4 text-sm text-muted-foreground mb-4">
-                        <span className="inline-flex items-center gap-1.5">
-                          <CalendarDays className="w-4 h-4 text-[#2e6157]" />
-                          {prog.duration || '12 Weeks'}
-                        </span>
-                        <span className="inline-flex items-center gap-1.5 font-semibold text-foreground">
-                          <Tag className="w-4 h-4 text-[#2e6157]" />
-                          {formattedPrice}
-                        </span>
+                      <div className="mt-auto mb-4">
+                        <p className="text-[13px] sm:text-[14px] flex gap-1.5 items-center">
+                          Duration:{' '}
+                          <span className="font-bold text-foreground">
+                            {course.duration || '12 Weeks'}
+                          </span>
+                        </p>
+                        <p className="text-[13px] sm:text-[14px] flex gap-1.5 items-center">
+                          Cohort Starts:{' '}
+                          <span className="font-bold text-foreground">
+                            {course.cohortStarts || 'Upcoming Batch'}
+                          </span>
+                        </p>
                       </div>
 
-                      {points.length > 0 && (
-                        <ul className="space-y-2 mb-6 text-sm text-muted-foreground flex-1">
-                          {points.map((pt, idx) => (
-                            <li key={idx} className="flex items-start gap-2">
-                              <CheckCircle2 className="w-4 h-4 text-[#183631] shrink-0 mt-0.5" />
-                              <span className="line-clamp-2">{pt}</span>
-                            </li>
-                          ))}
-                        </ul>
-                      )}
-
                       <Link
-                        href={`/courses/${prog.slug}`}
-                        className="mt-auto block w-full py-2.5 bg-btn-gradient text-primary-foreground text-center rounded-md font-semibold text-sm hover:opacity-95 transition-opacity"
+                        href={`/courses/${course.slug}`}
+                        prefetch={false}
+                        className="group relative block w-full overflow-hidden py-2.5 bg-btn-gradient text-primary-foreground text-center rounded-[4px] font-semibold text-[15px] hover:opacity-95 shadow-sm shadow-primary/20 transition-all"
                       >
-                        View Program
+                        <span className="relative z-10">View Program</span>
+                        <span aria-hidden className={shineLight} />
                       </Link>
                     </div>
                   </div>
