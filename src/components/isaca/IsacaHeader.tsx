@@ -63,7 +63,6 @@ export default function IsacaHeader({
               Home
             </Link>
             <ChevronRight className="w-3.5 h-3.5 text-white/50" />
-            <ChevronRight className="w-3.5 h-3.5 text-white/50" />
             <span className="text-[13px] md:text-[14px] text-white font-semibold">{name}</span>
           </nav>
 

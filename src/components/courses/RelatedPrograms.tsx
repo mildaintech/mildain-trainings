@@ -127,32 +127,41 @@ export default function RelatedPrograms({
               : (category as any)._id?.toString().trim().toLowerCase() || ''
             : '';
 
-          let filtered = dataArray.filter((course: any) => {
-            if (course.slug === currentSlug) return false;
-            if (targetSub) {
-              const courseSub =
-                typeof course.subcategory === 'string'
-                  ? course.subcategory.trim().toLowerCase()
-                  : course.subcategory?._id?.toString().trim().toLowerCase() || '';
-              if (courseSub === targetSub) {
-                return true;
-              }
-            }
-            return false;
-          });
+          const nonLocationCourses = dataArray.filter(
+            (course: any) => course.slug !== currentSlug && !isLocationSpecificCourse(course)
+          );
 
-          if (filtered.length === 0 && targetCat) {
-            filtered = dataArray.filter((course: any) => {
-              if (course.slug === currentSlug) return false;
-              const courseCat =
-                typeof course.category === 'string'
-                  ? course.category.trim().toLowerCase()
-                  : course.category?._id?.toString().trim().toLowerCase() || '';
-              return courseCat === targetCat;
-            });
+          const subMatches = targetSub
+            ? nonLocationCourses.filter((course: any) => {
+                const courseSub =
+                  typeof course.subcategory === 'string'
+                    ? course.subcategory.trim().toLowerCase()
+                    : course.subcategory?._id?.toString().trim().toLowerCase() || '';
+                return courseSub === targetSub;
+              })
+            : [];
+
+          const catMatches = targetCat
+            ? nonLocationCourses.filter((course: any) => {
+                const courseCat =
+                  typeof course.category === 'string'
+                    ? course.category.trim().toLowerCase()
+                    : course.category?._id?.toString().trim().toLowerCase() || '';
+                return courseCat === targetCat;
+              })
+            : [];
+
+          const seenSlugs = new Set<string>();
+          const filtered: any[] = [];
+          for (const item of [...subMatches, ...catMatches, ...nonLocationCourses]) {
+            const key = item.slug || item._id?.toString() || '';
+            if (!key || seenSlugs.has(key)) continue;
+            seenSlugs.add(key);
+            filtered.push(item);
+            if (filtered.length >= 3) break;
           }
 
-          const enhancedPrograms = filtered.slice(0, 3).map((prog: any) => {
+          const enhancedPrograms = filtered.map((prog: any) => {
             let subLogo = '';
             if (prog.subcategory) {
               const subIdStr =
