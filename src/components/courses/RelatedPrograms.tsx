@@ -4,6 +4,20 @@ import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { CalendarDays, Tag, CheckCircle2 } from 'lucide-react';
 
+const LOCATION_SLUG_REGEX =
+  /(?:^|-)(?:in-)?(?:noida|delhi|ncr|gurgaon|gurugram|thailand|bangkok|mumbai|pune|bangalore|bengaluru|hyderabad|chennai|kolkata|india|dubai|uae|singapore|usa|uk|london|canada|australia|germany)(?:$|-)/i;
+
+const LOCATION_TITLE_REGEX =
+  /\b(?:in\s+)?(?:noida|delhi|delhi[\s-]*ncr|gurgaon|gurugram|thailand|bangkok|mumbai|pune|bangalore|bengaluru|hyderabad|chennai|kolkata|india|dubai|uae|singapore|usa|uk|london|canada|australia|germany)\b/i;
+
+const isLocationSpecificCourse = (course: any): boolean => {
+  if (!course) return false;
+  if (course.isLocationPage) return true;
+  if (LOCATION_SLUG_REGEX.test(course.slug || '')) return true;
+  if (LOCATION_TITLE_REGEX.test(course.title || '')) return true;
+  return false;
+};
+
 const toSlug = (value: string) =>
   (value || '')
     .trim()
@@ -27,7 +41,7 @@ export default function RelatedPrograms({
   initialCategorySlug?: string;
 }) {
   const hasServerData = initialPrograms !== undefined;
-  const [programs, setPrograms] = useState<any[]>(initialPrograms || []);
+  const [programs, setPrograms] = useState<any[]>(() => (initialPrograms || []).filter((c) => !isLocationSpecificCourse(c)));
   const [resolvedCategorySlug, setResolvedCategorySlug] = useState<string>(
     initialCategorySlug || (typeof category === 'string' ? toSlug(category) : '')
   );
@@ -173,7 +187,7 @@ export default function RelatedPrograms({
             };
           });
 
-          setPrograms(enhancedPrograms);
+          setPrograms((enhancedPrograms).filter((c: any) => !isLocationSpecificCourse(c)));
         }
       } catch (error) {
       } finally {
