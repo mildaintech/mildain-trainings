@@ -8,6 +8,40 @@ import QuickInquiry from '@/components/shared/QuickInquiry';
 
 const BROCHURE_UNLOCK_KEY = 'mildain_brochure_unlocked';
 
+function toSeoSlug(value?: string): string {
+  return (value || '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+}
+
+function resolveMediaLabel(
+  alt?: string,
+  title?: string,
+  fallback?: string,
+  src?: string
+): string {
+  const explicit = (alt || title || '').trim();
+  if (explicit) return explicit;
+  if (fallback && fallback.trim()) return fallback.trim();
+  if (src && !src.startsWith('data:')) {
+    const cleanPath = src.split('?')[0];
+    const filePart = cleanPath.split('/').pop() || '';
+    const baseName = filePart.replace(/\.[a-z0-9]+$/i, '').replace(/[-_]+/g, ' ').trim();
+    if (baseName) return baseName;
+  }
+  return 'Mildain Trainings';
+}
+
+function resolveSafeImageSrc(src?: string, fallbackSlug?: string): string {
+  if (!src) return '';
+  if (src.startsWith('data:')) {
+    const slug = toSeoSlug(fallbackSlug) || 'career-support';
+    return `/uploads/${slug}.webp`;
+  }
+  return src;
+}
+
 function openPdfInNewTab(pdfUrl: string) {
   if (!pdfUrl) return;
 
@@ -103,7 +137,10 @@ export default function CourseCareerSupport({
       .then((data) => {
         if (!active) return;
         const subcategories = Array.isArray(data) ? data : data.data || [];
-        const subId = typeof course.subcategory === 'string' ? course.subcategory : course.subcategory?._id || '';
+        const subId =
+          typeof course.subcategory === 'string'
+            ? course.subcategory
+            : course.subcategory?._id || '';
         const subTarget =
           typeof course.subcategory === 'string'
             ? course.subcategory.trim().toLowerCase()
@@ -149,13 +186,22 @@ export default function CourseCareerSupport({
       : course.careerSupportItems || [];
 
   const title = subcategoryData?.careerSupportTitle?.trim() || course.careerSupportTitle || '';
-  const description = subcategoryData?.careerSupportDescription?.trim() || course.careerSupportDescription || '';
-  const pdfUrl = subcategoryData?.careerSupportBrochurePdf || course.careerSupportBrochurePdf || '';
+  const description =
+    subcategoryData?.careerSupportDescription?.trim() || course.careerSupportDescription || '';
+  const pdfUrl =
+    subcategoryData?.careerSupportBrochurePdf || course.careerSupportBrochurePdf || '';
 
-  const bgImage =
+  const rawBgImage =
     subcategoryData?.careerSupportBgImage ||
     course.careerSupportBgImage ||
     'https://plus.unsplash.com/premium_photo-1658506712625-62e671f7de91?q=80&w=1470&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=NHwxMjA3fDA%3D';
+  const bgImage = resolveSafeImageSrc(rawBgImage, `${course.slug || title}-career-support-bg`);
+  const bgLabel = resolveMediaLabel(
+    subcategoryData?.careerSupportBgImageAlt || course.careerSupportBgImageAlt,
+    subcategoryData?.careerSupportBgImageTitle || course.careerSupportBgImageTitle,
+    `${title || course.title || 'Career Support'} Background`,
+    bgImage
+  );
 
   if (!title && !description && supportItems.length === 0) return null;
 
@@ -194,8 +240,10 @@ export default function CourseCareerSupport({
               <div className="absolute inset-0 z-0">
                 <Image
                   src={bgImage}
-                  alt="Career Support Background"
+                  alt={bgLabel}
+                  title={bgLabel}
                   fill
+                  unoptimized={bgImage.startsWith('/uploads/') || bgImage.startsWith('http')}
                   className="object-cover opacity-90 mix-blend-normal"
                 />
               </div>
@@ -220,31 +268,47 @@ export default function CourseCareerSupport({
                   <Download size={18} strokeWidth={2.5} />
                   <span>Download Brochure</span>
                 </span>
-                <span className="absolute inset-0 bg-gradient-to-r from-transparent via-primary/10 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-1000 ease-in-out"></span>
+                <span className="absolute inset-0 bg-gradient-to-r from-transparent via-primary/10 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-1000 ease-in-out" />
               </button>
             </div>
           </div>
 
           {supportItems.length > 0 && (
             <div className="flex flex-col justify-center gap-4 md:gap-6">
-              {supportItems.map((item: any, idx: number) => (
-                <div key={idx} className="flex items-center gap-5 md:gap-6">
-                  <div className="relative w-[120px] md:w-[140px] h-[70px] md:h-[80px] rounded-lg overflow-hidden shrink-0 bg-muted shadow-sm flex items-center justify-center">
-                    {item.image ? (
-                      <Image
-                        src={item.image}
-                        alt={item.imageAlt || item.title || 'Career Support Item'}
-                        title={item.imageTitle || item.title || ''}
-                        fill
-                        className="object-cover"
-                      />
-                    ) : (
-                      <span className="text-muted-foreground text-xs">No Image</span>
-                    )}
+              {supportItems.map((item: any, idx: number) => {
+                const itemSrc = resolveSafeImageSrc(
+                  item.image,
+                  item.imageAlt || item.imageTitle || item.title || `career-support-${idx + 1}`
+                );
+                const itemLabel = resolveMediaLabel(
+                  item.imageAlt,
+                  item.imageTitle,
+                  item.title || 'Career Support Item',
+                  itemSrc
+                );
+
+                return (
+                  <div key={idx} className="flex items-center gap-5 md:gap-6">
+                    <div className="relative w-[120px] md:w-[140px] h-[70px] md:h-[80px] rounded-lg overflow-hidden shrink-0 bg-muted shadow-sm flex items-center justify-center">
+                      {itemSrc ? (
+                        <Image
+                          src={itemSrc}
+                          alt={itemLabel}
+                          title={itemLabel}
+                          fill
+                          unoptimized={itemSrc.startsWith('/uploads/') || itemSrc.startsWith('http')}
+                          className="object-cover"
+                        />
+                      ) : (
+                        <span className="text-muted-foreground text-xs">No Image</span>
+                      )}
+                    </div>
+                    <span className="text-[17px] md:text-[19px] font-medium text-foreground">
+                      {item.title}
+                    </span>
                   </div>
-                  <span className="text-[17px] md:text-[19px] font-medium text-foreground">{item.title}</span>
-                </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </div>
@@ -254,10 +318,10 @@ export default function CourseCareerSupport({
         showBrochureModal &&
         createPortal(
           <div
- className="fixed inset-0 z-[9999] flex items-start justify-center pt-14 sm:items-center sm:pt-4 justify-center bg-white/15 dark:bg-black/45 backdrop-blur-[2px] p-4 overflow-y-auto"
+            className="fixed inset-0 z-[9999] flex items-start justify-center pt-14 sm:items-center sm:pt-4 bg-white/15 dark:bg-black/45 backdrop-blur-[2px] p-4 overflow-y-auto"
             onClick={() => setShowBrochureModal(false)}
           >
- <div className="w-full max-w-5xl " onClick={(e) => e.stopPropagation()}>
+            <div className="w-full max-w-5xl" onClick={(e) => e.stopPropagation()}>
               <QuickInquiry
                 title="Download Career Support Brochure"
                 subtitle="Fill in your details below to view and download the brochure immediately."

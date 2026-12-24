@@ -4,6 +4,23 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import Image from 'next/image';
 import { Play, ChevronLeft, ChevronRight, Quote, X } from 'lucide-react';
 
+function resolveMediaLabel(
+  alt?: string,
+  title?: string,
+  fallback?: string,
+  src?: string
+): string {
+  const explicit = (alt || title || '').trim();
+  if (explicit) return explicit;
+  if (fallback && fallback.trim()) return fallback.trim();
+  if (src && !src.startsWith('data:')) {
+    const filePart = src.split('?')[0].split('/').pop() || '';
+    const baseName = filePart.replace(/\.[a-z0-9]+$/i, '').replace(/[-_]+/g, ' ').trim();
+    if (baseName) return baseName;
+  }
+  return 'Mildain Alumni';
+}
+
 export default function CourseReviews({
   course,
   subcategoryData: initialSubcategoryData,
@@ -42,7 +59,10 @@ export default function CourseReviews({
       .then((data) => {
         if (!active) return;
         const subcategories = Array.isArray(data) ? data : data.data || [];
-        const subId = typeof course.subcategory === 'string' ? course.subcategory : course.subcategory?._id || '';
+        const subId =
+          typeof course.subcategory === 'string'
+            ? course.subcategory
+            : course.subcategory?._id || '';
         const subTarget =
           typeof course.subcategory === 'string'
             ? course.subcategory.trim().toLowerCase()
@@ -62,7 +82,8 @@ export default function CourseReviews({
         const selectedSub =
           matches.find(
             (s: any) =>
-              (Array.isArray(s.reviews) && s.reviews.length > 0) || Boolean(s.successVideoUrl?.trim())
+              (Array.isArray(s.reviews) && s.reviews.length > 0) ||
+              Boolean(s.successVideoUrl?.trim())
           ) ||
           matches[0] ||
           null;
@@ -148,20 +169,14 @@ export default function CourseReviews({
     course.successVideoImage ||
     '/images/home/success-story.webp';
 
-  const videoImageAlt =
-    subcategoryData?.successVideoImageAlt ||
-    course.successVideoImageAlt ||
-    'Mildain Alumni Success Story';
+  const videoImageLabel = resolveMediaLabel(
+    subcategoryData?.successVideoImageAlt || course.successVideoImageAlt,
+    subcategoryData?.successVideoImageTitle || course.successVideoImageTitle,
+    'Mildain Alumni Success Story',
+    videoImage
+  );
 
-  const videoImageTitle =
-    subcategoryData?.successVideoImageTitle ||
-    course.successVideoImageTitle ||
-    '';
-
-  const videoUrl =
-    subcategoryData?.successVideoUrl ||
-    course.successVideoUrl ||
-    '';
+  const videoUrl = subcategoryData?.successVideoUrl || course.successVideoUrl || '';
 
   if (reviews.length === 0 && !videoUrl) return null;
 
@@ -185,7 +200,7 @@ export default function CourseReviews({
   return (
     <>
       <section id="reviews" className="py-16 md:py-24 bg-background overflow-hidden relative">
-        <div className="absolute top-0 left-0 w-full h-1/2 bg-gradient-to-b from-primary/5 to-transparent pointer-events-none"></div>
+        <div className="absolute top-0 left-0 w-full h-1/2 bg-gradient-to-b from-primary/5 to-transparent pointer-events-none" />
 
         <div className="w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-12 xl:px-16 relative z-10">
           <h2 className="text-center mb-10 lg:mb-14">
@@ -202,14 +217,17 @@ export default function CourseReviews({
           >
             <Image
               src={videoImage}
-              alt={videoImageAlt}
-              title={videoImageTitle}
+              alt={videoImageLabel}
+              title={videoImageLabel}
               fill
-              className={`object-cover transition-transform duration-700 ${embedUrl ? 'group-hover:scale-105' : ''}`}
+              unoptimized={videoImage.startsWith('/uploads/') || videoImage.startsWith('http')}
+              className={`object-cover transition-transform duration-700 ${
+                embedUrl ? 'group-hover:scale-105' : ''
+              }`}
             />
 
             {embedUrl && (
-              <div className="absolute inset-0 bg-black/10 group-hover:bg-black/30 transition-colors duration-500"></div>
+              <div className="absolute inset-0 bg-black/10 group-hover:bg-black/30 transition-colors duration-500" />
             )}
 
             <div className="absolute top-6 left-0 bg-btn-gradient text-primary-foreground px-6 py-2.5 rounded-r-md font-bold tracking-wide shadow-md z-10 uppercase text-sm md:text-base">
@@ -219,7 +237,8 @@ export default function CourseReviews({
             <div className="absolute top-6 right-8 z-10 flex items-center">
               <Image
                 src="/images/logo/logo.webp"
-                alt="Mildain Logo"
+                alt="Mildain Trainings Logo"
+                title="Mildain Trainings Logo"
                 width={140}
                 height={40}
                 className="h-7 md:h-9 w-auto object-contain drop-shadow-md"
@@ -253,64 +272,87 @@ export default function CourseReviews({
                   className="flex transition-transform duration-700 ease-in-out"
                   style={{ transform: `translateX(-${currentIndex * (100 / cardsToShow)}%)` }}
                 >
-                  {reviews.map((test: any, index: number) => (
-                    <div key={test.id || index} className="w-full lg:w-1/2 flex-shrink-0 px-2 sm:px-3 md:px-4 flex py-4">
-                      <div className="bg-card border border-border/80 bg-secondary/5 rounded-2xl px-6 py-6 sm:px-8 md:px-10 md:py-8 flex flex-col w-full h-full shadow-[0_4px_20px_rgba(0,0,0,0.03)] hover:shadow-[0_8px_30px_rgba(46,97,87,0.08)] hover:-translate-y-1 transition-all duration-300 relative overflow-hidden group/card">
-                        <Quote
-                          className="absolute top-6 right-6 w-20 h-20 text-primary/5 -rotate-12 group-hover/card:text-primary/10 group-hover/card:rotate-0 transition-all duration-500"
-                          strokeWidth={1}
-                        />
+                  {reviews.map((test: any, index: number) => {
+                    const reviewerLabel = resolveMediaLabel(
+                      test.imageAlt,
+                      test.imageTitle,
+                      test.name || 'Reviewer',
+                      test.image
+                    );
+                    const companyLogoLabel = resolveMediaLabel(
+                      test.logoAlt,
+                      test.logoTitle,
+                      test.role || 'Company Logo',
+                      test.logo
+                    );
 
-                        <div className="flex items-start gap-5 md:gap-6 relative z-10">
-                          <div className="relative w-16 h-16 md:w-20 md:h-20 rounded-full overflow-hidden shrink-0 border-[3px] border-primary/10 shadow-sm bg-background group-hover/card:border-primary/30 transition-colors duration-300 flex items-center justify-center">
-                            {test.image ? (
-                              <Image
-                                src={test.image}
-                                alt={test.imageAlt || test.name || 'Reviewer'}
-                                title={test.imageTitle || test.name || ''}
-                                fill
-                                className="object-cover"
-                              />
-                            ) : (
-                              <span className="text-muted-foreground font-bold text-2xl">
-                                {test.name?.charAt(0) || 'U'}
-                              </span>
-                            )}
-                          </div>
-                          <div className="flex flex-col pt-1">
-                            <h4 className="mb-0">{test.name}</h4>
-                            <p className="text-[1.2rem] text-foreground/80 mt-1 mb-0 opacity-90">{test.role}</p>
-                            {test.logo && (
-                              <div className="h-10 md:h-12 w-auto mt-2 inline-flex items-center justify-start max-w-fit">
-                                <img
-                                  src={test.logo}
-                                  alt={test.logoAlt || 'Company Logo'}
-                                  title={test.logoTitle || ''}
-                                  className="h-full w-auto object-contain"
+                    return (
+                      <div
+                        key={test.id || index}
+                        className="w-full lg:w-1/2 flex-shrink-0 px-2 sm:px-3 md:px-4 flex py-4"
+                      >
+                        <div className="bg-card border border-border/80 bg-secondary/5 rounded-2xl px-6 py-6 sm:px-8 md:px-10 md:py-8 flex flex-col w-full h-full shadow-[0_4px_20px_rgba(0,0,0,0.03)] hover:shadow-[0_8px_30px_rgba(46,97,87,0.08)] hover:-translate-y-1 transition-all duration-300 relative overflow-hidden group/card">
+                          <Quote
+                            className="absolute top-6 right-6 w-20 h-20 text-primary/5 -rotate-12 group-hover/card:text-primary/10 group-hover/card:rotate-0 transition-all duration-500"
+                            strokeWidth={1}
+                          />
+
+                          <div className="flex items-start gap-5 md:gap-6 relative z-10">
+                            <div className="relative w-16 h-16 md:w-20 md:h-20 rounded-full overflow-hidden shrink-0 border-[3px] border-primary/10 shadow-sm bg-background group-hover/card:border-primary/30 transition-colors duration-300 flex items-center justify-center">
+                              {test.image && !test.image.startsWith('data:') ? (
+                                <Image
+                                  src={test.image}
+                                  alt={reviewerLabel}
+                                  title={reviewerLabel}
+                                  fill
+                                  unoptimized={test.image.startsWith('/uploads/') || test.image.startsWith('http')}
+                                  className="object-cover"
                                 />
-                              </div>
+                              ) : (
+                                <span className="text-muted-foreground font-bold text-2xl">
+                                  {test.name?.charAt(0) || 'U'}
+                                </span>
+                              )}
+                            </div>
+                            <div className="flex flex-col pt-1">
+                              <h4 className="mb-0">{test.name}</h4>
+                              <p className="text-[1.2rem] text-foreground/80 mt-1 mb-0 opacity-90">
+                                {test.role}
+                              </p>
+                              {test.logo && !test.logo.startsWith('data:') && (
+                                <div className="h-10 md:h-12 w-auto mt-2 inline-flex items-center justify-start max-w-fit">
+                                  <img
+                                    src={test.logo}
+                                    alt={companyLogoLabel}
+                                    title={companyLogoLabel}
+                                    className="h-full w-auto object-contain"
+                                  />
+                                </div>
+                              )}
+                            </div>
+                          </div>
+
+                          <div className="relative z-10 mt-8">
+                            {test.quote && (
+                              <p className="italic font-semibold text-foreground/90 mb-0">
+                                {test.quote}
+                              </p>
+                            )}
+
+                            {test.quote && test.text && (
+                              <div className="w-12 h-1 bg-primary/20 my-5 rounded-full group-hover/card:bg-primary/60 group-hover/card:w-20 transition-all duration-500" />
+                            )}
+
+                            {test.text && (
+                              <p className="text-[1.3rem] mb-0 opacity-80 leading-relaxed text-justify">
+                                {test.text}
+                              </p>
                             )}
                           </div>
-                        </div>
-
-                        <div className="relative z-10 mt-8">
-                          {test.quote && (
-                            <p className="italic font-semibold text-foreground/90 mb-0">{test.quote}</p>
-                          )}
-
-                          {test.quote && test.text && (
-                            <div className="w-12 h-1 bg-primary/20 my-5 rounded-full group-hover/card:bg-primary/60 group-hover/card:w-20 transition-all duration-500"></div>
-                          )}
-
-                          {test.text && (
-                            <p className="text-[1.3rem] mb-0 opacity-80 leading-relaxed text-justify">
-                              {test.text}
-                            </p>
-                          )}
                         </div>
                       </div>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               </div>
 
@@ -346,10 +388,12 @@ export default function CourseReviews({
           onClick={() => setIsVideoOpen(false)}
         >
           <button
+            type="button"
             onClick={(e) => {
               e.stopPropagation();
               setIsVideoOpen(false);
             }}
+            aria-label="Close video modal"
             className="absolute top-4 right-4 md:top-8 md:right-8 z-[10000] w-10 h-10 md:w-12 md:h-12 bg-muted/50 hover:bg-destructive rounded-full flex items-center justify-center text-foreground hover:text-destructive-foreground transition-all shadow-lg border border-border cursor-pointer"
           >
             <X size={24} strokeWidth={2.5} />
@@ -364,7 +408,7 @@ export default function CourseReviews({
               className="absolute inset-0 w-full h-full border-0"
               allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
               allowFullScreen
-            ></iframe>
+            />
           </div>
         </div>
       )}

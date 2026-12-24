@@ -358,28 +358,28 @@ export default function RelatedPrograms({
                           />
                         ) : (
                           <span className="text-[11px] font-bold text-foreground text-center uppercase px-2">
-                            {course.provider || 'LOGO'}
+                            {course.provider}
                           </span>
                         )}
                       </div>
                     </div>
 
                     <div className="pt-10 px-6 pb-6 flex flex-col flex-1 bg-card rounded-b-lg">
-                      <h3 className="text-[18px] sm:text-[20px] font-bold leading-snug line-clamp-2 min-h-[52px] mb-4">
+                      <h3 className="text-[20px] sm:text-[22px] font-bold leading-snug line-clamp-2 min-h-[52px] mb-4">
                         {course.title}
                       </h3>
 
                       <div className="mt-auto mb-4">
-                        <p className="text-[13px] sm:text-[14px] flex gap-1.5 items-center">
+                        <p className="text-[16px] sm:text-[18px] flex gap-1.5 items-center">
                           Duration:{' '}
                           <span className="font-bold text-foreground">
-                            {course.duration || '12 Weeks'}
+                            {course.duration}
                           </span>
                         </p>
-                        <p className="text-[13px] sm:text-[14px] flex gap-1.5 items-center">
+                        <p className="text-[16px] sm:text-[18px] flex gap-1.5 items-center">
                           Cohort Starts:{' '}
                           <span className="font-bold text-foreground">
-                            {course.cohortStarts || 'Upcoming Batch'}
+                            {course.cohortStarts }
                           </span>
                         </p>
                       </div>
@@ -403,7 +403,7 @@ export default function RelatedPrograms({
         <div className="mt-10 text-center">
           <Link
             href={archiveHref}
-            className="text-sm font-semibold text-foreground hover:text-primary hover:underline"
+            className="text-2xl font-semibold text-foreground hover:text-primary hover:underline"
           >
             View all {resolvedCategoryName} Programs
           </Link>
