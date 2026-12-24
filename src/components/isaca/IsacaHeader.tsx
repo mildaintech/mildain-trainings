@@ -85,7 +85,7 @@ export default function IsacaHeader({
           </h1>
 
           {description && (
-            <p className="text-[18px] md:text-[20px] lg:text-[21px] text-white/80 leading-[1.75] max-w-[840px]">
+            <p className="text-[18px] md:text-[20px] lg:text-[21px] text-white/80 leading-[1.75] max-w-[940px]">
               {description}
             </p>
           )}

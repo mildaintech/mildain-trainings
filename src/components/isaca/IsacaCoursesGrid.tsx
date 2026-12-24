@@ -37,7 +37,7 @@ function isExcludedLocationCourse(course: IsacaCourseItem): boolean {
 
 export default function IsacaCoursesGrid({
   courses,
-  sectionTitle = "ISACA Cyber Security",
+  sectionTitle = "ISACA",
 }: IsacaCoursesGridProps) {
   const [visibleCount, setVisibleCount] = useState<number>(8);
 
@@ -61,7 +61,7 @@ export default function IsacaCoursesGrid({
       <div className="max-w-[1440px] mx-auto w-full">
         <div className="w-full text-center mb-12 lg:mb-16">
           <h2>
-            Explore <span className="text-primary">{sectionTitle}</span> Programs
+            Explore Our <span className="text-primary">{sectionTitle}</span> Training Programs
           </h2>
         </div>
 

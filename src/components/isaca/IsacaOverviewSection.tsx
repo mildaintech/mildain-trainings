@@ -8,7 +8,7 @@ interface IsacaOverviewSectionProps {
 }
 
 export default function IsacaOverviewSection({
-  title = "ISACA Certification Training Courses",
+  title = " About ISACA Certification Courses",
 }: IsacaOverviewSectionProps) {
   return (
     <section className="w-full bg-white py-14 lg:py-20 border-b border-gray-100">
@@ -19,19 +19,15 @@ export default function IsacaOverviewSection({
               {title}
             </h2>
             <p className="text-[18px] sm:text-[20px] lg:text-[21px] text-gray-700 leading-[1.8]">
-              ISACA, the Information Systems Audit and Control Association, develops
-              industry-leading security, audit, risk, and governance training programs
-              such as CISA, CISM, CRISC, CGEIT, and CDPSE certifications that equip
-              aspiring and working professionals with practical enterprise capabilities.
+              Mildain Trainings' ISACA courses are for working professionals who want to grow in IT audit, security, risk, governance, and privacy, and for enterprises that want to upskill their teams. You can choose CISA, CISM, CRISC, and other ISACA courses listed, depending on your current role and the career move you are planning.
             </p>
             <p className="text-[18px] sm:text-[20px] lg:text-[21px] text-gray-700 leading-[1.8]">
-              ISACA certifications are globally valued for structured curricula covering
-              IT assurance, incident management, risk controls, and compliance best
-              practices. Mildain Trainings delivers live instructor-led cohorts, exam
-              readiness labs, and tailored guidance for individuals and teams.
+              Exam preparation exercises and real-world case studies are used to cover the exam domains in live instructor-led sessions. You learn to assess controls, manage risk, run security programs, protect data, and apply governance practices to real business situations. Teams can enroll together, with aligned schedules and role-based learning tracks.
+            </p>
+            <p className="text-[18px] sm:text-[20px] lg:text-[21px] text-gray-700 leading-[1.8]">
+              The courses below are a good place to find the certification that fits your goal. As organizations rapidly digitize, AI and cybersecurity risks and regulatory demands continue to evolve. Earning an ISACA certification equips you with high-demand skills to effectively mitigate emerging digital threats, build resilient security frameworks, and future-proof your career against rapid industry shifts.
             </p>
           </div>
-
           <div className="lg:col-span-5 w-full">
               <InquiryForm courseName="ISACA Certification Courses" inquiryType="ISACA Certification Inquiry" source="ISACA Certification Courses Page" />
           </div>

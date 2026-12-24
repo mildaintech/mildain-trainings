@@ -13,9 +13,9 @@ import EnterpriseLogos from "@/components/shared/EnterpriseLogos";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "ISACA Certification Courses | Mildain Trainings",
+  title: "ISACA Certification Courses & Training",
   description:
-    "Explore ISACA certification courses under Cyber Security including CISA, CISM, CRISC, CGEIT, and CDPSE training programs.",
+    "Explore ISACA Certification Courses including CISA, CISM, CRISC and CGEIT. Get expert-led training, practical learning and certification guidance.",
   alternates: {
     canonical: "https://mildaintrainings.com/isaca-certification-courses",
   },
@@ -82,10 +82,10 @@ export default async function IsacaCertificationCoursesPage() {
   return (
     <div className="w-full bg-white min-h-screen flex flex-col">
       <IsacaHeader
-        name="ISACA Certification Courses"
+        name="ISACA Certification Courses Overview"
         headerSubtitle="Cyber Security Certifications"
-        headerTitle="ISACA Certification Courses"
-        description="Industry-recognized governance, risk, audit, and cybersecurity training programs."
+        headerTitle="ISACA Certification Courses & Training"
+        description="ISACA certifications are recognized worldwide and show employers that you can make useful strategic decisions. The ISACA Certification Training is designed for ambitious professionals seeking to move beyond technical work into senior leadership and high-impact roles. Earning one credential can strengthen your professional profile, support faster promotions, and improve your long-term earning potential. Flexible learning options help you fit training around a busy schedule."
       />
       <IsacaOverviewSection />
       <IsacaCoursesGrid courses={plainCourses} />
