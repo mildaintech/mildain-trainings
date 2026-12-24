@@ -1,4 +1,4 @@
-﻿export function getNextCohortStartDate(
+export function getNextCohortStartDate(
   rawDate?: string | Date | null,
   referenceDate: Date = new Date(),
   options: { rollTodayForward?: boolean; stepDays?: number } = {}
