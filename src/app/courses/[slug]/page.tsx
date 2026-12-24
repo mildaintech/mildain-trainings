@@ -460,9 +460,9 @@ export default async function CourseDetailPage({
         />
         <CourseFAQ course={plainCourse} />
         <CategoryBlogsSection
-          categoryId={plainCourse.category}
-          categorySlug={plainCourse.category}
-          categoryName={plainCourse.category}
+          categoryId={typeof plainCourse.category === 'string' ? plainCourse.category : plainCourse.category?._id?.toString()}
+          categorySlug={mainCatSlug || toSlug(typeof plainCourse.category === 'string' ? plainCourse.category : plainCourse.category?.slug || plainCourse.category?.name || '')}
+          categoryName={typeof plainCourse.category === 'string' ? plainCourse.category : plainCourse.category?.name || mainCatSlug}
           limit={6}
         />
         <ScrollButton />

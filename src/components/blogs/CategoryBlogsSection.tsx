@@ -24,6 +24,14 @@ function escapeRegex(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
+function toCategorySlug(value?: string): string {
+  return (value || "")
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+}
+
 export default async function CategoryBlogsSection({
   categoryId,
   categorySlug,
@@ -38,6 +46,7 @@ export default async function CategoryBlogsSection({
   await connectToDatabase();
 
   const filter: Record<string, any> = { status: "published" };
+  let resolvedCategorySlug = toCategorySlug(categorySlug);
 
   if (homeOnly) {
     filter.showOnHome = true;
@@ -58,7 +67,7 @@ export default async function CategoryBlogsSection({
   } else if (categorySlug || categoryName) {
     const catDoc = await Category.findOne({
       $or: [
-        ...(categorySlug ? [{ slug: categorySlug.toLowerCase() }] : []),
+        ...(categorySlug ? [{ slug: toCategorySlug(categorySlug) || categorySlug.toLowerCase() }] : []),
         ...(categoryName
           ? [{ name: new RegExp(`^${escapeRegex(categoryName.trim())}$`, "i") }]
           : []),
@@ -66,6 +75,7 @@ export default async function CategoryBlogsSection({
     }).lean();
 
     if (!catDoc) return null;
+    resolvedCategorySlug = toCategorySlug((catDoc as any).slug || categorySlug || categoryName);
     filter.categories = (catDoc as any)._id;
   } else {
     return null;
@@ -97,8 +107,9 @@ export default async function CategoryBlogsSection({
         ? `${categoryName} Insights & Guides`
         : "Related Articles & Guides");
 
-  const viewAllHref = categorySlug
-    ? `/blogs/category/${encodeURIComponent(categorySlug)}`
+  const normalizedCatSlug = resolvedCategorySlug || toCategorySlug(categoryName);
+  const viewAllHref = normalizedCatSlug
+    ? `/blogs/category/${encodeURIComponent(normalizedCatSlug)}`
     : "/blogs";
 
   return (
