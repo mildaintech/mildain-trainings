@@ -1,6 +1,6 @@
 import Link from "next/link";
 import mongoose from "mongoose";
-import { Calendar, Eye, ArrowRight } from "lucide-react";
+import { Calendar, Eye, ArrowRight } from "lucide-react"
 import { connectToDatabase } from "@/lib/db";
 import Blog from "@/models/Blog";
 import Category from "@/models/Category";
@@ -93,7 +93,7 @@ export default async function CategoryBlogsSection({
     : "/blogs";
 
   return (
-    <section className="py-14 bg-slate-50/70 border-t border-slate-200/80">
+    <section className="py-14 bg-slate-50/70 border-t border-slate-200/80" onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}>
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex flex-wrap items-end justify-between gap-4 mb-8">
           <div>
@@ -102,16 +102,34 @@ export default async function CategoryBlogsSection({
               <p className="text-sm sm:text-base text-slate-600 mt-1">{subtitle}</p>
             )}
           </div>
-          <Link
+          <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={handlePrev}
+                aria-label="Previous articles"
+                className="w-8 h-8 rounded-full border border-slate-300 bg-white text-slate-700 flex items-center justify-center hover:border-primary hover:text-primary transition-colors cursor-pointer"
+              >
+                <ChevronLeft className="w-4 h-4" />
+              </button>
+              <button
+                type="button"
+                onClick={handleNext}
+                aria-label="Next articles"
+                className="w-8 h-8 rounded-full border border-slate-300 bg-white text-slate-700 flex items-center justify-center hover:border-primary hover:text-primary transition-colors cursor-pointer"
+              >
+                <ChevronRight className="w-4 h-4" />
+              </button>
+              <Link
             href={viewAllHref}
             className="inline-flex items-center gap-1.5 text-sm font-bold text-primary hover:underline"
           >
             <span>Explore All Blogs</span>
             <ArrowRight size={16} />
           </Link>
+            </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div ref={sliderRef} className="flex flex-nowrap gap-6 overflow-x-auto scroll-smooth pb-2 [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] [&>*]:shrink-0 [&>*]:w-[88%] sm:[&>*]:w-[calc(50%-12px)] lg:[&>*]:w-[calc(33.333%-16px)]">
           {blogs.map((blog: any) => (
             <Link
               key={blog._id.toString()}
