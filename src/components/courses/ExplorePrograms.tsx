@@ -1,5 +1,6 @@
 'use client';
 
+import { getNextCohortStartDate } from '@/lib/cohortDate';
 import { memo, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
@@ -97,7 +98,7 @@ const CourseCard = memo(function CourseCard({
             Duration: <span className="font-bold text-foreground">{course.duration}</span>
           </p>
           <p className="text-[13px] sm:text-[14px] flex gap-1.5 items-center">
-            Cohort Starts: <span className="font-bold text-foreground">{course.cohortStarts}</span>
+            Cohort Starts: <span className="font-bold text-foreground">{getNextCohortStartDate(course.cohortStarts)}</span>
           </p>
         </div>
 

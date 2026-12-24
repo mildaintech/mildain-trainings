@@ -1,5 +1,6 @@
 "use client";
 
+import { getNextCohortStartDate } from '@/lib/cohortDate';
 import React, { useState, useMemo } from "react";
 import Link from "next/link";
 
@@ -119,7 +120,7 @@ export default function IsacaCoursesGrid({
                     <p className="text-[13px] sm:text-[14px] flex gap-1.5 items-center">
                       Cohort Starts:{" "}
                       <span className="font-bold text-foreground">
-                        {course.cohortStarts || "Upcoming Batch"}
+                        {getNextCohortStartDate(course.cohortStarts)}
                       </span>
                     </p>
                   </div>

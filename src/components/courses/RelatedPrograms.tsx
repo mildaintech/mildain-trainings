@@ -1,5 +1,6 @@
 'use client';
 
+import { getNextCohortStartDate } from '@/lib/cohortDate';
 import React, { useEffect, useState, useRef, useMemo } from 'react';
 import Link from 'next/link';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
@@ -379,7 +380,7 @@ export default function RelatedPrograms({
                         <p className="text-[16px] sm:text-[18px] flex gap-1.5 items-center">
                           Cohort Starts:{' '}
                           <span className="font-bold text-foreground">
-                            {course.cohortStarts }
+                            {getNextCohortStartDate(course.cohortStarts)}
                           </span>
                         </p>
                       </div>
