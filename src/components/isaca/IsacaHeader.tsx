@@ -7,7 +7,6 @@ import { ChevronRight } from "lucide-react";
 interface IsacaHeaderProps {
   name: string;
   headerTitle?: string;
-  headerSubtitle?: string;
   description?: string;
   bannerImage?: string;
 }
@@ -15,7 +14,6 @@ interface IsacaHeaderProps {
 export default function IsacaHeader({
   name,
   headerTitle,
-  headerSubtitle,
   description,
   bannerImage,
 }: IsacaHeaderProps) {
@@ -66,11 +64,6 @@ export default function IsacaHeader({
             <span className="text-[13px] md:text-[14px] text-white font-semibold">{name}</span>
           </nav>
 
-          {headerSubtitle && (
-            <span className="text-[12px] md:text-[13px] font-semibold tracking-[0.22em] uppercase text-[#8fd4c8] mb-5">
-              {headerSubtitle}
-            </span>
-          )}
 
           <h1 className="text-[38px] sm:text-[46px] md:text-[54px] lg:text-[58px] font-extrabold leading-[1.12] tracking-tight mb-7 text-white">
             {leadText}
