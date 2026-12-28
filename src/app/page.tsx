@@ -48,11 +48,11 @@ export default async function Home() {
       <ExploreSection />
       <SkillupSection />
       <EnterpriseLogos />
+      <CareerBuildBanner />
       <AlumniVideoSection />
       <InsightsCarousel />
       <StickyBottomBar />
       <ScrollButton />
-          <CareerBuildBanner />
 </div>
   );
 }

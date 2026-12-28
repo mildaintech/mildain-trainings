@@ -82,7 +82,7 @@ export default async function IsacaCertificationCoursesPage() {
   return (
     <div className="w-full bg-white min-h-screen flex flex-col">
       <IsacaHeader
-        name="ISACA Certification Courses Overview"
+        name="ISACA Certification Courses"
         headerTitle="ISACA Certification Courses & Training"
         description="ISACA certifications are recognized worldwide and show employers that you can make useful strategic decisions. The ISACA Certification Training is designed for ambitious professionals seeking to move beyond technical work into senior leadership and high-impact roles. Earning one credential can strengthen your professional profile, support faster promotions, and improve your long-term earning potential. Flexible learning options help you fit training around a busy schedule."
       />
