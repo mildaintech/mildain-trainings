@@ -45,20 +45,37 @@ export async function POST(req: Request) {
 
     await connectToDatabase();
 
-    const newInquiry = await Inquiry.create({
-      fullName: body.fullName,
-      email: body.email,
-      phone: body.phone,
-      country: body.country,
-      message: body.message || '',
-    });
-
     let geo: Awaited<ReturnType<typeof resolveIpLocation>> = null;
     try {
       geo = await resolveIpLocation(guard.ip);
     } catch {}
 
     const resolvedCountry = (body.country || '').trim() || geo?.country || '';
+    const resolvedCourse =
+      typeof body.course === 'string' && body.course.trim()
+        ? body.course.trim()
+        : typeof body.inquiryType === 'string' && body.inquiryType.trim()
+          ? body.inquiryType.trim()
+          : 'Course Inquiry';
+
+    const newInquiry = await Inquiry.create({
+      fullName: body.fullName,
+      email: body.email,
+      phone: body.phone,
+      country: resolvedCountry,
+      company: body.company || '',
+      participants: body.participants || '',
+      batch: body.batch || '',
+      course: resolvedCourse,
+      inquiryType: resolvedCourse,
+      source: body.source || 'Website',
+      pageUrl,
+      landingUrl,
+      referrer,
+      ip: geo?.ip || guard.ip || '',
+      location: geo?.formatted || '',
+      message: body.message || '',
+    });
 
     let zohoSynced = false;
     try {
