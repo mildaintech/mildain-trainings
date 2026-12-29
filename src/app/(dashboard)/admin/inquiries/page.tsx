@@ -42,17 +42,32 @@ function buildName(r: Record<string, unknown>): string {
   return [first, last].filter(Boolean).join(" ").trim();
 }
 
+const GENERIC_LABELS = new Set([
+  "website",
+  "course inquiry",
+  "inquiry",
+  "general inquiry",
+  "contact inquiry",
+  "corporate inquiry",
+  "unknown",
+  "n/a",
+]);
+
+function isGenericLabel(val: string): boolean {
+  return !val || GENERIC_LABELS.has(val.trim().toLowerCase());
+}
+
 function formatSlugToTitle(raw: string): string {
   const cleaned = raw
     .trim()
     .split("?")[0]
     .split("#")[0]
     .replace(/\/+$/, "");
-  if (!cleaned) return "";
+  if (!cleaned || isGenericLabel(cleaned)) return "";
   const lastSegment = cleaned.includes("/")
     ? cleaned.substring(cleaned.lastIndexOf("/") + 1)
     : cleaned;
-  if (!lastSegment) return "";
+  if (!lastSegment || isGenericLabel(lastSegment)) return "";
   return lastSegment
     .replace(/[-_]+/g, " ")
     .replace(/\b\w/g, (ch) => ch.toUpperCase())
@@ -76,18 +91,16 @@ function buildCourse(r: Record<string, unknown>): string {
       r.pageName ||
       ""
   ).trim();
-  if (direct && direct.toLowerCase() !== "course inquiry") return direct;
+  if (!isGenericLabel(direct)) return direct;
 
   const urlSource = String(
     r.pageUrl || r.sourcePage || r.sourceUrl || r.referrer || r.url || r.page || ""
   ).trim();
   const fromUrl = formatSlugToTitle(urlSource);
-  if (fromUrl) return fromUrl;
+  if (!isGenericLabel(fromUrl)) return fromUrl;
 
   const fallbackType = String(r.inquiryType || r.subject || "").trim();
-  return fallbackType && fallbackType.toLowerCase() !== "course inquiry"
-    ? fallbackType
-    : "";
+  return !isGenericLabel(fallbackType) ? fallbackType : "";
 }
 
 function mapInquiry(r: Record<string, unknown>, idx: number): InquiryRecord {
@@ -230,7 +243,7 @@ export default function AdminInquiriesPage() {
         { header: "Name", value: (r) => r.name },
         { header: "Email", value: (r) => r.email },
         { header: "Phone", value: (r) => r.phone },
-        { header: "Course", value: (r) => r.course || r.sourcePage },
+        { header: "Course", value: (r) => r.course || "" },
         { header: "Company", value: (r) => r.company },
         { header: "Message", value: (r) => r.message },
       ]
@@ -287,7 +300,7 @@ export default function AdminInquiriesPage() {
       render: (item) => (
         <div className="min-w-[150px] leading-tight">
           <span className="inline-flex items-center rounded-md border border-slate-200 bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-900">
-            {item.course || item.sourcePage || "-"}
+            {item.course || "-"}
           </span>
         </div>
       ),
