@@ -18,7 +18,7 @@ export function downloadExcelXml<T>(
   rows: T[],
   columns: ExcelColumn<T>[]
 ): void {
-  const safeSheet = sheetName.replace(/[\\/?*[\]:]/g, "").slice(0, 31) || "Leads";
+  const safeSheet = sheetName.replace(/[\\/?*[\]:]/g, "").slice(0, 31) || "Inquiries";
 
   const headerCells = columns
     .map(
@@ -101,4 +101,48 @@ export function toIsoDateInput(offsetDays = 0): string {
   const mm = String(d.getMonth() + 1).padStart(2, "0");
   const dd = String(d.getDate()).padStart(2, "0");
   return `${yyyy}-${mm}-${dd}`;
+}
+
+export function formatDateTime(input?: string): { date: string; time: string } {
+  if (!input) return { date: "-", time: "" };
+  const d = new Date(input);
+  if (Number.isNaN(d.getTime())) return { date: String(input), time: "" };
+  return {
+    date: d.toLocaleDateString("en-IN", {
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+    }),
+    time: d.toLocaleTimeString("en-IN", {
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: true,
+    }),
+  };
+}
+
+export function extractRecords(data: unknown): Record<string, unknown>[] {
+  if (Array.isArray(data)) return data as Record<string, unknown>[];
+  if (data && typeof data === "object") {
+    const obj = data as Record<string, unknown>;
+    for (const key of [
+      "inquiries",
+      "corporateInquiries",
+      "contactInquiries",
+      "courseInquiries",
+      "items",
+      "leads",
+      "records",
+      "results",
+      "data",
+    ]) {
+      const val = obj[key];
+      if (Array.isArray(val)) return val as Record<string, unknown>[];
+      if (val && typeof val === "object") {
+        const nested = extractRecords(val);
+        if (nested.length > 0) return nested;
+      }
+    }
+  }
+  return [];
 }
