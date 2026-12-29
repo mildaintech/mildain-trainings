@@ -36,11 +36,11 @@ export default function AdminDataTable<T>({
   stickyHeader = false,
 }: AdminDataTableProps<T>) {
   return (
-    <div className="w-full overflow-hidden rounded-xl border border-border bg-background shadow-sm">
+    <div className="w-full overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
       <div className="w-full overflow-x-auto">
         <table className="w-full border-collapse text-sm">
           <thead
-            className={`border-b border-border bg-muted/70 ${
+            className={`border-b border-slate-200 bg-slate-100 ${
               stickyHeader ? "sticky top-0 z-10" : ""
             }`}
           >
@@ -48,7 +48,7 @@ export default function AdminDataTable<T>({
               {columns.map((col) => (
                 <th
                   key={col.key}
-                  className={`px-4 py-3.5 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground whitespace-nowrap ${alignClass(
+                  className={`px-3 py-2.5 text-[11px] font-bold uppercase tracking-wider text-slate-700 whitespace-nowrap ${alignClass(
                     col.align
                   )} ${col.widthClass || ""}`}
                 >
@@ -58,25 +58,25 @@ export default function AdminDataTable<T>({
             </tr>
           </thead>
 
-          <tbody className="divide-y divide-border/70">
+          <tbody className="divide-y divide-slate-200">
             {loading ? (
-              Array.from({ length: 6 }).map((_, rIdx) => (
-                <tr key={rIdx} className="bg-background">
+              Array.from({ length: 8 }).map((_, rIdx) => (
+                <tr key={rIdx} className="bg-white">
                   {columns.map((col) => (
-                    <td key={col.key} className="px-4 py-4">
-                      <div className="h-4 w-full max-w-[160px] rounded bg-muted animate-pulse" />
+                    <td key={col.key} className="px-3 py-2.5">
+                      <div className="h-3.5 w-full max-w-[160px] rounded bg-slate-200 animate-pulse" />
                     </td>
                   ))}
                 </tr>
               ))
             ) : rows.length === 0 ? (
               <tr>
-                <td colSpan={columns.length} className="px-6 py-14 text-center">
+                <td colSpan={columns.length} className="px-6 py-12 text-center">
                   <div className="mx-auto max-w-sm space-y-1">
-                    <p className="text-base font-semibold text-foreground font-sans">
+                    <p className="text-base font-semibold text-slate-900 font-sans">
                       {emptyTitle}
                     </p>
-                    <p className="text-sm text-muted-foreground font-sans">
+                    <p className="text-sm text-slate-600 font-sans">
                       {emptyDescription}
                     </p>
                   </div>
@@ -86,12 +86,12 @@ export default function AdminDataTable<T>({
               rows.map((row, rowIndex) => (
                 <tr
                   key={getRowKey(row, rowIndex)}
-                  className="bg-background transition-colors hover:bg-muted/40"
+                  className="bg-white transition-colors hover:bg-slate-50"
                 >
                   {columns.map((col) => (
                     <td
                       key={col.key}
-                      className={`px-4 py-3.5 align-middle text-foreground ${alignClass(
+                      className={`px-3 py-2 align-middle text-slate-900 ${alignClass(
                         col.align
                       )} ${col.widthClass || ""}`}
                     >
