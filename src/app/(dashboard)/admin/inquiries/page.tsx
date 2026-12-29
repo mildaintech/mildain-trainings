@@ -42,24 +42,52 @@ function buildName(r: Record<string, unknown>): string {
   return [first, last].filter(Boolean).join(" ").trim();
 }
 
+function formatSlugToTitle(raw: string): string {
+  const cleaned = raw
+    .trim()
+    .split("?")[0]
+    .split("#")[0]
+    .replace(/\/+$/, "");
+  if (!cleaned) return "";
+  const lastSegment = cleaned.includes("/")
+    ? cleaned.substring(cleaned.lastIndexOf("/") + 1)
+    : cleaned;
+  if (!lastSegment) return "";
+  return lastSegment
+    .replace(/[-_]+/g, " ")
+    .replace(/\b\w/g, (ch) => ch.toUpperCase())
+    .trim();
+}
+
 function buildCourse(r: Record<string, unknown>): string {
   const courseObj =
     r.course && typeof r.course === "object"
       ? (r.course as Record<string, unknown>)
       : null;
-  return String(
+  const direct = String(
     r.courseTitle ||
       r.courseName ||
-      r.pageName ||
-      r.program ||
-      r.training ||
       courseObj?.title ||
       courseObj?.name ||
       (typeof r.course === "string" ? r.course : "") ||
       r.courseSlug ||
-      r.categoryName ||
+      r.program ||
+      r.training ||
+      r.pageName ||
       ""
   ).trim();
+  if (direct && direct.toLowerCase() !== "course inquiry") return direct;
+
+  const urlSource = String(
+    r.pageUrl || r.sourcePage || r.sourceUrl || r.referrer || r.url || r.page || ""
+  ).trim();
+  const fromUrl = formatSlugToTitle(urlSource);
+  if (fromUrl) return fromUrl;
+
+  const fallbackType = String(r.inquiryType || r.subject || "").trim();
+  return fallbackType && fallbackType.toLowerCase() !== "course inquiry"
+    ? fallbackType
+    : "";
 }
 
 function mapInquiry(r: Record<string, unknown>, idx: number): InquiryRecord {
