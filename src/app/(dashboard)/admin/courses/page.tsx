@@ -14,7 +14,8 @@ import {
   ChevronRight,
   X,
   RotateCcw,
-} from "lucide-react";
+ExternalLink,
+  } from "lucide-react";
 import AdminDataTable, { AdminTableColumn } from "@/components/admin/AdminDataTable";
 
 interface Course {
@@ -288,12 +289,25 @@ export default function AdminCoursesPage() {
       key: "actions",
       label: "ACTIONS",
       align: "right",
-      widthClass: "w-28",
+      widthClass: "w-36",
       render: (course) => (
         <div className="inline-flex items-center justify-end gap-1.5">
+          {course.slug && (
+            <Link
+              href={`/courses/${course.slug}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={`View ${course.title}`}
+              title="Open live course URL"
+              className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-600 hover:text-white transition-colors"
+            >
+              <ExternalLink size={14} />
+            </Link>
+          )}
           <Link
             href={`/admin/courses/${course._id}`}
             aria-label={`Edit ${course.title}`}
+            title="Edit course"
             className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-600 hover:text-white transition-colors"
           >
             <Pencil size={14} />
@@ -301,6 +315,7 @@ export default function AdminCoursesPage() {
           <button
             type="button"
             aria-label={`Delete ${course.title}`}
+            title="Delete course"
             onClick={() => setDeleteTarget(course)}
             className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-red-200 bg-red-50 text-red-600 hover:bg-red-600 hover:text-white transition-colors cursor-pointer"
           >
