@@ -175,12 +175,11 @@ export default function AdminCorporateInquiriesPage() {
             return dt.time ? `${dt.date} ${dt.time}` : dt.date;
           },
         },
-        { header: "Company", value: (r) => r.company },
+        { header: "Company", value: (r) => r.company || r.name },
         { header: "Contact Name", value: (r) => r.name },
         { header: "Email", value: (r) => r.email },
         { header: "Phone", value: (r) => r.phone },
         { header: "Team Size", value: (r) => r.teamSize },
-        { header: "Topic", value: (r) => r.topic },
         { header: "Message", value: (r) => r.message },
       ]
     );
@@ -217,9 +216,9 @@ export default function AdminCorporateInquiriesPage() {
       key: "company",
       label: "COMPANY",
       render: (item) => (
-        <div className="leading-tight min-w-[150px]">
+        <div className="leading-tight min-w-[160px]">
           <span className="font-semibold text-slate-900 block">
-            {item.company || "-"}
+            {item.company || item.name || "-"}
           </span>
           {item.teamSize && (
             <span className="text-[11px] text-slate-600">Team: {item.teamSize}</span>
@@ -232,7 +231,9 @@ export default function AdminCorporateInquiriesPage() {
       label: "CONTACT",
       render: (item) => (
         <div className="min-w-[180px] leading-tight">
-          <span className="font-semibold text-slate-900 block">{item.name || "-"}</span>
+          {item.company && item.name && item.company !== item.name && (
+            <span className="font-semibold text-slate-900 block">{item.name}</span>
+          )}
           {item.email && (
             <span className="text-xs text-slate-600 block break-all">{item.email}</span>
           )}
@@ -240,15 +241,6 @@ export default function AdminCorporateInquiriesPage() {
             <span className="text-xs text-blue-700 font-medium block">{item.phone}</span>
           )}
         </div>
-      ),
-    },
-    {
-      key: "topic",
-      label: "TOPIC",
-      render: (item) => (
-        <span className="text-xs font-medium text-slate-900 whitespace-nowrap">
-          {item.topic || "-"}
-        </span>
       ),
     },
     {
@@ -347,7 +339,7 @@ export default function AdminCorporateInquiriesPage() {
                 setSearch(e.target.value);
                 setPage(1);
               }}
-              placeholder="Search company, name, email, phone, or topic..."
+              placeholder="Search company, email, phone, or message..."
               className="w-full rounded-lg border border-slate-300 bg-white pl-9 pr-3 py-1.5 text-sm text-slate-900 placeholder:text-slate-500 outline-none focus:ring-2 focus:ring-blue-500"
             />
           </div>
