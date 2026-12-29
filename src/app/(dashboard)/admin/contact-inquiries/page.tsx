@@ -170,36 +170,36 @@ export default function AdminContactInquiriesPage() {
 
       <div className="bg-card border border-border rounded-xl shadow-sm overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse">
-            <thead>
+          <table className="w-full border-collapse text-sm">
+            <thead className="border-b border-slate-200 bg-slate-100 text-[11px] font-bold uppercase tracking-wider text-slate-700">
               <tr className="border-b border-border bg-muted/40 text-xs font-semibold uppercase text-muted-foreground">
-                <th className="py-3.5 px-4">Date</th>
-                <th className="py-3.5 px-4">Full Name</th>
-                <th className="py-3.5 px-4">Contact Info</th>
-                <th className="py-3.5 px-4">Country</th>
-                <th className="py-3.5 px-4">Subject</th>
-                <th className="py-3.5 px-4">Message</th>
-                <th className="py-3.5 px-4">Source</th>
-                <th className="py-3.5 px-4 text-right">Action</th>
+                <th className="px-3 py-2.5 text-left whitespace-nowrap">Date</th>
+                <th className="px-3 py-2.5 text-left whitespace-nowrap">Full Name</th>
+                <th className="px-3 py-2.5 text-left whitespace-nowrap">Contact Info</th>
+                <th className="px-3 py-2.5 text-left whitespace-nowrap">Country</th>
+                <th className="px-3 py-2.5 text-left whitespace-nowrap">Subject</th>
+                <th className="px-3 py-2.5 text-left whitespace-nowrap">Message</th>
+                <th className="px-3 py-2.5 text-left whitespace-nowrap">Source</th>
+                <th className="px-3 py-2.5 text-left whitespace-nowrap">Action</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-border text-sm">
+            <tbody className="divide-y divide-slate-200 bg-white">
               {loading ? (
                 <tr>
-                  <td colSpan={8} className="py-12 text-center text-muted-foreground">
+                  <td colSpan={8} className="px-3 py-2 align-middle text-slate-900">
                     Loading contact inquiries...
                   </td>
                 </tr>
               ) : filteredInquiries.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="py-12 text-center text-muted-foreground">
+                  <td colSpan={8} className="px-3 py-2 align-middle text-slate-900">
                     No contact inquiries found.
                   </td>
                 </tr>
               ) : (
                 filteredInquiries.map((item) => (
                   <tr key={item._id} className="hover:bg-muted/20 transition-colors align-top">
-                    <td className="py-3.5 px-4 whitespace-nowrap text-xs text-muted-foreground">
+                    <td className="px-3 py-2 align-middle text-slate-900">
                       {item.createdAt
                         ? new Date(item.createdAt).toLocaleString('en-IN', {
                             day: '2-digit',
@@ -210,10 +210,10 @@ export default function AdminContactInquiriesPage() {
                           })
                         : '-'}
                     </td>
-                    <td className="py-3.5 px-4 font-semibold text-foreground whitespace-nowrap">
+                    <td className="px-3 py-2 align-middle text-slate-900">
                       {item.fullName}
                     </td>
-                    <td className="py-3.5 px-4 space-y-1">
+                    <td className="px-3 py-2 align-middle text-slate-900">
                       <a
                         href={`mailto:${item.email}`}
                         className="flex items-center gap-1.5 text-primary hover:underline text-xs"
@@ -229,26 +229,26 @@ export default function AdminContactInquiriesPage() {
                         {item.phone}
                       </a>
                     </td>
-                    <td className="py-3.5 px-4 whitespace-nowrap">
+                    <td className="px-3 py-2 align-middle text-slate-900">
                       <span className="inline-flex items-center gap-1 text-xs text-foreground/80">
                         <Globe className="w-3.5 h-3.5 text-muted-foreground" />
                         {item.country || 'N/A'}
                       </span>
                     </td>
-                    <td className="py-3.5 px-4 whitespace-nowrap">
+                    <td className="px-3 py-2 align-middle text-slate-900">
                       <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-primary/10 text-primary">
                         {item.subject || 'General'}
                       </span>
                     </td>
-                    <td className="py-3.5 px-4 max-w-[320px]">
+                    <td className="px-3 py-2 align-middle text-slate-900">
                       <p className="text-xs text-foreground/80 whitespace-pre-wrap break-words mb-0">
                         {item.message || '-'}
                       </p>
                     </td>
-                    <td className="py-3.5 px-4 whitespace-nowrap text-xs text-muted-foreground">
+                    <td className="px-3 py-2 align-middle text-slate-900">
                       {item.source || 'Contact Us Page'}
                     </td>
-                    <td className="py-3.5 px-4 text-right whitespace-nowrap">
+                    <td className="px-3 py-2 align-middle text-slate-900">
                       <button
                         type="button"
                         onClick={() => handleDelete(item._id)}

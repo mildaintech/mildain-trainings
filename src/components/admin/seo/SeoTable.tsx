@@ -79,34 +79,34 @@ export default function SeoTable({ pageList, loading, onOpenForm }: SeoTableProp
           </div>
 
           <div className="overflow-x-auto min-h-[400px]">
-            <table className="w-full text-left border-collapse">
-              <thead>
+            <table className="w-full border-collapse text-sm">
+              <thead className="border-b border-slate-200 bg-slate-100 text-[11px] font-bold uppercase tracking-wider text-slate-700">
                 <tr className="bg-white border-b border-gray-200 text-[11px] font-bold uppercase text-gray-500 tracking-wider">
-                  <th className="p-4 w-[35%]">Page Name</th>
-                  <th className="p-4 w-[35%]">URL Path</th>
-                  <th className="p-4 w-[15%]">SEO Status</th>
-                  <th className="p-4 w-[15%] text-right">Actions</th>
+                  <th className="px-3 py-2.5 text-left whitespace-nowrap">Page Name</th>
+                  <th className="px-3 py-2.5 text-left whitespace-nowrap">URL Path</th>
+                  <th className="px-3 py-2.5 text-left whitespace-nowrap">SEO Status</th>
+                  <th className="px-3 py-2.5 text-left whitespace-nowrap">Actions</th>
                 </tr>
               </thead>
-              <tbody>
+              <tbody className="divide-y divide-slate-200 bg-white">
                 {currentData.length === 0 ? (
                   <tr>
-                    <td colSpan={4} className="p-12 text-center text-gray-500 text-[13px]">
+                    <td colSpan={4} className="px-3 py-2 align-middle text-slate-900">
                       No pages found for this category.
                     </td>
                   </tr>
                 ) : (
                   currentData.map((item, index) => (
                     <tr key={index} className="border-b border-gray-100 hover:bg-gray-50/80 transition-colors group">
-                      <td className="p-4">
+                      <td className="px-3 py-2 align-middle text-slate-900">
                         <div className="font-bold text-[13px] text-gray-900">{item.pageName}</div>
                       </td>
-                      <td className="p-4">
+                      <td className="px-3 py-2 align-middle text-slate-900">
                         <div className="text-[13px] text-gray-500 font-mono bg-gray-100/50 px-2 py-1 rounded-sm inline-block">
                           {item.pageUrl}
                         </div>
                       </td>
-                      <td className="p-4">
+                      <td className="px-3 py-2 align-middle text-slate-900">
                         {item.hasSeo ? (
                           <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold bg-green-50 text-green-700 border border-green-200 shadow-sm">
                             <CheckCircle size={12} /> CONFIGURED
@@ -117,7 +117,7 @@ export default function SeoTable({ pageList, loading, onOpenForm }: SeoTableProp
                           </span>
                         )}
                       </td>
-                      <td className="p-4 text-right">
+                      <td className="px-3 py-2 align-middle text-slate-900">
                         <button 
                           onClick={() => onOpenForm(item)} 
                           className="inline-flex items-center gap-1.5 text-[12px] font-bold px-3 py-1.5 bg-white border border-gray-200 text-gray-700 hover:bg-gray-900 hover:text-white hover:border-gray-900 rounded-sm transition-all shadow-sm group-hover:shadow-md"

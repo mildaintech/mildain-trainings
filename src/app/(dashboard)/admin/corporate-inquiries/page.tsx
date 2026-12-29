@@ -54,29 +54,29 @@ export default function AdminCorporateInquiries() {
         </div>
 
         <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse">
-            <thead>
+          <table className="w-full border-collapse text-sm">
+            <thead className="border-b border-slate-200 bg-slate-100 text-[11px] font-bold uppercase tracking-wider text-slate-700">
               <tr className="bg-[#f8f9fa] border-b border-gray-100 text-xs font-semibold text-gray-500 uppercase tracking-wider">
-                <th className="p-4 md:p-6">Client Details</th>
-                <th className="p-4 md:p-6">Contact Info</th>
-                <th className="p-4 md:p-6">Country</th>
-                <th className="p-4 md:p-6 min-w-[200px]">Message</th>
-                <th className="p-4 md:p-6">Date & Time</th>
+                <th className="px-3 py-2.5 text-left whitespace-nowrap">Client Details</th>
+                <th className="px-3 py-2.5 text-left whitespace-nowrap">Contact Info</th>
+                <th className="px-3 py-2.5 text-left whitespace-nowrap">Country</th>
+                <th className="px-3 py-2.5 text-left whitespace-nowrap">Message</th>
+                <th className="px-3 py-2.5 text-left whitespace-nowrap">Date & Time</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-100">
+            <tbody className="divide-y divide-slate-200 bg-white">
               {loading ? (
                 <tr>
-                  <td colSpan={5} className="p-8 text-center text-gray-500">Loading inquiries...</td>
+                  <td colSpan={5} className="px-3 py-2 align-middle text-slate-900">Loading inquiries...</td>
                 </tr>
               ) : filteredInquiries.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="p-8 text-center text-gray-500">No corporate inquiries found.</td>
+                  <td colSpan={5} className="px-3 py-2 align-middle text-slate-900">No corporate inquiries found.</td>
                 </tr>
               ) : (
                 filteredInquiries.map((inquiry) => (
                   <tr key={inquiry._id} className="hover:bg-gray-50/50 transition-colors">
-                    <td className="p-4 md:p-6">
+                    <td className="px-3 py-2 align-middle text-slate-900">
                       <div className="flex items-center gap-3">
                         <div className="w-10 h-10 rounded-full bg-[#1e293b] text-white flex items-center justify-center font-bold text-sm shrink-0">
                           {inquiry.fullName?.substring(0, 2).toUpperCase()}
@@ -84,7 +84,7 @@ export default function AdminCorporateInquiries() {
                         <span className="font-semibold text-gray-900 text-sm">{inquiry.fullName}</span>
                       </div>
                     </td>
-                    <td className="p-4 md:p-6">
+                    <td className="px-3 py-2 align-middle text-slate-900">
                       <div className="flex flex-col gap-1.5">
                         <div className="flex items-center gap-2 text-gray-600 text-sm">
                           <Mail className="w-3.5 h-3.5" />
@@ -96,16 +96,16 @@ export default function AdminCorporateInquiries() {
                         </div>
                       </div>
                     </td>
-                    <td className="p-4 md:p-6">
+                    <td className="px-3 py-2 align-middle text-slate-900">
                       <div className="flex items-center gap-2 text-gray-600 text-sm bg-gray-50 w-fit px-3 py-1 rounded-full border border-gray-200">
                         <MapPin className="w-3.5 h-3.5" />
                         {inquiry.country || "-"}
                       </div>
                     </td>
-                    <td className="p-4 md:p-6">
+                    <td className="px-3 py-2 align-middle text-slate-900">
                       <p className="text-sm text-gray-600 line-clamp-2">{inquiry.message || "-"}</p>
                     </td>
-                    <td className="p-4 md:p-6">
+                    <td className="px-3 py-2 align-middle text-slate-900">
                       <div className="flex items-center gap-2 text-gray-500 text-sm whitespace-nowrap">
                         <Calendar className="w-3.5 h-3.5" />
                         {new Date(inquiry.createdAt).toLocaleString('en-US', {

@@ -52,37 +52,37 @@ export default function AdminUsersPage() {
       </div>
 
       <div className="bg-white border border-slate-200 rounded-lg shadow-sm overflow-hidden">
-        <table className="w-full text-left border-collapse">
-          <thead>
+        <table className="w-full border-collapse text-sm">
+          <thead className="border-b border-slate-200 bg-slate-100 text-[11px] font-bold uppercase tracking-wider text-slate-700">
             <tr className="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-600 uppercase tracking-wider">
-              <th className="px-6 py-4">Name</th>
-              <th className="px-6 py-4">Email</th>
-              <th className="px-6 py-4">Role</th>
-              <th className="px-6 py-4">Registration Date</th>
+              <th className="px-3 py-2.5 text-left whitespace-nowrap">Name</th>
+              <th className="px-3 py-2.5 text-left whitespace-nowrap">Email</th>
+              <th className="px-3 py-2.5 text-left whitespace-nowrap">Role</th>
+              <th className="px-3 py-2.5 text-left whitespace-nowrap">Registration Date</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-200">
+          <tbody className="divide-y divide-slate-200 bg-white">
             {loading ? (
-              <tr><td colSpan={4} className="px-6 py-8 text-center text-slate-500">Loading...</td></tr>
+              <tr><td colSpan={4} className="px-3 py-2 align-middle text-slate-900">Loading...</td></tr>
             ) : filteredUsers.length === 0 ? (
-              <tr><td colSpan={4} className="px-6 py-8 text-center text-slate-500">No students found.</td></tr>
+              <tr><td colSpan={4} className="px-3 py-2 align-middle text-slate-900">No students found.</td></tr>
             ) : (
               filteredUsers.map((user, index) => (
                 <tr key={index} className="hover:bg-slate-50">
-                  <td className="px-6 py-4 font-medium text-slate-900 flex items-center gap-3">
+                  <td className="px-3 py-2 align-middle text-slate-900">
                     <UserIcon className="w-4 h-4 text-slate-400" />
                     {user.name}
                   </td>
-                  <td className="px-6 py-4 text-slate-600 flex items-center gap-2">
+                  <td className="px-3 py-2 align-middle text-slate-900">
                     <Mail className="w-4 h-4 text-slate-400" />
                     {user.email}
                   </td>
-                  <td className="px-6 py-4">
+                  <td className="px-3 py-2 align-middle text-slate-900">
                     <span className="px-2.5 py-1 rounded-full text-[11px] font-medium bg-blue-50 text-blue-700 border border-blue-200">
                       {user.role}
                     </span>
                   </td>
-                  <td className="px-6 py-4 text-slate-600 flex items-center gap-2">
+                  <td className="px-3 py-2 align-middle text-slate-900">
                     <Calendar className="w-4 h-4 text-slate-400" />
                     {new Date(user.createdAt).toLocaleDateString()}
                   </td>

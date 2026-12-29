@@ -84,30 +84,30 @@ export default function AdminInquiriesPage() {
 
       <div className="bg-white border border-slate-200 rounded-lg shadow-sm overflow-hidden flex flex-col flex-grow">
         <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse">
-            <thead>
+          <table className="w-full border-collapse text-sm">
+            <thead className="border-b border-slate-200 bg-slate-100 text-[11px] font-bold uppercase tracking-wider text-slate-700">
               <tr className="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-600 uppercase tracking-wider">
-                <th className="px-6 py-4 whitespace-nowrap">Student Details</th>
-                <th className="px-6 py-4 whitespace-nowrap">Contact Info</th>
-                <th className="px-6 py-4 whitespace-nowrap">Country</th>
-                <th className="px-6 py-4 whitespace-nowrap w-[200px]">Message</th>
-                <th className="px-6 py-4 whitespace-nowrap">Date & Time</th>
+                <th className="px-3 py-2.5 text-left whitespace-nowrap">Student Details</th>
+                <th className="px-3 py-2.5 text-left whitespace-nowrap">Contact Info</th>
+                <th className="px-3 py-2.5 text-left whitespace-nowrap">Country</th>
+                <th className="px-3 py-2.5 text-left whitespace-nowrap">Message</th>
+                <th className="px-3 py-2.5 text-left whitespace-nowrap">Date & Time</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-200">
+            <tbody className="divide-y divide-slate-200 bg-white">
               {loading ? (
                 Array.from({ length: 5 }).map((_, idx) => (
                   <tr key={idx} className="animate-pulse">
-                    <td className="px-6 py-4"><div className="flex items-center gap-3"><div className="w-9 h-9 bg-slate-200 rounded-full"></div><div className="h-4 bg-slate-200 rounded w-24"></div></div></td>
-                    <td className="px-6 py-4"><div className="h-4 bg-slate-200 rounded w-32 mb-2"></div><div className="h-3 bg-slate-100 rounded w-24"></div></td>
-                    <td className="px-6 py-4"><div className="h-5 bg-slate-200 rounded-full w-20"></div></td>
-                    <td className="px-6 py-4"><div className="h-4 bg-slate-200 rounded w-full"></div></td>
-                    <td className="px-6 py-4"><div className="h-4 bg-slate-200 rounded w-24"></div></td>
+                    <td className="px-3 py-2 align-middle text-slate-900"><div className="flex items-center gap-3"><div className="w-9 h-9 bg-slate-200 rounded-full"></div><div className="h-4 bg-slate-200 rounded w-24"></div></div></td>
+                    <td className="px-3 py-2 align-middle text-slate-900"><div className="h-4 bg-slate-200 rounded w-32 mb-2"></div><div className="h-3 bg-slate-100 rounded w-24"></div></td>
+                    <td className="px-3 py-2 align-middle text-slate-900"><div className="h-5 bg-slate-200 rounded-full w-20"></div></td>
+                    <td className="px-3 py-2 align-middle text-slate-900"><div className="h-4 bg-slate-200 rounded w-full"></div></td>
+                    <td className="px-3 py-2 align-middle text-slate-900"><div className="h-4 bg-slate-200 rounded w-24"></div></td>
                   </tr>
                 ))
               ) : currentInquiries.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="px-6 py-16 text-center">
+                  <td colSpan={5} className="px-3 py-2 align-middle text-slate-900">
                     <div className="flex flex-col items-center justify-center">
                       <div className="w-16 h-16 bg-slate-50 rounded-full flex items-center justify-center mb-4">
                         <Inbox className="h-8 w-8 text-slate-400" />
@@ -120,7 +120,7 @@ export default function AdminInquiriesPage() {
               ) : (
                 currentInquiries.map((item, index) => (
                   <tr key={index} className="hover:bg-slate-50 transition-colors">
-                    <td className="px-6 py-4">
+                    <td className="px-3 py-2 align-middle text-slate-900">
                       <div className="flex items-center gap-3">
                         <div className="w-9 h-9 rounded-full bg-slate-800 flex items-center justify-center text-white font-semibold text-xs shadow-sm shrink-0">
                           {getInitials(item.fullName)}
@@ -131,7 +131,7 @@ export default function AdminInquiriesPage() {
                       </div>
                     </td>
                     
-                    <td className="px-6 py-4">
+                    <td className="px-3 py-2 align-middle text-slate-900">
                       <div className="flex flex-col gap-1.5">
                         <div className="flex items-center gap-2 group/copy">
                           <Mail className="w-3.5 h-3.5 text-slate-400 shrink-0" />
@@ -150,7 +150,7 @@ export default function AdminInquiriesPage() {
                       </div>
                     </td>
                     
-                    <td className="px-6 py-4">
+                    <td className="px-3 py-2 align-middle text-slate-900">
                       {item.country ? (
                         <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium bg-slate-100 text-slate-700 border border-slate-200">
                           <MapPin className="w-3 h-3" />
@@ -161,13 +161,13 @@ export default function AdminInquiriesPage() {
                       )}
                     </td>
                     
-                    <td className="px-6 py-4">
+                    <td className="px-3 py-2 align-middle text-slate-900">
                       <p className="text-sm text-slate-700 max-w-[200px] truncate cursor-pointer" title={item.message || "No message provided"}>
                         {item.message || <span className="text-slate-400 italic">No message provided</span>}
                       </p>
                     </td>
                     
-                    <td className="px-6 py-4">
+                    <td className="px-3 py-2 align-middle text-slate-900">
                       <div className="flex items-center gap-2 text-sm text-slate-600 whitespace-nowrap">
                         <Calendar className="w-3.5 h-3.5 shrink-0 text-slate-400" />
                         {formatDate(item.createdAt)}

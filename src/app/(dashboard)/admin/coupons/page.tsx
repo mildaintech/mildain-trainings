@@ -208,23 +208,23 @@ export default function AdminCoupons() {
 
       <div className="bg-white border border-gray-300 rounded-2xl overflow-hidden shadow-sm">
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm">
-            <thead>
+          <table className="w-full border-collapse text-sm">
+            <thead className="border-b border-slate-200 bg-slate-100 text-[11px] font-bold uppercase tracking-wider text-slate-700">
               <tr className="bg-gray-50 border-b border-gray-300">
-                <th className="px-6 py-4 text-[11px] font-semibold text-gray-700 uppercase tracking-wider w-12">#</th>
-                <th className="px-6 py-4 text-[11px] font-semibold text-gray-700 uppercase tracking-wider">Status</th>
-                <th className="px-6 py-4 text-[11px] font-semibold text-gray-700 uppercase tracking-wider">Coupon Code</th>
-                <th className="px-6 py-4 text-[11px] font-semibold text-gray-700 uppercase tracking-wider">Theme</th>
-                <th className="px-6 py-4 text-[11px] font-semibold text-gray-700 uppercase tracking-wider">Banner Content</th>
-                <th className="px-6 py-4 text-[11px] font-semibold text-gray-700 uppercase tracking-wider text-right">Action</th>
+                <th className="px-3 py-2.5 text-left whitespace-nowrap">#</th>
+                <th className="px-3 py-2.5 text-left whitespace-nowrap">Status</th>
+                <th className="px-3 py-2.5 text-left whitespace-nowrap">Coupon Code</th>
+                <th className="px-3 py-2.5 text-left whitespace-nowrap">Theme</th>
+                <th className="px-3 py-2.5 text-left whitespace-nowrap">Banner Content</th>
+                <th className="px-3 py-2.5 text-left whitespace-nowrap">Action</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-50">
+            <tbody className="divide-y divide-slate-200 bg-white">
               {coupons.length > 0 ? coupons.map((coupon, index) => (
                 <tr key={coupon._id} className="hover:bg-blue-50/40 transition-colors">
-                  <td className="px-6 py-4 text-gray-700 text-xs font-medium">{index + 1}</td>
+                  <td className="px-3 py-2 align-middle text-slate-900">{index + 1}</td>
                   
-                  <td className="px-6 py-4">
+                  <td className="px-3 py-2 align-middle text-slate-900">
                     <div className="flex items-center gap-2.5">
                       <label className="relative inline-flex items-center cursor-pointer scale-90">
                         <input 
@@ -241,7 +241,7 @@ export default function AdminCoupons() {
                     </div>
                   </td>
 
-                  <td className="px-6 py-4">
+                  <td className="px-3 py-2 align-middle text-slate-900">
                     <div className="flex flex-col gap-1 items-start">
                       <span className="font-semibold text-gray-800">{coupon.code}</span>
                       <span className="text-[10px] font-bold text-blue-600 bg-blue-50 px-2 py-0.5 rounded-md w-fit border border-blue-100">
@@ -250,20 +250,20 @@ export default function AdminCoupons() {
                     </div>
                   </td>
                   
-                  <td className="px-6 py-4">
+                  <td className="px-3 py-2 align-middle text-slate-900">
                     <span className="capitalize text-[11px] font-semibold text-gray-700 bg-gray-100 px-2.5 py-1 rounded-md border border-gray-200">
                       {coupon.themeType || 'default'}
                     </span>
                   </td>
                   
-                  <td className="px-6 py-4">
+                  <td className="px-3 py-2 align-middle text-slate-900">
                     <div className="flex flex-col">
                       <span className="text-[13px] font-semibold text-gray-800">{coupon.bannerTitle}</span>
                       <span className="text-[11px] text-gray-500 mt-0.5 truncate max-w-[200px]">{coupon.bannerSubtext}</span>
                     </div>
                   </td>
                   
-                  <td className="px-6 py-4 text-right">
+                  <td className="px-3 py-2 align-middle text-slate-900">
                     <div className="flex justify-end items-center">
                       <button 
                         onClick={() => handleDelete(coupon._id)}
@@ -277,7 +277,7 @@ export default function AdminCoupons() {
                 </tr>
               )) : (
                 <tr>
-                  <td colSpan={6} className="px-6 py-16 text-center text-sm text-gray-400">
+                  <td colSpan={6} className="px-3 py-2 align-middle text-slate-900">
                     No promotional banners found. Create your first campaign above.
                   </td>
                 </tr>
