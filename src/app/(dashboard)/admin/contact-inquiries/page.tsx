@@ -1,271 +1,481 @@
-'use client';
+﻿"use client";
 
-import React, { useState, useEffect, useMemo } from 'react';
-import { Search, Trash2, Download, RefreshCw, Mail, Phone, Globe } from 'lucide-react';
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import {
+  Search,
+  Trash2,
+  Download,
+  MessageSquare,
+  Calendar,
+  X,
+} from "lucide-react";
+import AdminDataTable, {
+  AdminTableColumn,
+  AdminPaginationBar,
+  AdminDeleteUndoToast,
+} from "@/components/admin/AdminDataTable";
+import {
+  downloadExcelXml,
+  isWithinDateRange,
+  toIsoDateInput,
+} from "@/lib/adminExcelExport";
 
 interface ContactInquiryItem {
   _id: string;
-  fullName: string;
-  email: string;
-  phone: string;
-  country?: string;
+  name?: string;
+  email?: string;
+  phone?: string;
   subject?: string;
   message?: string;
-  source?: string;
   createdAt?: string;
 }
 
-export default function AdminContactInquiriesPage() {
-  const [inquiries, setInquiries] = useState<ContactInquiryItem[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [searchQuery, setSearchQuery] = useState('');
-  const [subjectFilter, setSubjectFilter] = useState('ALL');
-  const [deletingId, setDeletingId] = useState<string | null>(null);
+interface PendingDelete {
+  item: ContactInquiryItem;
+  index: number;
+}
 
-  const fetchInquiries = async () => {
-    setLoading(true);
-    try {
-      const res = await fetch('/api/contact-inquiries', { cache: 'no-store' });
-      const data = res.ok ? await res.json() : [];
-      setInquiries(Array.isArray(data) ? data : data.data || []);
-    } catch {
-      setInquiries([]);
-    } finally {
-      setLoading(false);
+function normalizeList(data: unknown): ContactInquiryItem[] {
+  if (Array.isArray(data)) return data as ContactInquiryItem[];
+  if (data && typeof data === "object") {
+    const obj = data as Record<string, unknown>;
+    for (const key of ["inquiries", "data", "items", "leads"]) {
+      if (Array.isArray(obj[key])) return obj[key] as ContactInquiryItem[];
     }
-  };
+  }
+  return [];
+}
+
+export default function AdminContactInquiriesPage() {
+  const [items, setItems] = useState<ContactInquiryItem[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [search, setSearch] = useState("");
+  const [fromDate, setFromDate] = useState("");
+  const [toDate, setToDate] = useState("");
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(25);
+  const [deleteTarget, setDeleteTarget] = useState<ContactInquiryItem | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<PendingDelete | null>(null);
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
-    fetchInquiries();
+    let active = true;
+    async function load() {
+      try {
+        const res = await fetch("/api/contact-inquiries");
+        if (res.ok) {
+          const data = await res.json();
+          if (active) setItems(normalizeList(data));
+        }
+      } catch (err) {
+        console.error("Failed to fetch contact inquiries:", err);
+      } finally {
+        if (active) setLoading(false);
+      }
+    }
+    load();
+    return () => {
+      active = false;
+    };
   }, []);
 
-  const subjects = useMemo(() => {
-    const set = new Set<string>();
-    inquiries.forEach((item) => {
-      if (item.subject) set.add(item.subject);
-    });
-    return Array.from(set);
-  }, [inquiries]);
+  useEffect(() => {
+    return () => {
+      if (timerRef.current) clearTimeout(timerRef.current);
+    };
+  }, []);
 
-  const filteredInquiries = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    return inquiries.filter((item) => {
-      const matchesSubject =
-        subjectFilter === 'ALL' || (item.subject || '') === subjectFilter;
-      if (!matchesSubject) return false;
-      if (!q) return true;
-
-      return (
-        (item.fullName || '').toLowerCase().includes(q) ||
-        (item.email || '').toLowerCase().includes(q) ||
-        (item.phone || '').toLowerCase().includes(q) ||
-        (item.country || '').toLowerCase().includes(q) ||
-        (item.subject || '').toLowerCase().includes(q) ||
-        (item.message || '').toLowerCase().includes(q)
-      );
-    });
-  }, [inquiries, searchQuery, subjectFilter]);
-
-  const handleDelete = async (id: string) => {
-    const confirmed = window.confirm('Are you sure you want to delete this inquiry?');
-    if (!confirmed) return;
-
-    setDeletingId(id);
+  const commitDelete = async (id: string) => {
     try {
-      const res = await fetch(`/api/contact-inquiries?id=${id}`, {
-        method: 'DELETE',
+      await fetch(`/api/contact-inquiries?id=${encodeURIComponent(id)}`, {
+        method: "DELETE",
       });
-      if (res.ok) {
-        setInquiries((prev) => prev.filter((item) => item._id !== id));
-      }
-    } finally {
-      setDeletingId(null);
+    } catch (err) {
+      console.error("Failed to delete contact inquiry:", err);
     }
   };
 
-  const handleExportCsv = () => {
-    const headers = ['Date', 'Full Name', 'Email', 'Phone', 'Country', 'Subject', 'Message', 'Source'];
-    const rows = filteredInquiries.map((item) => [
-      item.createdAt ? new Date(item.createdAt).toLocaleString('en-IN') : '',
-      item.fullName || '',
-      item.email || '',
-      item.phone || '',
-      item.country || '',
-      item.subject || '',
-      (item.message || '').replace(/\r?\n|\r/g, ' '),
-      item.source || 'Contact Us Page',
-    ]);
+  const handleConfirmDelete = async () => {
+    if (!deleteTarget) return;
+    if (timerRef.current && pendingDelete) {
+      clearTimeout(timerRef.current);
+      await commitDelete(pendingDelete.item._id);
+    }
+    const index = items.findIndex((i) => i._id === deleteTarget._id);
+    const target = deleteTarget;
+    setItems((prev) => prev.filter((i) => i._id !== target._id));
+    setDeleteTarget(null);
+    setPendingDelete({ item: target, index: index >= 0 ? index : 0 });
 
-    const csvContent =
-      'data:text/csv;charset=utf-8,' +
-      [headers, ...rows]
-        .map((row) => row.map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(','))
-        .join('\n');
-
-    const encodedUri = encodeURI(csvContent);
-    const link = document.createElement('a');
-    link.setAttribute('href', encodedUri);
-    link.setAttribute('download', `contact-inquiries-${new Date().toISOString().slice(0, 10)}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+    timerRef.current = setTimeout(async () => {
+      await commitDelete(target._id);
+      setPendingDelete(null);
+      timerRef.current = null;
+    }, 6000);
   };
 
-  return (
-    <div className="p-6 max-w-[1440px] mx-auto space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-foreground">Contact Us Inquiries</h1>
-          <p className="text-sm text-muted-foreground mt-1">
-            Total {filteredInquiries.length} {filteredInquiries.length === 1 ? 'submission' : 'submissions'}
-          </p>
-        </div>
+  const handleUndo = () => {
+    if (!pendingDelete) return;
+    if (timerRef.current) {
+      clearTimeout(timerRef.current);
+      timerRef.current = null;
+    }
+    setItems((prev) => {
+      if (prev.some((i) => i._id === pendingDelete.item._id)) return prev;
+      const next = [...prev];
+      next.splice(Math.min(pendingDelete.index, next.length), 0, pendingDelete.item);
+      return next;
+    });
+    setPendingDelete(null);
+  };
 
-        <div className="flex items-center gap-3">
-          <button
-            type="button"
-            onClick={fetchInquiries}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-border bg-card text-sm font-medium hover:bg-muted transition-colors cursor-pointer"
-          >
-            <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
-            Refresh
-          </button>
-          <button
-            type="button"
-            onClick={handleExportCsv}
-            disabled={filteredInquiries.length === 0}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:opacity-90 transition-opacity disabled:opacity-50 cursor-pointer"
-          >
-            <Download className="w-4 h-4" />
-            Export CSV
-          </button>
-        </div>
-      </div>
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return items.filter((item) => {
+      if (!isWithinDateRange(item.createdAt, fromDate, toDate)) return false;
+      if (!q) return true;
+      return (
+        (item.name || "").toLowerCase().includes(q) ||
+        (item.email || "").toLowerCase().includes(q) ||
+        (item.subject || "").toLowerCase().includes(q) ||
+        (item.message || "").toLowerCase().includes(q)
+      );
+    });
+  }, [items, search, fromDate, toDate]);
 
-      <div className="flex flex-col sm:flex-row gap-3">
-        <div className="relative flex-1">
-          <Search className="w-4 h-4 text-muted-foreground absolute left-3.5 top-1/2 -translate-y-1/2" />
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search by name, email, phone, country, subject, or message..."
-            className="w-full pl-10 pr-4 py-2.5 rounded-lg border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
-          />
-        </div>
+  const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
+  const safePage = Math.min(page, totalPages);
+  const paginated = filtered.slice((safePage - 1) * pageSize, safePage * pageSize);
 
-        <select
-          value={subjectFilter}
-          onChange={(e) => setSubjectFilter(e.target.value)}
-          className="px-4 py-2.5 rounded-lg border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
+  const handleExport = () => {
+    const suffix =
+      fromDate || toDate ? `${fromDate || "start"}_to_${toDate || "end"}` : "all";
+    downloadExcelXml(
+      `contact-inquiries-${suffix}.xls`,
+      "Contact Inquiries",
+      filtered,
+      [
+        { header: "Name", value: (r) => r.name || "" },
+        { header: "Email", value: (r) => r.email || "" },
+        { header: "Phone", value: (r) => r.phone || "" },
+        { header: "Subject", value: (r) => r.subject || "" },
+        { header: "Message", value: (r) => r.message || "" },
+        {
+          header: "Date",
+          value: (r) => (r.createdAt ? new Date(r.createdAt).toLocaleString("en-IN") : ""),
+        },
+      ]
+    );
+  };
+
+  const columns: AdminTableColumn<ContactInquiryItem>[] = [
+    {
+      key: "srNo",
+      label: "SR NO.",
+      widthClass: "w-20",
+      render: (_item, idx) => (
+        <span className="font-semibold text-slate-900 tabular-nums whitespace-nowrap">
+          {(safePage - 1) * pageSize + idx + 1}
+        </span>
+      ),
+    },
+    {
+      key: "date",
+      label: "DATE",
+      widthClass: "w-36",
+      render: (item) => (
+        <span className="text-xs font-medium text-slate-900 tabular-nums whitespace-nowrap">
+          {item.createdAt
+            ? new Date(item.createdAt).toLocaleDateString("en-IN", {
+                day: "2-digit",
+                month: "short",
+                year: "numeric",
+              })
+            : "-"}
+        </span>
+      ),
+    },
+    {
+      key: "lead",
+      label: "CONTACT",
+      render: (item) => (
+        <div className="min-w-[180px] leading-tight">
+          <span className="font-semibold text-slate-900 block">{item.name || "-"}</span>
+          <span className="text-xs text-slate-600 block">{item.email || "-"}</span>
+          {item.phone && (
+            <span className="text-xs text-blue-700 font-medium block">{item.phone}</span>
+          )}
+        </div>
+      ),
+    },
+    {
+      key: "subject",
+      label: "SUBJECT",
+      render: (item) => (
+        <span className="font-medium text-slate-900">{item.subject || "-"}</span>
+      ),
+    },
+    {
+      key: "message",
+      label: "MESSAGE",
+      render: (item) => (
+        <span className="text-xs text-slate-700 line-clamp-2 max-w-[280px] block">
+          {item.message || "-"}
+        </span>
+      ),
+    },
+    {
+      key: "actions",
+      label: "ACTIONS",
+      align: "right",
+      widthClass: "w-24",
+      render: (item) => (
+        <button
+          type="button"
+          onClick={() => setDeleteTarget(item)}
+          aria-label={`Delete contact inquiry from ${item.name || "lead"}`}
+          className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-red-200 bg-red-50 text-red-600 hover:bg-red-600 hover:text-white transition-colors cursor-pointer"
         >
-          <option value="ALL">All Subjects</option>
-          {subjects.map((subj) => (
-            <option key={subj} value={subj}>
-              {subj}
-            </option>
-          ))}
-        </select>
+          <Trash2 size={14} />
+        </button>
+      ),
+    },
+  ];
+
+  return (
+    <div className="space-y-4">
+      <div className="rounded-xl bg-btn-gradient text-primary-foreground p-6 shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div className="space-y-1">
+          <h1 className="text-2xl sm:text-3xl font-semibold text-primary-foreground leading-tight">
+            Contact Inquiries
+          </h1>
+          <span className="block text-sm text-primary-foreground/90">
+            Review website contact messages by date range and export Excel sheets.
+          </span>
+        </div>
+        <button
+          type="button"
+          onClick={handleExport}
+          className="inline-flex items-center justify-center gap-2 rounded-lg bg-white text-slate-900 px-4 py-2.5 text-sm font-semibold shadow-sm hover:bg-slate-100 transition-colors cursor-pointer shrink-0"
+        >
+          <Download size={16} />
+          <span>Export Excel ({filtered.length})</span>
+        </button>
       </div>
 
-      <div className="bg-card border border-border rounded-xl shadow-sm overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full border-collapse text-sm">
-            <thead className="border-b border-slate-200 bg-slate-100 text-[11px] font-bold uppercase tracking-wider text-slate-700">
-              <tr className="border-b border-border bg-muted/40 text-xs font-semibold uppercase text-muted-foreground">
-                <th className="px-3 py-2.5 text-left whitespace-nowrap">Date</th>
-                <th className="px-3 py-2.5 text-left whitespace-nowrap">Full Name</th>
-                <th className="px-3 py-2.5 text-left whitespace-nowrap">Contact Info</th>
-                <th className="px-3 py-2.5 text-left whitespace-nowrap">Country</th>
-                <th className="px-3 py-2.5 text-left whitespace-nowrap">Subject</th>
-                <th className="px-3 py-2.5 text-left whitespace-nowrap">Message</th>
-                <th className="px-3 py-2.5 text-left whitespace-nowrap">Source</th>
-                <th className="px-3 py-2.5 text-left whitespace-nowrap">Action</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-200 bg-white">
-              {loading ? (
-                <tr>
-                  <td colSpan={8} className="px-3 py-2 align-middle text-slate-900">
-                    Loading contact inquiries...
-                  </td>
-                </tr>
-              ) : filteredInquiries.length === 0 ? (
-                <tr>
-                  <td colSpan={8} className="px-3 py-2 align-middle text-slate-900">
-                    No contact inquiries found.
-                  </td>
-                </tr>
-              ) : (
-                filteredInquiries.map((item) => (
-                  <tr key={item._id} className="hover:bg-muted/20 transition-colors align-top">
-                    <td className="px-3 py-2 align-middle text-slate-900">
-                      {item.createdAt
-                        ? new Date(item.createdAt).toLocaleString('en-IN', {
-                            day: '2-digit',
-                            month: 'short',
-                            year: 'numeric',
-                            hour: '2-digit',
-                            minute: '2-digit',
-                          })
-                        : '-'}
-                    </td>
-                    <td className="px-3 py-2 align-middle text-slate-900">
-                      {item.fullName}
-                    </td>
-                    <td className="px-3 py-2 align-middle text-slate-900">
-                      <a
-                        href={`mailto:${item.email}`}
-                        className="flex items-center gap-1.5 text-primary hover:underline text-xs"
-                      >
-                        <Mail className="w-3.5 h-3.5 shrink-0" />
-                        {item.email}
-                      </a>
-                      <a
-                        href={`tel:${item.phone}`}
-                        className="flex items-center gap-1.5 text-foreground/80 hover:underline text-xs"
-                      >
-                        <Phone className="w-3.5 h-3.5 shrink-0" />
-                        {item.phone}
-                      </a>
-                    </td>
-                    <td className="px-3 py-2 align-middle text-slate-900">
-                      <span className="inline-flex items-center gap-1 text-xs text-foreground/80">
-                        <Globe className="w-3.5 h-3.5 text-muted-foreground" />
-                        {item.country || 'N/A'}
-                      </span>
-                    </td>
-                    <td className="px-3 py-2 align-middle text-slate-900">
-                      <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-primary/10 text-primary">
-                        {item.subject || 'General'}
-                      </span>
-                    </td>
-                    <td className="px-3 py-2 align-middle text-slate-900">
-                      <p className="text-xs text-foreground/80 whitespace-pre-wrap break-words mb-0">
-                        {item.message || '-'}
-                      </p>
-                    </td>
-                    <td className="px-3 py-2 align-middle text-slate-900">
-                      {item.source || 'Contact Us Page'}
-                    </td>
-                    <td className="px-3 py-2 align-middle text-slate-900">
-                      <button
-                        type="button"
-                        onClick={() => handleDelete(item._id)}
-                        disabled={deletingId === item._id}
-                        aria-label="Delete inquiry"
-                        className="inline-flex items-center justify-center p-2 rounded-lg text-destructive hover:bg-destructive/10 transition-colors disabled:opacity-50 cursor-pointer"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm flex items-center justify-between">
+          <div>
+            <p className="text-xs font-bold uppercase tracking-wider text-slate-600 mb-0.5">
+              Total Messages
+            </p>
+            <h2 className="text-2xl font-bold text-slate-900 font-sans tabular-nums">
+              {items.length}
+            </h2>
+          </div>
+          <div className="w-9 h-9 rounded-lg bg-slate-100 text-slate-900 flex items-center justify-center">
+            <MessageSquare size={18} />
+          </div>
+        </div>
+        <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm flex items-center justify-between">
+          <div>
+            <p className="text-xs font-bold uppercase tracking-wider text-slate-600 mb-0.5">
+              Filtered Range Leads
+            </p>
+            <h2 className="text-2xl font-bold text-blue-700 font-sans tabular-nums">
+              {filtered.length}
+            </h2>
+          </div>
+          <div className="w-9 h-9 rounded-lg bg-blue-50 text-blue-700 flex items-center justify-center">
+            <Calendar size={18} />
+          </div>
         </div>
       </div>
+
+      <div className="rounded-xl border border-slate-200 bg-white p-3 shadow-sm space-y-3">
+        <div className="flex flex-col lg:flex-row lg:items-center gap-2.5">
+          <div className="relative flex-1 min-w-[220px]">
+            <Search
+              size={16}
+              className="text-slate-500 absolute left-3 top-1/2 -translate-y-1/2"
+            />
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => {
+                setSearch(e.target.value);
+                setPage(1);
+              }}
+              placeholder="Search name, email, subject, or message..."
+              className="w-full rounded-lg border border-slate-300 bg-white pl-9 pr-3 py-1.5 text-sm text-slate-900 placeholder:text-slate-500 outline-none focus:ring-2 focus:ring-blue-500"
+            />
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <label className="text-xs font-semibold text-slate-700">From:</label>
+            <input
+              type="date"
+              value={fromDate}
+              onChange={(e) => {
+                setFromDate(e.target.value);
+                setPage(1);
+              }}
+              className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-900"
+            />
+            <label className="text-xs font-semibold text-slate-700">To:</label>
+            <input
+              type="date"
+              value={toDate}
+              onChange={(e) => {
+                setToDate(e.target.value);
+                setPage(1);
+              }}
+              className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-900"
+            />
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => {
+              const today = toIsoDateInput(0);
+              setFromDate(today);
+              setToDate(today);
+              setPage(1);
+            }}
+            className="rounded-md border border-slate-300 bg-slate-50 px-2.5 py-1 text-xs font-semibold text-slate-900 hover:bg-slate-100 cursor-pointer"
+          >
+            Today
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setFromDate(toIsoDateInput(-7));
+              setToDate(toIsoDateInput(0));
+              setPage(1);
+            }}
+            className="rounded-md border border-slate-300 bg-slate-50 px-2.5 py-1 text-xs font-semibold text-slate-900 hover:bg-slate-100 cursor-pointer"
+          >
+            Last 7 Days
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setFromDate(toIsoDateInput(-30));
+              setToDate(toIsoDateInput(0));
+              setPage(1);
+            }}
+            className="rounded-md border border-slate-300 bg-slate-50 px-2.5 py-1 text-xs font-semibold text-slate-900 hover:bg-slate-100 cursor-pointer"
+          >
+            Last 30 Days
+          </button>
+          {(fromDate || toDate) && (
+            <button
+              type="button"
+              onClick={() => {
+                setFromDate("");
+                setToDate("");
+                setPage(1);
+              }}
+              className="rounded-md border border-blue-200 bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-700 hover:bg-blue-100 cursor-pointer"
+            >
+              Clear Dates
+            </button>
+          )}
+        </div>
+      </div>
+
+      {!loading && (
+        <AdminPaginationBar
+          page={safePage}
+          totalPages={totalPages}
+          totalEntries={filtered.length}
+          pageSize={pageSize}
+          onPageChange={setPage}
+          onPageSizeChange={(size: number) => {
+            setPageSize(size);
+            setPage(1);
+          }}
+        />
+      )}
+
+      <AdminDataTable
+        columns={columns}
+        rows={paginated}
+        getRowKey={(i) => i._id}
+        loading={loading}
+        emptyTitle="No contact inquiries found"
+        emptyDescription="Try a wider date range or clear your search."
+      />
+
+      {!loading && (
+        <AdminPaginationBar
+          page={safePage}
+          totalPages={totalPages}
+          totalEntries={filtered.length}
+          pageSize={pageSize}
+          onPageChange={setPage}
+          onPageSizeChange={(size: number) => {
+            setPageSize(size);
+            setPage(1);
+          }}
+        />
+      )}
+
+      {deleteTarget && (
+        <div
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 backdrop-blur-[2px] p-4"
+          onClick={() => setDeleteTarget(null)}
+        >
+          <div
+            className="w-full max-w-md rounded-xl border border-slate-200 bg-white p-6 shadow-2xl space-y-5"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div className="space-y-1">
+                <h3 className="text-xl font-semibold text-slate-900">Delete Message</h3>
+                <p className="text-sm text-slate-700 font-sans">
+                  Delete message from{" "}
+                  <span className="font-semibold text-slate-900">
+                    {deleteTarget.name || deleteTarget.email || "this sender"}
+                  </span>
+                  ?
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setDeleteTarget(null)}
+                className="p-1 rounded-md text-slate-500 hover:bg-slate-100 cursor-pointer"
+                aria-label="Close modal"
+              >
+                <X size={18} />
+              </button>
+            </div>
+            <div className="flex items-center justify-end gap-3">
+              <button
+                type="button"
+                onClick={() => setDeleteTarget(null)}
+                className="px-4 py-2 rounded-lg border border-slate-300 bg-white text-sm font-semibold text-slate-900 hover:bg-slate-100 cursor-pointer"
+              >
+                No, Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleConfirmDelete}
+                className="px-4 py-2 rounded-lg bg-red-600 text-white text-sm font-semibold hover:bg-red-700 cursor-pointer"
+              >
+                Yes, Delete
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      <AdminDeleteUndoToast
+        label={pendingDelete ? pendingDelete.item.name || pendingDelete.item.email || "Lead" : null}
+        onUndo={handleUndo}
+      />
     </div>
   );
 }
