@@ -1,14 +1,7 @@
 ﻿"use client";
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import {
-  Search,
-  Trash2,
-  Download,
-  Building2,
-  Calendar,
-  X,
-} from "lucide-react";
+import { Search, Trash2, Download, Building2, Calendar, X } from "lucide-react";
 import AdminDataTable, {
   AdminTableColumn,
   AdminPaginationBar,
@@ -18,63 +11,73 @@ import {
   downloadExcelXml,
   isWithinDateRange,
   toIsoDateInput,
+  formatDateTime,
+  extractRecords,
 } from "@/lib/adminExcelExport";
 
-interface CorporateInquiryItem {
+interface CorporateRecord {
   _id: string;
-  name?: string;
-  email?: string;
-  phone?: string;
-  company?: string;
-  teamSize?: string | number;
-  trainingTopic?: string;
-  message?: string;
+  name: string;
+  email: string;
+  phone: string;
+  company: string;
+  teamSize: string;
+  topic: string;
+  message: string;
   createdAt?: string;
 }
 
 interface PendingDelete {
-  item: CorporateInquiryItem;
+  item: CorporateRecord;
   index: number;
 }
 
-function normalizeList(data: unknown): CorporateInquiryItem[] {
-  if (Array.isArray(data)) return data as CorporateInquiryItem[];
-  if (data && typeof data === "object") {
-    const obj = data as Record<string, unknown>;
-    for (const key of ["inquiries", "data", "items", "leads"]) {
-      if (Array.isArray(obj[key])) return obj[key] as CorporateInquiryItem[];
-    }
-  }
-  return [];
+function buildName(r: Record<string, unknown>): string {
+  const direct = String(
+    r.name || r.fullName || r.contactName || r.userName || ""
+  ).trim();
+  if (direct) return direct;
+  const first = String(r.firstName || r.fname || "").trim();
+  const last = String(r.lastName || r.lname || "").trim();
+  return [first, last].filter(Boolean).join(" ").trim();
+}
+
+function mapCorporate(r: Record<string, unknown>, idx: number): CorporateRecord {
+  return {
+    _id: String(r._id || r.id || `corp-${idx}`),
+    name: buildName(r),
+    email: String(r.email || r.workEmail || r.userEmail || ""),
+    phone: String(r.phone || r.mobile || r.phoneNumber || r.contactNumber || ""),
+    company: String(r.company || r.companyName || r.organization || r.orgName || ""),
+    teamSize: String(r.teamSize || r.employees || r.headcount || r.participants || ""),
+    topic: String(r.trainingTopic || r.courseTitle || r.courseName || r.subject || r.service || ""),
+    message: String(r.message || r.requirements || r.notes || r.comments || r.query || ""),
+    createdAt: String(r.createdAt || r.submittedAt || r.date || ""),
+  };
 }
 
 export default function AdminCorporateInquiriesPage() {
-  const [items, setItems] = useState<CorporateInquiryItem[]>([]);
+  const [items, setItems] = useState<CorporateRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [fromDate, setFromDate] = useState("");
   const [toDate, setToDate] = useState("");
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(25);
-  const [deleteTarget, setDeleteTarget] = useState<CorporateInquiryItem | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<CorporateRecord | null>(null);
   const [pendingDelete, setPendingDelete] = useState<PendingDelete | null>(null);
+  const [viewMessage, setViewMessage] = useState<CorporateRecord | null>(null);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     let active = true;
     async function load() {
       try {
-        const res = await fetch("/api/admin/corporate-inquiries");
-        if (!res.ok) {
-          const fallback = await fetch("/api/corporate-inquiries");
-          if (fallback.ok) {
-            const fData = await fallback.json();
-            if (active) setItems(normalizeList(fData));
-          }
-          return;
+        const res = await fetch("/api/admin/corporate-inquiries", { cache: "no-store" });
+        if (res.ok) {
+          const json = await res.json();
+          if (active) setItems(extractRecords(json).map(mapCorporate));
         }
-        const data = await res.json();
-        if (active) setItems(normalizeList(data));
       } catch (err) {
         console.error("Failed to fetch corporate inquiries:", err);
       } finally {
@@ -99,7 +102,7 @@ export default function AdminCorporateInquiriesPage() {
         method: "DELETE",
       });
     } catch (err) {
-      console.error("Failed to delete corporate inquiry:", err);
+      console.error("Delete failed:", err);
     }
   };
 
@@ -143,10 +146,12 @@ export default function AdminCorporateInquiriesPage() {
       if (!isWithinDateRange(item.createdAt, fromDate, toDate)) return false;
       if (!q) return true;
       return (
-        (item.name || "").toLowerCase().includes(q) ||
-        (item.email || "").toLowerCase().includes(q) ||
-        (item.company || "").toLowerCase().includes(q) ||
-        (item.trainingTopic || "").toLowerCase().includes(q)
+        item.name.toLowerCase().includes(q) ||
+        item.email.toLowerCase().includes(q) ||
+        item.phone.toLowerCase().includes(q) ||
+        item.company.toLowerCase().includes(q) ||
+        item.topic.toLowerCase().includes(q) ||
+        item.message.toLowerCase().includes(q)
       );
     });
   }, [items, search, fromDate, toDate]);
@@ -163,26 +168,29 @@ export default function AdminCorporateInquiriesPage() {
       "Corporate Inquiries",
       filtered,
       [
-        { header: "Name", value: (r) => r.name || "" },
-        { header: "Email", value: (r) => r.email || "" },
-        { header: "Phone", value: (r) => r.phone || "" },
-        { header: "Company", value: (r) => r.company || "" },
-        { header: "Team Size", value: (r) => r.teamSize ?? "" },
-        { header: "Topic", value: (r) => r.trainingTopic || "" },
-        { header: "Message", value: (r) => r.message || "" },
         {
-          header: "Date",
-          value: (r) => (r.createdAt ? new Date(r.createdAt).toLocaleString("en-IN") : ""),
+          header: "Date & Time",
+          value: (r) => {
+            const dt = formatDateTime(r.createdAt);
+            return dt.time ? `${dt.date} ${dt.time}` : dt.date;
+          },
         },
+        { header: "Company", value: (r) => r.company },
+        { header: "Contact Name", value: (r) => r.name },
+        { header: "Email", value: (r) => r.email },
+        { header: "Phone", value: (r) => r.phone },
+        { header: "Team Size", value: (r) => r.teamSize },
+        { header: "Topic", value: (r) => r.topic },
+        { header: "Message", value: (r) => r.message },
       ]
     );
   };
 
-  const columns: AdminTableColumn<CorporateInquiryItem>[] = [
+  const columns: AdminTableColumn<CorporateRecord>[] = [
     {
       key: "srNo",
-      label: "SR NO.",
-      widthClass: "w-20",
+      label: "SR",
+      widthClass: "w-14",
       render: (_item, idx) => (
         <span className="font-semibold text-slate-900 tabular-nums whitespace-nowrap">
           {(safePage - 1) * pageSize + idx + 1}
@@ -190,28 +198,44 @@ export default function AdminCorporateInquiriesPage() {
       ),
     },
     {
-      key: "date",
-      label: "DATE",
-      widthClass: "w-36",
+      key: "dateTime",
+      label: "DATE & TIME",
+      widthClass: "w-40",
+      render: (item) => {
+        const dt = formatDateTime(item.createdAt);
+        return (
+          <div className="leading-tight whitespace-nowrap">
+            <span className="text-xs font-semibold text-slate-900 block">{dt.date}</span>
+            {dt.time && (
+              <span className="text-[11px] text-slate-500 tabular-nums">{dt.time}</span>
+            )}
+          </div>
+        );
+      },
+    },
+    {
+      key: "company",
+      label: "COMPANY",
       render: (item) => (
-        <span className="text-xs font-medium text-slate-900 tabular-nums whitespace-nowrap">
-          {item.createdAt
-            ? new Date(item.createdAt).toLocaleDateString("en-IN", {
-                day: "2-digit",
-                month: "short",
-                year: "numeric",
-              })
-            : "-"}
-        </span>
+        <div className="leading-tight min-w-[150px]">
+          <span className="font-semibold text-slate-900 block">
+            {item.company || "-"}
+          </span>
+          {item.teamSize && (
+            <span className="text-[11px] text-slate-600">Team: {item.teamSize}</span>
+          )}
+        </div>
       ),
     },
     {
-      key: "lead",
+      key: "contact",
       label: "CONTACT",
       render: (item) => (
         <div className="min-w-[180px] leading-tight">
           <span className="font-semibold text-slate-900 block">{item.name || "-"}</span>
-          <span className="text-xs text-slate-600 block">{item.email || "-"}</span>
+          {item.email && (
+            <span className="text-xs text-slate-600 block break-all">{item.email}</span>
+          )}
           {item.phone && (
             <span className="text-xs text-blue-700 font-medium block">{item.phone}</span>
           )}
@@ -219,36 +243,38 @@ export default function AdminCorporateInquiriesPage() {
       ),
     },
     {
-      key: "company",
-      label: "COMPANY",
+      key: "topic",
+      label: "TOPIC",
       render: (item) => (
-        <div className="leading-tight">
-          <span className="font-semibold text-slate-900 block">{item.company || "-"}</span>
-          {item.teamSize !== undefined && (
-            <span className="text-xs text-slate-600">Team: {item.teamSize}</span>
-          )}
-        </div>
+        <span className="text-xs font-medium text-slate-900 whitespace-nowrap">
+          {item.topic || "-"}
+        </span>
       ),
     },
     {
-      key: "topic",
-      label: "REQUIREMENT",
+      key: "message",
+      label: "MESSAGE",
       render: (item) => (
-        <span className="text-xs text-slate-700 line-clamp-2 max-w-[260px] block">
-          {item.trainingTopic || item.message || "-"}
-        </span>
+        <button
+          type="button"
+          onClick={() => setViewMessage(item)}
+          title={item.message || "No message"}
+          className="w-[240px] truncate block text-left text-xs text-slate-700 hover:text-blue-700 cursor-pointer"
+        >
+          {item.message || "-"}
+        </button>
       ),
     },
     {
       key: "actions",
       label: "ACTIONS",
       align: "right",
-      widthClass: "w-24",
+      widthClass: "w-20",
       render: (item) => (
         <button
           type="button"
           onClick={() => setDeleteTarget(item)}
-          aria-label={`Delete corporate inquiry from ${item.company || item.name || "lead"}`}
+          aria-label={`Delete ${item.company || item.name || "inquiry"}`}
           className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-red-200 bg-red-50 text-red-600 hover:bg-red-600 hover:text-white transition-colors cursor-pointer"
         >
           <Trash2 size={14} />
@@ -265,7 +291,7 @@ export default function AdminCorporateInquiriesPage() {
             Corporate Inquiries
           </h1>
           <span className="block text-sm text-primary-foreground/90">
-            Track B2B training requests by date range and export Excel sheets.
+            Track company training inquiries by date range and export Excel sheets.
           </span>
         </div>
         <button
@@ -295,7 +321,7 @@ export default function AdminCorporateInquiriesPage() {
         <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm flex items-center justify-between">
           <div>
             <p className="text-xs font-bold uppercase tracking-wider text-slate-600 mb-0.5">
-              Filtered Range Leads
+              Selected Date Range Leads
             </p>
             <h2 className="text-2xl font-bold text-blue-700 font-sans tabular-nums">
               {filtered.length}
@@ -321,7 +347,7 @@ export default function AdminCorporateInquiriesPage() {
                 setSearch(e.target.value);
                 setPage(1);
               }}
-              placeholder="Search company, name, email, or topic..."
+              placeholder="Search company, name, email, phone, or topic..."
               className="w-full rounded-lg border border-slate-300 bg-white pl-9 pr-3 py-1.5 text-sm text-slate-900 placeholder:text-slate-500 outline-none focus:ring-2 focus:ring-blue-500"
             />
           </div>
@@ -354,9 +380,9 @@ export default function AdminCorporateInquiriesPage() {
           <button
             type="button"
             onClick={() => {
-              const today = toIsoDateInput(0);
-              setFromDate(today);
-              setToDate(today);
+              const t = toIsoDateInput(0);
+              setFromDate(t);
+              setToDate(t);
               setPage(1);
             }}
             className="rounded-md border border-slate-300 bg-slate-50 px-2.5 py-1 text-xs font-semibold text-slate-900 hover:bg-slate-100 cursor-pointer"
@@ -438,6 +464,39 @@ export default function AdminCorporateInquiriesPage() {
         />
       )}
 
+      {viewMessage && (
+        <div
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 backdrop-blur-[2px] p-4"
+          onClick={() => setViewMessage(null)}
+        >
+          <div
+            className="w-full max-w-lg rounded-xl border border-slate-200 bg-white p-6 shadow-2xl space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h3 className="text-lg font-semibold text-slate-900">
+                  {viewMessage.company || viewMessage.name || "Corporate Inquiry"}
+                </h3>
+                <p className="text-xs text-slate-500">
+                  {viewMessage.name} {viewMessage.email ? `(${viewMessage.email})` : ""}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setViewMessage(null)}
+                className="p-1 rounded-md text-slate-500 hover:bg-slate-100 cursor-pointer"
+              >
+                <X size={18} />
+              </button>
+            </div>
+            <div className="rounded-lg bg-slate-50 border border-slate-200 p-4 text-sm text-slate-900 whitespace-pre-wrap max-h-[60vh] overflow-y-auto">
+              {viewMessage.message || "-"}
+            </div>
+          </div>
+        </div>
+      )}
+
       {deleteTarget && (
         <div
           className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 backdrop-blur-[2px] p-4"
@@ -462,7 +521,6 @@ export default function AdminCorporateInquiriesPage() {
                 type="button"
                 onClick={() => setDeleteTarget(null)}
                 className="p-1 rounded-md text-slate-500 hover:bg-slate-100 cursor-pointer"
-                aria-label="Close modal"
               >
                 <X size={18} />
               </button>
@@ -488,11 +546,7 @@ export default function AdminCorporateInquiriesPage() {
       )}
 
       <AdminDeleteUndoToast
-        label={
-          pendingDelete
-            ? pendingDelete.item.company || pendingDelete.item.name || "Lead"
-            : null
-        }
+        label={pendingDelete ? pendingDelete.item.company || pendingDelete.item.name || "Lead" : null}
         onUndo={handleUndo}
       />
     </div>
