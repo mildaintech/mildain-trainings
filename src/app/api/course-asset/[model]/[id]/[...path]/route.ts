@@ -26,6 +26,24 @@ const ALLOWED_ROOT_FIELDS = new Set([
 
 const ALLOWED_NESTED_KEYS = new Set(['image', 'logo', 'companies']);
 
+function slugPart(val: unknown): string {
+  return String(val || '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+}
+
+function extFromMime(mime: string): string {
+  const m = mime.toLowerCase();
+  if (m === 'image/webp') return 'webp';
+  if (m === 'image/jpeg' || m === 'image/jpg') return 'jpg';
+  if (m === 'image/png') return 'png';
+  if (m === 'image/gif') return 'gif';
+  if (m === 'image/svg+xml') return 'svg';
+  if (m === 'image/avif') return 'avif';
+  return 'bin';
+}
+
 export async function GET(
   _request: Request,
   { params }: { params: Promise<{ model: string; id: string; path: string[] }> }
@@ -94,24 +112,33 @@ export async function GET(
             .webp({ quality: 82 })
             .toBuffer();
 
+          const docSlug = slugPart((doc as any)?.slug || (doc as any)?.title || (doc as any)?.name || id);
+          const assetSlug = slugPart(path.join('-')) || 'asset';
+          const filename = `${docSlug || model}-${assetSlug}.webp`;
           return new NextResponse(new Uint8Array(optimized), {
             status: 200,
             headers: {
               'Content-Type': 'image/webp',
               'Content-Length': String(optimized.length),
-              'Content-Disposition': 'inline',
+              'Content-Disposition': `inline; filename="${filename}"`,
+              'X-Content-Type-Options': 'nosniff',
               'Cache-Control': 'public, max-age=31536000, immutable',
             },
           });
         } catch {}
       }
 
+      const docSlug = slugPart((doc as any)?.slug || (doc as any)?.title || (doc as any)?.name || id);
+      const assetSlug = slugPart(path.join('-')) || 'asset';
+      const ext = extFromMime(mimeType);
+      const filename = `${docSlug || model}-${assetSlug}.${ext}`;
       return new NextResponse(new Uint8Array(inputBuffer), {
         status: 200,
         headers: {
           'Content-Type': mimeType,
           'Content-Length': String(inputBuffer.length),
-          'Content-Disposition': 'inline',
+          'Content-Disposition': `inline; filename="${filename}"`,
+          'X-Content-Type-Options': 'nosniff',
           'Cache-Control': 'public, max-age=31536000, immutable',
         },
       });
