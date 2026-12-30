@@ -109,7 +109,7 @@ export default async function CategoryBlogsSection({
 
   const normalizedCatSlug = resolvedCategorySlug || toCategorySlug(categoryName);
   const viewAllHref = normalizedCatSlug
-    ? `/blogs/category/${encodeURIComponent(normalizedCatSlug)}`
+    ? `/blogs/blogs/category/${encodeURIComponent(normalizedCatSlug)}`
     : "/blogs";
 
   return (

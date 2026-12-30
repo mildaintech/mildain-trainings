@@ -71,7 +71,7 @@ export default async function BlogDetailPage({
   if (!blogRaw) {
     const matchedCategory = await Category.findOne({ slug: cleanSlug }).select('slug').lean();
     if (matchedCategory) {
-      redirect(`/blogs/category/${encodeURIComponent((matchedCategory as any).slug)}`);
+      redirect(`/blogs/blogs/category/${encodeURIComponent((matchedCategory as any).slug)}`);
     }
     notFound();
   }
