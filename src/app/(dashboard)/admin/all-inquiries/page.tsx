@@ -4,8 +4,12 @@ import React, { useEffect, useMemo, useState } from "react";
 import {
   Search,
   Download,
-  Layers,
   Calendar,
+  Layers,
+  GraduationCap,
+  Building2,
+  MessageSquare,
+  X,
 } from "lucide-react";
 import AdminDataTable, {
   AdminTableColumn,
@@ -15,53 +19,160 @@ import {
   downloadExcelXml,
   isWithinDateRange,
   toIsoDateInput,
+  formatDateTime,
+  extractRecords,
 } from "@/lib/adminExcelExport";
 
-type LeadSource = "Course" | "Corporate" | "Contact";
+type LeadSource = "ALL" | "COURSE" | "CORPORATE" | "CONTACT";
 
 interface UnifiedLead {
-  id: string;
-  source: LeadSource;
+  _id: string;
+  source: Exclude<LeadSource, "ALL">;
   name: string;
   email: string;
   phone: string;
-  topic: string;
+  detail: string;
   message: string;
   createdAt?: string;
 }
 
-function extractArray(data: unknown): Record<string, unknown>[] {
-  if (Array.isArray(data)) return data as Record<string, unknown>[];
-  if (data && typeof data === "object") {
-    const obj = data as Record<string, unknown>;
-    for (const key of ["inquiries", "data", "items", "leads"]) {
-      if (Array.isArray(obj[key])) return obj[key] as Record<string, unknown>[];
-    }
-  }
-  return [];
+const GENERIC_LABELS = new Set([
+  "website",
+  "course inquiry",
+  "inquiry",
+  "general inquiry",
+  "contact inquiry",
+  "corporate inquiry",
+  "unknown",
+  "n/a",
+]);
+
+function isGenericLabel(val: string): boolean {
+  return !val || GENERIC_LABELS.has(val.trim().toLowerCase());
 }
 
+function formatSlugToTitle(raw: string): string {
+  const cleaned = raw
+    .trim()
+    .split("?")[0]
+    .split("#")[0]
+    .replace(/\/+$/, "");
+  if (!cleaned || isGenericLabel(cleaned)) return "";
+  const lastSegment = cleaned.includes("/")
+    ? cleaned.substring(cleaned.lastIndexOf("/") + 1)
+    : cleaned;
+  if (!lastSegment || isGenericLabel(lastSegment)) return "";
+  return lastSegment
+    .replace(/[-_]+/g, " ")
+    .replace(/\b\w/g, (ch) => ch.toUpperCase())
+    .trim();
+}
+
+function buildName(r: Record<string, unknown>): string {
+  const direct = String(
+    r.fullName || r.name || r.studentName || r.contactName || r.userName || ""
+  ).trim();
+  if (direct) return direct;
+  const first = String(r.firstName || r.fname || "").trim();
+  const last = String(r.lastName || r.lname || "").trim();
+  return [first, last].filter(Boolean).join(" ").trim();
+}
+
+function buildCourse(r: Record<string, unknown>): string {
+  const courseObj =
+    r.course && typeof r.course === "object"
+      ? (r.course as Record<string, unknown>)
+      : null;
+  const direct = String(
+    r.courseTitle ||
+      r.courseName ||
+      courseObj?.title ||
+      courseObj?.name ||
+      (typeof r.course === "string" ? r.course : "") ||
+      r.courseSlug ||
+      r.program ||
+      r.training ||
+      r.pageName ||
+      ""
+  ).trim();
+  if (!isGenericLabel(direct)) return direct;
+
+  const urlSource = String(
+    r.pageUrl || r.sourcePage || r.sourceUrl || r.referrer || r.url || r.page || ""
+  ).trim();
+  const fromUrl = formatSlugToTitle(urlSource);
+  if (!isGenericLabel(fromUrl)) return fromUrl;
+
+  const fallbackType = String(r.inquiryType || r.subject || "").trim();
+  return !isGenericLabel(fallbackType) ? fallbackType : "";
+}
+
+function mapCourseLead(r: Record<string, unknown>, idx: number): UnifiedLead {
+  return {
+    _id: `course-${String(r._id || r.id || idx)}`,
+    source: "COURSE",
+    name: buildName(r),
+    email: String(r.email || r.userEmail || "").trim(),
+    phone: String(r.phone || r.mobile || r.phoneNumber || r.contactNumber || "").trim(),
+    detail: buildCourse(r),
+    message: String(r.message || r.comments || r.notes || r.query || "").trim(),
+    createdAt: String(r.createdAt || r.submittedAt || r.date || ""),
+  };
+}
+
+function mapCorporateLead(r: Record<string, unknown>, idx: number): UnifiedLead {
+  const company = String(r.company || r.companyName || r.organization || r.orgName || "").trim();
+  const name = buildName(r);
+  return {
+    _id: `corp-${String(r._id || r.id || idx)}`,
+    source: "CORPORATE",
+    name: name || company,
+    email: String(r.email || r.workEmail || r.userEmail || "").trim(),
+    phone: String(r.phone || r.mobile || r.phoneNumber || r.contactNumber || "").trim(),
+    detail: company || String(r.trainingTopic || r.subject || "").trim(),
+    message: String(r.message || r.requirements || r.notes || r.comments || r.query || "").trim(),
+    createdAt: String(r.createdAt || r.submittedAt || r.date || ""),
+  };
+}
+
+function mapContactLead(r: Record<string, unknown>, idx: number): UnifiedLead {
+  return {
+    _id: `contact-${String(r._id || r.id || idx)}`,
+    source: "CONTACT",
+    name: buildName(r),
+    email: String(r.email || r.userEmail || "").trim(),
+    phone: String(r.phone || r.mobile || r.phoneNumber || r.contactNumber || "").trim(),
+    detail: String(r.subject || r.topic || r.inquiryType || "").trim(),
+    message: String(r.message || r.query || r.comments || r.description || "").trim(),
+    createdAt: String(r.createdAt || r.submittedAt || r.date || ""),
+  };
+}
+
+const SOURCE_BADGE: Record<Exclude<LeadSource, "ALL">, string> = {
+  COURSE: "border-blue-200 bg-blue-50 text-blue-700",
+  CORPORATE: "border-emerald-200 bg-emerald-50 text-emerald-700",
+  CONTACT: "border-amber-200 bg-amber-50 text-amber-700",
+};
+
 export default function AdminAllInquiriesPage() {
-  const [leads, setLeads] = useState<UnifiedLead[]>([]);
+  const [items, setItems] = useState<UnifiedLead[]>([]);
   const [loading, setLoading] = useState(true);
-  const [sourceFilter, setSourceFilter] = useState<"all" | LeadSource>("all");
   const [search, setSearch] = useState("");
+  const [sourceFilter, setSourceFilter] = useState<LeadSource>("ALL");
   const [fromDate, setFromDate] = useState("");
   const [toDate, setToDate] = useState("");
   const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(50);
+  const [pageSize, setPageSize] = useState(25);
+  const [viewMessage, setViewMessage] = useState<UnifiedLead | null>(null);
 
   useEffect(() => {
     let active = true;
-
-    async function loadAll() {
+    async function load() {
       try {
         const [courseRes, corpRes, contactRes] = await Promise.all([
-          fetch("/api/admin/inquiries").catch(() => fetch("/api/inquiries")),
-          fetch("/api/admin/corporate-inquiries").catch(() =>
-            fetch("/api/corporate-inquiries")
-          ),
-          fetch("/api/contact-inquiries"),
+          fetch("/api/inquiries", { cache: "no-store" }),
+          fetch("/api/admin/corporate-inquiries", { cache: "no-store" }),
+          fetch("/api/contact-inquiries", { cache: "no-store" }),
         ]);
 
         const [courseJson, corpJson, contactJson] = await Promise.all([
@@ -70,82 +181,61 @@ export default function AdminAllInquiriesPage() {
           contactRes.ok ? contactRes.json() : [],
         ]);
 
-        const mappedCourse: UnifiedLead[] = extractArray(courseJson).map((r, i) => ({
-          id: `course-${String(r._id || i)}`,
-          source: "Course",
-          name: String(r.name || "-"),
-          email: String(r.email || "-"),
-          phone: String(r.phone || "-"),
-          topic: String(r.courseTitle || r.courseSlug || "Course Inquiry"),
-          message: String(r.message || "-"),
-          createdAt: r.createdAt ? String(r.createdAt) : undefined,
-        }));
-
-        const mappedCorp: UnifiedLead[] = extractArray(corpJson).map((r, i) => ({
-          id: `corp-${String(r._id || i)}`,
-          source: "Corporate",
-          name: String(r.name || "-"),
-          email: String(r.email || "-"),
-          phone: String(r.phone || "-"),
-          topic: String(r.company || r.trainingTopic || "Corporate Inquiry"),
-          message: String(r.message || r.trainingTopic || "-"),
-          createdAt: r.createdAt ? String(r.createdAt) : undefined,
-        }));
-
-        const mappedContact: UnifiedLead[] = extractArray(contactJson).map((r, i) => ({
-          id: `contact-${String(r._id || i)}`,
-          source: "Contact",
-          name: String(r.name || "-"),
-          email: String(r.email || "-"),
-          phone: String(r.phone || "-"),
-          topic: String(r.subject || "Contact Form"),
-          message: String(r.message || "-"),
-          createdAt: r.createdAt ? String(r.createdAt) : undefined,
-        }));
-
-        const merged = [...mappedCourse, ...mappedCorp, ...mappedContact].sort((a, b) => {
+        const merged: UnifiedLead[] = [
+          ...extractRecords(courseJson).map(mapCourseLead),
+          ...extractRecords(corpJson).map(mapCorporateLead),
+          ...extractRecords(contactJson).map(mapContactLead),
+        ].sort((a, b) => {
           const ta = a.createdAt ? new Date(a.createdAt).getTime() : 0;
           const tb = b.createdAt ? new Date(b.createdAt).getTime() : 0;
           return tb - ta;
         });
 
-        if (active) setLeads(merged);
+        if (active) setItems(merged);
       } catch (err) {
-        console.error("Failed to load combined inquiries:", err);
+        console.error("Failed to fetch all inquiries:", err);
       } finally {
         if (active) setLoading(false);
       }
     }
-
-    loadAll();
+    load();
     return () => {
       active = false;
     };
   }, []);
 
+  const counts = useMemo(() => {
+    let course = 0;
+    let corporate = 0;
+    let contact = 0;
+    for (const item of items) {
+      if (item.source === "COURSE") course++;
+      else if (item.source === "CORPORATE") corporate++;
+      else contact++;
+    }
+    return { course, corporate, contact };
+  }, [items]);
+
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return leads.filter((l) => {
-      if (sourceFilter !== "all" && l.source !== sourceFilter) return false;
-      if (!isWithinDateRange(l.createdAt, fromDate, toDate)) return false;
+    return items.filter((item) => {
+      if (sourceFilter !== "ALL" && item.source !== sourceFilter) return false;
+      if (!isWithinDateRange(item.createdAt, fromDate, toDate)) return false;
       if (!q) return true;
       return (
-        l.name.toLowerCase().includes(q) ||
-        l.email.toLowerCase().includes(q) ||
-        l.phone.toLowerCase().includes(q) ||
-        l.topic.toLowerCase().includes(q) ||
-        l.message.toLowerCase().includes(q)
+        item.name.toLowerCase().includes(q) ||
+        item.email.toLowerCase().includes(q) ||
+        item.phone.toLowerCase().includes(q) ||
+        item.detail.toLowerCase().includes(q) ||
+        item.message.toLowerCase().includes(q) ||
+        item.source.toLowerCase().includes(q)
       );
     });
-  }, [leads, sourceFilter, search, fromDate, toDate]);
+  }, [items, sourceFilter, search, fromDate, toDate]);
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
   const safePage = Math.min(page, totalPages);
   const paginated = filtered.slice((safePage - 1) * pageSize, safePage * pageSize);
-
-  const courseCount = leads.filter((l) => l.source === "Course").length;
-  const corpCount = leads.filter((l) => l.source === "Corporate").length;
-  const contactCount = leads.filter((l) => l.source === "Contact").length;
 
   const handleExport = () => {
     const suffix =
@@ -155,16 +245,19 @@ export default function AdminAllInquiriesPage() {
       "All Inquiries",
       filtered,
       [
+        {
+          header: "Date & Time",
+          value: (r) => {
+            const dt = formatDateTime(r.createdAt);
+            return dt.time ? `${dt.date} ${dt.time}` : dt.date;
+          },
+        },
         { header: "Source", value: (r) => r.source },
         { header: "Name", value: (r) => r.name },
         { header: "Email", value: (r) => r.email },
         { header: "Phone", value: (r) => r.phone },
-        { header: "Course / Company / Subject", value: (r) => r.topic },
+        { header: "Course / Company / Subject", value: (r) => r.detail },
         { header: "Message", value: (r) => r.message },
-        {
-          header: "Date",
-          value: (r) => (r.createdAt ? new Date(r.createdAt).toLocaleString("en-IN") : ""),
-        },
       ]
     );
   };
@@ -172,75 +265,78 @@ export default function AdminAllInquiriesPage() {
   const columns: AdminTableColumn<UnifiedLead>[] = [
     {
       key: "srNo",
-      label: "SR NO.",
-      widthClass: "w-20",
-      render: (_l, idx) => (
+      label: "SR",
+      widthClass: "w-14",
+      render: (_item, idx) => (
         <span className="font-semibold text-slate-900 tabular-nums whitespace-nowrap">
           {(safePage - 1) * pageSize + idx + 1}
         </span>
       ),
     },
     {
-      key: "date",
-      label: "DATE",
-      widthClass: "w-32",
-      render: (l) => (
-        <span className="text-xs font-medium text-slate-900 tabular-nums whitespace-nowrap">
-          {l.createdAt
-            ? new Date(l.createdAt).toLocaleDateString("en-IN", {
-                day: "2-digit",
-                month: "short",
-                year: "numeric",
-              })
-            : "-"}
-        </span>
-      ),
+      key: "dateTime",
+      label: "DATE & TIME",
+      widthClass: "w-40",
+      render: (item) => {
+        const dt = formatDateTime(item.createdAt);
+        return (
+          <div className="leading-tight whitespace-nowrap">
+            <span className="text-xs font-semibold text-slate-900 block">{dt.date}</span>
+            {dt.time && (
+              <span className="text-[11px] text-slate-500 tabular-nums">{dt.time}</span>
+            )}
+          </div>
+        );
+      },
     },
     {
       key: "source",
       label: "SOURCE",
-      widthClass: "w-32",
-      render: (l) => (
+      widthClass: "w-28",
+      render: (item) => (
         <span
-          className={`inline-flex items-center rounded-md px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider border whitespace-nowrap ${
-            l.source === "Corporate"
-              ? "border-blue-200 bg-blue-50 text-blue-800"
-              : l.source === "Contact"
-              ? "border-amber-200 bg-amber-50 text-amber-800"
-              : "border-emerald-200 bg-emerald-50 text-emerald-800"
-          }`}
+          className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-bold tracking-wide ${SOURCE_BADGE[item.source]}`}
         >
-          {l.source}
+          {item.source}
         </span>
       ),
     },
     {
       key: "lead",
       label: "LEAD",
-      render: (l) => (
-        <div className="min-w-[180px] leading-tight">
-          <span className="font-semibold text-slate-900 block">{l.name}</span>
-          <span className="text-xs text-slate-600 block">{l.email}</span>
-          {l.phone !== "-" && (
-            <span className="text-xs text-blue-700 font-medium block">{l.phone}</span>
+      render: (item) => (
+        <div className="min-w-[190px] leading-tight">
+          <span className="font-semibold text-slate-900 block">{item.name || "-"}</span>
+          {item.email && (
+            <span className="text-xs text-slate-600 block break-all">{item.email}</span>
+          )}
+          {item.phone && (
+            <span className="text-xs text-blue-700 font-medium block">{item.phone}</span>
           )}
         </div>
       ),
     },
     {
-      key: "topic",
+      key: "detail",
       label: "COURSE / COMPANY / SUBJECT",
-      render: (l) => (
-        <span className="font-medium text-slate-900 text-xs">{l.topic}</span>
+      render: (item) => (
+        <span className="text-xs font-medium text-slate-900 block max-w-[200px] truncate" title={item.detail || ""}>
+          {item.detail || "-"}
+        </span>
       ),
     },
     {
       key: "message",
       label: "MESSAGE",
-      render: (l) => (
-        <span className="text-xs text-slate-700 line-clamp-2 max-w-[260px] block">
-          {l.message}
-        </span>
+      render: (item) => (
+        <button
+          type="button"
+          onClick={() => setViewMessage(item)}
+          title={item.message || "No message"}
+          className="w-[240px] truncate block text-left text-xs text-slate-700 hover:text-blue-700 cursor-pointer"
+        >
+          {item.message || "-"}
+        </button>
       ),
     },
   ];
@@ -250,7 +346,7 @@ export default function AdminAllInquiriesPage() {
       <div className="rounded-xl bg-btn-gradient text-primary-foreground p-6 shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div className="space-y-1">
           <h1 className="text-2xl sm:text-3xl font-semibold text-primary-foreground leading-tight">
-            All Inquiries (Sales Export)
+            All Inquiries
           </h1>
           <span className="block text-sm text-primary-foreground/90">
             Combined Course, Corporate, and Contact leads with date filtering and Excel export.
@@ -266,30 +362,58 @@ export default function AdminAllInquiriesPage() {
         </button>
       </div>
 
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-          <p className="text-xs font-bold uppercase text-slate-600">Filtered Total</p>
-          <h2 className="text-2xl font-bold text-blue-700 tabular-nums mt-0.5">
-            {filtered.length}
-          </h2>
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm flex items-center justify-between">
+          <div>
+            <p className="text-xs font-bold uppercase tracking-wider text-slate-600 mb-0.5">
+              Filtered Total
+            </p>
+            <h2 className="text-2xl font-bold text-blue-700 font-sans tabular-nums">
+              {filtered.length}
+            </h2>
+          </div>
+          <div className="w-9 h-9 rounded-lg bg-blue-50 text-blue-700 flex items-center justify-center">
+            <Layers size={18} />
+          </div>
         </div>
-        <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-          <p className="text-xs font-bold uppercase text-slate-600">Course Leads</p>
-          <h2 className="text-2xl font-bold text-slate-900 tabular-nums mt-0.5">
-            {courseCount}
-          </h2>
+        <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm flex items-center justify-between">
+          <div>
+            <p className="text-xs font-bold uppercase tracking-wider text-slate-600 mb-0.5">
+              Course Leads
+            </p>
+            <h2 className="text-2xl font-bold text-slate-900 font-sans tabular-nums">
+              {counts.course}
+            </h2>
+          </div>
+          <div className="w-9 h-9 rounded-lg bg-slate-100 text-slate-900 flex items-center justify-center">
+            <GraduationCap size={18} />
+          </div>
         </div>
-        <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-          <p className="text-xs font-bold uppercase text-slate-600">Corporate Leads</p>
-          <h2 className="text-2xl font-bold text-slate-900 tabular-nums mt-0.5">
-            {corpCount}
-          </h2>
+        <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm flex items-center justify-between">
+          <div>
+            <p className="text-xs font-bold uppercase tracking-wider text-slate-600 mb-0.5">
+              Corporate Leads
+            </p>
+            <h2 className="text-2xl font-bold text-slate-900 font-sans tabular-nums">
+              {counts.corporate}
+            </h2>
+          </div>
+          <div className="w-9 h-9 rounded-lg bg-slate-100 text-slate-900 flex items-center justify-center">
+            <Building2 size={18} />
+          </div>
         </div>
-        <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-          <p className="text-xs font-bold uppercase text-slate-600">Contact Leads</p>
-          <h2 className="text-2xl font-bold text-slate-900 tabular-nums mt-0.5">
-            {contactCount}
-          </h2>
+        <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm flex items-center justify-between">
+          <div>
+            <p className="text-xs font-bold uppercase tracking-wider text-slate-600 mb-0.5">
+              Contact Leads
+            </p>
+            <h2 className="text-2xl font-bold text-slate-900 font-sans tabular-nums">
+              {counts.contact}
+            </h2>
+          </div>
+          <div className="w-9 h-9 rounded-lg bg-slate-100 text-slate-900 flex items-center justify-center">
+            <MessageSquare size={18} />
+          </div>
         </div>
       </div>
 
@@ -315,15 +439,15 @@ export default function AdminAllInquiriesPage() {
           <select
             value={sourceFilter}
             onChange={(e) => {
-              setSourceFilter(e.target.value as "all" | LeadSource);
+              setSourceFilter(e.target.value as LeadSource);
               setPage(1);
             }}
-            className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-900 outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer"
+            className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-900"
           >
-            <option value="all">All Sources</option>
-            <option value="Course">Course Inquiries</option>
-            <option value="Corporate">Corporate Inquiries</option>
-            <option value="Contact">Contact Inquiries</option>
+            <option value="ALL">All Sources</option>
+            <option value="COURSE">Course Inquiries</option>
+            <option value="CORPORATE">Corporate Inquiries</option>
+            <option value="CONTACT">Contact Inquiries</option>
           </select>
 
           <div className="flex flex-wrap items-center gap-2">
@@ -353,9 +477,9 @@ export default function AdminAllInquiriesPage() {
           <button
             type="button"
             onClick={() => {
-              const today = toIsoDateInput(0);
-              setFromDate(today);
-              setToDate(today);
+              const t = toIsoDateInput(0);
+              setFromDate(t);
+              setToDate(t);
               setPage(1);
             }}
             className="rounded-md border border-slate-300 bg-slate-50 px-2.5 py-1 text-xs font-semibold text-slate-900 hover:bg-slate-100 cursor-pointer"
@@ -384,19 +508,19 @@ export default function AdminAllInquiriesPage() {
           >
             Last 30 Days
           </button>
-          {(fromDate || toDate || sourceFilter !== "all") && (
+          {(fromDate || toDate || sourceFilter !== "ALL" || search) && (
             <button
               type="button"
               onClick={() => {
                 setFromDate("");
                 setToDate("");
-                setSourceFilter("all");
+                setSourceFilter("ALL");
+                setSearch("");
                 setPage(1);
               }}
-              className="inline-flex items-center gap-1 rounded-md border border-blue-200 bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-700 hover:bg-blue-100 cursor-pointer"
+              className="rounded-md border border-blue-200 bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-700 hover:bg-blue-100 cursor-pointer"
             >
-              <Layers size={12} />
-              <span>Reset Filters</span>
+              Reset Filters
             </button>
           )}
         </div>
@@ -419,7 +543,7 @@ export default function AdminAllInquiriesPage() {
       <AdminDataTable
         columns={columns}
         rows={paginated}
-        getRowKey={(l) => l.id}
+        getRowKey={(i) => i._id}
         loading={loading}
         emptyTitle="No leads found for selected filters"
         emptyDescription="Adjust the date range or source filter to export leads."
@@ -437,6 +561,39 @@ export default function AdminAllInquiriesPage() {
             setPage(1);
           }}
         />
+      )}
+
+      {viewMessage && (
+        <div
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 backdrop-blur-[2px] p-4"
+          onClick={() => setViewMessage(null)}
+        >
+          <div
+            className="w-full max-w-lg rounded-xl border border-slate-200 bg-white p-6 shadow-2xl space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h3 className="text-lg font-semibold text-slate-900">
+                  {viewMessage.name || viewMessage.email || "Inquiry Message"}
+                </h3>
+                <p className="text-xs text-slate-500">
+                  {viewMessage.source} {viewMessage.detail ? `• ${viewMessage.detail}` : ""}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setViewMessage(null)}
+                className="p-1 rounded-md text-slate-500 hover:bg-slate-100 cursor-pointer"
+              >
+                <X size={18} />
+              </button>
+            </div>
+            <div className="rounded-lg bg-slate-50 border border-slate-200 p-4 text-sm text-slate-900 whitespace-pre-wrap max-h-[60vh] overflow-y-auto">
+              {viewMessage.message || "-"}
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );
