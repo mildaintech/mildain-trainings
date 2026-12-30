@@ -113,7 +113,7 @@ export async function GET(
             .toBuffer();
 
           const docSlug = slugPart((doc as any)?.slug || (doc as any)?.title || (doc as any)?.name || id);
-          const assetSlug = slugPart(path.join('-')) || 'asset';
+          const assetSlug = slugPart(path.filter((p) => !/^\d+$/.test(p) && p !== 'image').join('-')) || rootField.toLowerCase();
           const filename = `${docSlug || model}-${assetSlug}.webp`;
           return new NextResponse(new Uint8Array(optimized), {
             status: 200,
@@ -129,7 +129,7 @@ export async function GET(
       }
 
       const docSlug = slugPart((doc as any)?.slug || (doc as any)?.title || (doc as any)?.name || id);
-      const assetSlug = slugPart(path.join('-')) || 'asset';
+      const assetSlug = slugPart(path.filter((p) => !/^\d+$/.test(p) && p !== 'image').join('-')) || rootField.toLowerCase();
       const ext = extFromMime(mimeType);
       const filename = `${docSlug || model}-${assetSlug}.${ext}`;
       return new NextResponse(new Uint8Array(inputBuffer), {
