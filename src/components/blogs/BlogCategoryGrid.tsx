@@ -76,7 +76,7 @@ export default function BlogCategoryGrid({
             return (
               <Link
                 key={cat._id}
-                href={`/blogs/blogs/category/${encodeURIComponent(cat.slug)}`}
+                href={`/category/${encodeURIComponent(cat.slug)}`}
                 className="group relative overflow-hidden rounded-2xl border border-slate-200/90 bg-white p-6 text-center shadow-xs transition-all duration-300 hover:-translate-y-1.5 hover:border-primary hover:shadow-xl hover:shadow-primary/10 flex flex-col items-center justify-center min-h-[148px] cursor-pointer before:content-[''] before:absolute before:top-0 before:-left-full before:w-1/2 before:h-full before:bg-gradient-to-r before:from-transparent before:via-white/60 before:to-transparent before:skew-x-[-25deg] before:transition-all before:duration-700 hover:before:left-full"
               >
                 <div className="mb-3.5 flex h-12 w-12 items-center justify-center rounded-xl bg-gradient-to-br from-primary/15 to-emerald-500/10 text-primary ring-1 ring-primary/20 transition-all duration-300 group-hover:bg-btn-gradient group-hover:text-primary-foreground group-hover:ring-0 group-hover:shadow-md group-hover:shadow-primary/25">
