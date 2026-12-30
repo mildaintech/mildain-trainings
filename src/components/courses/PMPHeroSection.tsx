@@ -36,7 +36,11 @@ export default function PMPHeroSection({
     course?.name ||
     (course?.heroTitle ? course.heroTitle.replace(/<[^>]*>/g, '').trim() : formattedCategory);
   const bullets = course?.heroSubtitleLines || [];
-  const buttons = course?.heroButtons || [];
+  const DEFAULT_HERO_BUTTONS = [
+  { label: 'View Training Options', url: '#training-journey', style: 'primary' },
+  { label: 'Talk to Our Advisor', style: 'outline' },
+];
+  const buttons = Array.isArray(course?.heroButtons) && course.heroButtons.length > 0 ? course.heroButtons : DEFAULT_HERO_BUTTONS;
   const videoUrl = String(course?.heroVideoUrl || '').trim();
   const videoTitle = String(course?.heroVideoTitle || pageName || 'Course Video').trim();
   const embedUrl = getYouTubeEmbedUrl(videoUrl);

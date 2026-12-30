@@ -55,6 +55,24 @@ export default function HeroSectionTab({ formData, setFormData }: { formData: an
   };
 
   const bullets = Array.isArray(formData.heroSubtitleLines) ? formData.heroSubtitleLines : [];
+  const heroButtons = Array.isArray(formData.heroButtons) ? formData.heroButtons : [];
+
+  const addHeroButton = () => {
+    const next = [...heroButtons, { label: "", url: "", style: heroButtons.length === 0 ? "primary" : "outline" }];
+    setFormData((prev: any) => ({ ...prev, heroButtons: next }));
+  };
+
+  const updateHeroButton = (index: number, field: string, value: string) => {
+    const next = [...heroButtons];
+    next[index] = { ...(next[index] || {}), [field]: value };
+    setFormData((prev: any) => ({ ...prev, heroButtons: next }));
+  };
+
+  const removeHeroButton = (index: number) => {
+    const next = [...heroButtons];
+    next.splice(index, 1);
+    setFormData((prev: any) => ({ ...prev, heroButtons: next }));
+  };
 
   return (
     <div className="bg-white border border-gray-200 rounded-sm shadow-sm p-6 space-y-6">
@@ -215,6 +233,48 @@ export default function HeroSectionTab({ formData, setFormData }: { formData: an
             onChange={(e) => setFormData((prev: any) => ({ ...prev, heroProviderLogoUrl: e.target.value }))}
             className="w-full px-3 py-2 bg-white border border-gray-300 rounded-sm focus:border-gray-900 focus:ring-1 focus:ring-gray-900 outline-none transition-all text-[13px]"
           />
+        </div>
+
+        <div className="md:col-span-2 space-y-2 border-t border-gray-100 pt-4">
+          <div className="flex items-center justify-between">
+            <label className="block text-[13px] font-bold text-gray-700">Hero CTA Buttons</label>
+            <button type="button" onClick={addHeroButton} className="text-xs font-semibold text-gray-900 underline">
+              Add Button
+            </button>
+          </div>
+          {heroButtons.map((btn: any, idx: number) => (
+            <div key={idx} className="grid grid-cols-1 md:grid-cols-12 gap-2">
+              <input
+                type="text"
+                value={btn?.label || ""}
+                placeholder="Button label"
+                onChange={(e) => updateHeroButton(idx, "label", e.target.value)}
+                className="md:col-span-4 px-3 py-2 bg-white border border-gray-300 rounded-sm text-[13px]"
+              />
+              <input
+                type="text"
+                value={btn?.url || ""}
+                placeholder="/url or #training-journey"
+                onChange={(e) => updateHeroButton(idx, "url", e.target.value)}
+                className="md:col-span-5 px-3 py-2 bg-white border border-gray-300 rounded-sm text-[13px]"
+              />
+              <select
+                value={btn?.style || (idx === 0 ? "primary" : "outline")}
+                onChange={(e) => updateHeroButton(idx, "style", e.target.value)}
+                className="md:col-span-2 px-2 py-2 bg-white border border-gray-300 rounded-sm text-[13px]"
+              >
+                <option value="primary">Primary</option>
+                <option value="outline">Outline</option>
+              </select>
+              <button
+                type="button"
+                onClick={() => removeHeroButton(idx)}
+                className="md:col-span-1 px-2.5 py-2 text-xs font-bold text-red-600 border border-red-200 rounded-sm"
+              >
+                X
+              </button>
+            </div>
+          ))}
         </div>
 
         <div className="md:col-span-2 border-t border-gray-100 pt-5 mt-2">
