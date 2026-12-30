@@ -442,9 +442,9 @@ export default async function CourseDetailPage({
             </div>
           </div>
         </div>
-        <CourseTrainingOptions course={plainCourse} priceDetails={priceDetails} />
-        <CourseExamDetails course={plainCourse} />
-        <CourseBenefits course={plainCourse} isIndia={isIndia} />
+        <CourseTrainingOptions course={plainCourse} priceDetails={priceDetails} subcategoryData={resolvedSubcategory} />
+        <CourseExamDetails course={plainCourse} subcategoryData={resolvedSubcategory} />
+        <CourseBenefits course={plainCourse} isIndia={isIndia} subcategoryData={resolvedSubcategory} />
         <CourseAdvisor course={plainCourse} subcategoryData={resolvedSubcategory} />
         <CourseReviews course={plainCourse} subcategoryData={resolvedSubcategory} />
         <CourseTools course={plainCourse} subcategoryData={resolvedSubcategory} />

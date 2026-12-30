@@ -4,7 +4,8 @@ import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { MonitorPlay, Clock, ListChecks, FileQuestion, Globe2, X } from 'lucide-react';
 
-export default function CourseExamDetails({ course }: { course?: any }) {
+export default function CourseExamDetails({ course, subcategoryData }: { course?: any; subcategoryData?: any }) {
+  const resolvedCourse = { ...(subcategoryData || {}), ...(course || {}) };
   const [isZoomed, setIsZoomed] = useState(false);
 
   useEffect(() => {
@@ -18,12 +19,12 @@ export default function CourseExamDetails({ course }: { course?: any }) {
     };
   }, [isZoomed]);
 
-  const heading = course?.examHeading || "";
-  const subHeading = course?.examSubHeading || "";
+  const heading = resolvedCourse?.examHeading || "";
+  const subHeading = resolvedCourse?.examSubHeading || "";
 
-  const certImage = course?.examCertificateImage || "";
-  const certAlt = course?.examCertificateImageAlt || "Certificate Image";
-  const certTitle = course?.examCertificateImageTitle || "";
+  const certImage = resolvedCourse?.examCertificateImage || "";
+  const certAlt = resolvedCourse?.examCertificateImageAlt || "Certificate Image";
+  const certTitle = resolvedCourse?.examCertificateImageTitle || "";
 
   if (!heading && !certImage) return null;
 
@@ -47,11 +48,11 @@ export default function CourseExamDetails({ course }: { course?: any }) {
             
             <div className="flex-1 flex flex-col gap-3">
               {[
-                { icon: MonitorPlay, title: "EXAM FORMAT", desc: course?.examFormat },
-                { icon: Clock, title: "EXAM DURATION", desc: course?.examDuration },
-                { icon: ListChecks, title: "NUMBER OF QUESTIONS", desc: course?.examQuestions },
-                { icon: FileQuestion, title: "QUESTION TYPES", desc: course?.examQuestionTypes },
-                { icon: Globe2, title: "AVAILABLE LANGUAGES", desc: course?.examLanguages }
+                { icon: MonitorPlay, title: "EXAM FORMAT", desc: resolvedCourse?.examFormat },
+                { icon: Clock, title: "EXAM DURATION", desc: resolvedCourse?.examDuration },
+                { icon: ListChecks, title: "NUMBER OF QUESTIONS", desc: resolvedCourse?.examQuestions },
+                { icon: FileQuestion, title: "QUESTION TYPES", desc: resolvedCourse?.examQuestionTypes },
+                { icon: Globe2, title: "AVAILABLE LANGUAGES", desc: resolvedCourse?.examLanguages }
               ].map((item, idx) => {
                 if (!item.desc) return null; 
                 return (

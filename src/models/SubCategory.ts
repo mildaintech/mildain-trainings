@@ -1,4 +1,4 @@
-import mongoose from 'mongoose';
+﻿import mongoose from 'mongoose';
 
 const subCategorySchema = new mongoose.Schema({
   name: { type: String, required: true },
@@ -10,6 +10,26 @@ const subCategorySchema = new mongoose.Schema({
   curriculumDescription: { type: String, default: "" },
   curriculumModules: [{ title: { type: String }, contentHtml: { type: String } }],
   curriculumPdf: { type: String, default: "" },
+  trainingOptionsHeading: { type: String, default: "" },
+  trainingOptionsSubHeading: { type: String, default: "" },
+  trainingCard1Title: { type: String, default: "" },
+  trainingCard1Description: { type: String, default: "" },
+  trainingCard1Image: { type: String, default: "" },
+  trainingCard1ImageAlt: { type: String, default: "" },
+  trainingCard1ImageTitle: { type: String, default: "" },
+  examHeading: { type: String, default: "" },
+  examSubHeading: { type: String, default: "" },
+  examFormat: { type: String, default: "" },
+  examDuration: { type: String, default: "" },
+  examQuestions: { type: String, default: "" },
+  examQuestionTypes: { type: String, default: "" },
+  examLanguages: { type: String, default: "" },
+  examCertificateImage: { type: String, default: "" },
+  examCertificateImageAlt: { type: String, default: "" },
+  examCertificateImageTitle: { type: String, default: "" },
+  benefitsHeading: { type: String, default: "" },
+  benefitsDescription: { type: String, default: "" },
+  benefitsTabs: [{ type: mongoose.Schema.Types.Mixed }],
   toolsHeading: { type: String, default: "" },
   toolsList: [{ logo: { type: String }, logoAlt: { type: String }, logoTitle: { type: String } }],
   careerSupportTitle: { type: String, default: "" },
@@ -27,7 +47,6 @@ const subCategorySchema = new mongoose.Schema({
   pathSalariesHeading: { type: String, default: "" },
   pathSalariesDescription: { type: String, default: "" },
   pathRoles: [{ roleName: { type: String }, salaryInr: { type: String }, salaryUsd: { type: String } }],
-
   isActive: { type: Boolean, default: true }
 }, { timestamps: true });
 

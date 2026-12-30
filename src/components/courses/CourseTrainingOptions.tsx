@@ -11,18 +11,19 @@ interface PriceDetails {
   formatted: string;
 }
 
-export default function CourseTrainingOptions({ course, priceDetails }: { course?: any, priceDetails?: PriceDetails }) {
+export default function CourseTrainingOptions({ course, priceDetails, subcategoryData }: { course?: any; priceDetails?: any; subcategoryData?: any }) {
+  const resolvedCourse = { ...(subcategoryData || {}), ...(course || {}) };
   const originalAmount = priceDetails ? Math.ceil(priceDetails.amount * 1.2) : 0;
   const originalPriceFormatted = priceDetails ? `${priceDetails.symbol}${originalAmount}` : '';
-  const heading = course?.trainingOptionsHeading;
-  const subHeading = course?.trainingOptionsSubHeading;
-  const card1Image = course?.trainingCard1Image;
-  const card1ImageAlt = course?.trainingCard1ImageAlt;
-  const card1ImageTitle = course?.trainingCard1ImageTitle;
-  const card1Title = course?.trainingCard1Title;
-  const card1Description = course?.trainingCard1Description;
-  const badgeText = course?.badge;
-  const courseTitle = course?.title || course?.courseTitle || course?.name || '';
+  const heading = resolvedCourse?.trainingOptionsHeading;
+  const subHeading = resolvedCourse?.trainingOptionsSubHeading;
+  const card1Image = resolvedCourse?.trainingCard1Image;
+  const card1ImageAlt = resolvedCourse?.trainingCard1ImageAlt;
+  const card1ImageTitle = resolvedCourse?.trainingCard1ImageTitle;
+  const card1Title = resolvedCourse?.trainingCard1Title;
+  const card1Description = resolvedCourse?.trainingCard1Description;
+  const badgeText = resolvedCourse?.badge;
+  const courseTitle = resolvedCourse?.title || resolvedCourse?.courseTitle || resolvedCourse?.name || '';
 
   return (
     <section id="training-journey" className="scroll-mt-[12rem] w-full bg-background py-12 lg:py-20">
@@ -80,7 +81,7 @@ export default function CourseTrainingOptions({ course, priceDetails }: { course
 
                 {/* <div className="mt-auto">
                   <Link 
-                    href={`/checkout/${course?.slug}`}
+                    href={`/checkout/${resolvedCourse?.slug}`}
                     target="_blank"
                     className="w-full bg-btn-gradient hover:opacity-90 text-primary-foreground font-bold py-3.5 rounded-lg transition-colors mb-3 flex items-center justify-center gap-2 shadow-sm"
                   >

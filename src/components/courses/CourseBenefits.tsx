@@ -2,15 +2,16 @@
 
 import React, { useState } from 'react';
 
-export default function CourseBenefits({ course, isIndia }: { course?: any, isIndia?: boolean }) {
+export default function CourseBenefits({ course, isIndia, subcategoryData }: { course?: any; isIndia?: boolean; subcategoryData?: any }) {
+  const resolvedCourse = { ...(subcategoryData || {}), ...(course || {}) };
   const [activeTabIndex, setActiveTabIndex] = useState<number>(0);
 
   if (!course) return null;
 
-  const heading = course.benefitsHeading ;
-  const desc = course.benefitsDescription ;
+  const heading = resolvedCourse.benefitsHeading ;
+  const desc = resolvedCourse.benefitsDescription ;
   
-  const tabs = Array.isArray(course.benefitsTabs) ? course.benefitsTabs : [];
+  const tabs = Array.isArray(resolvedCourse.benefitsTabs) ? resolvedCourse.benefitsTabs : [];
 
   const renderTabs = tabs.length > 0 ? tabs : [
     {

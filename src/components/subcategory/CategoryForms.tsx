@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { Save, AlertCircle, X, ArrowLeft, FileText, BookOpen, Wrench, Briefcase, Users, Star, TrendingUp } from "lucide-react";
+import {Save, AlertCircle, X, ArrowLeft, FileText, BookOpen, Wrench, Briefcase, Users, Star, TrendingUp, MonitorPlay, FileCheck2, Award} from "lucide-react";
 import * as XLSX from "xlsx";
 import SubcategoryBasicInfoTab from "./SubcategoryBasicInfoTab";
 import SubcategoryCurriculumTab from "./SubcategoryCurriculumTab";
@@ -10,6 +10,9 @@ import SubcategoryCareerSupportTab from "./SubcategoryCareerSupportTab";
 import SubcategoryAdvisorTab from "./SubcategoryAdvisorTab";
 import SubcategoryReviewsTab from "./SubcategoryReviewsTab";
 import SubcategoryPathSalariesTab from "./SubcategoryPathSalariesTab";
+import SubcategoryTrainingOptionsTab from "./SubcategoryTrainingOptionsTab";
+import SubcategoryExamDetailsTab from "./SubcategoryExamDetailsTab";
+import SubcategoryBenefitsTab from "./SubcategoryBenefitsTab";
 import CategoryFaqSection from "./CategoryFaqSection";
 import CategorySeoSection from "./CategorySeoSection";
 
@@ -167,6 +170,11 @@ export function SubcategoryForm({ parentCategory, initialData, onSave, onCancel,
   const [formData, setFormData] = useState({ 
     name: "", slug: "", description: "", logoImage: "",
     curriculumTitle: "", curriculumDescription: "", curriculumModules: [] as any[], curriculumPdf: "",
+    trainingOptionsHeading: "", trainingOptionsSubHeading: "",
+    trainingCard1Title: "", trainingCard1Description: "", trainingCard1Image: "", trainingCard1ImageAlt: "", trainingCard1ImageTitle: "",
+    examHeading: "", examSubHeading: "", examFormat: "", examDuration: "", examQuestions: "", examQuestionTypes: "", examLanguages: "",
+    examCertificateImage: "", examCertificateImageAlt: "", examCertificateImageTitle: "",
+    benefitsHeading: "", benefitsDescription: "", benefitsTabs: [] as any[],
     toolsHeading: "", toolsList: [] as any[],
     careerSupportTitle: "", careerSupportDescription: "", careerSupportBrochurePdf: "", careerSupportBgImage: "", careerSupportItems: [] as any[],
     advisorHeading: "", advisors: [] as any[],
@@ -185,6 +193,26 @@ export function SubcategoryForm({ parentCategory, initialData, onSave, onCancel,
         curriculumDescription: initialData.curriculumDescription || "",
         curriculumModules: initialData.curriculumModules || [],
         curriculumPdf: initialData.curriculumPdf || "",
+        trainingOptionsHeading: initialData.trainingOptionsHeading || "",
+        trainingOptionsSubHeading: initialData.trainingOptionsSubHeading || "",
+        trainingCard1Title: initialData.trainingCard1Title || "",
+        trainingCard1Description: initialData.trainingCard1Description || "",
+        trainingCard1Image: initialData.trainingCard1Image || "",
+        trainingCard1ImageAlt: initialData.trainingCard1ImageAlt || "",
+        trainingCard1ImageTitle: initialData.trainingCard1ImageTitle || "",
+        examHeading: initialData.examHeading || "",
+        examSubHeading: initialData.examSubHeading || "",
+        examFormat: initialData.examFormat || "",
+        examDuration: initialData.examDuration || "",
+        examQuestions: initialData.examQuestions || "",
+        examQuestionTypes: initialData.examQuestionTypes || "",
+        examLanguages: initialData.examLanguages || "",
+        examCertificateImage: initialData.examCertificateImage || "",
+        examCertificateImageAlt: initialData.examCertificateImageAlt || "",
+        examCertificateImageTitle: initialData.examCertificateImageTitle || "",
+        benefitsHeading: initialData.benefitsHeading || "",
+        benefitsDescription: initialData.benefitsDescription || "",
+        benefitsTabs: initialData.benefitsTabs || [],
         toolsHeading: initialData.toolsHeading || "",
         toolsList: initialData.toolsList || [],
         careerSupportTitle: initialData.careerSupportTitle || "",
@@ -326,6 +354,9 @@ export function SubcategoryForm({ parentCategory, initialData, onSave, onCancel,
   const tabs = [
     { id: "basic", label: "Basic Info", icon: FileText },
     { id: "curriculum", label: "Curriculum Syllabus", icon: BookOpen },
+    { id: "training", label: "Training Options", icon: MonitorPlay },
+    { id: "exam", label: "Exam Details", icon: FileCheck2 },
+    { id: "benefits", label: "Benefits & Roles", icon: Award },
     { id: "advisors", label: "Course Advisors", icon: Users },
     { id: "reviews", label: "Student Reviews", icon: Star },
     { id: "tools", label: "Tools Covered", icon: Wrench },
@@ -391,6 +422,15 @@ export function SubcategoryForm({ parentCategory, initialData, onSave, onCancel,
               handlePdfUpload={handlePdfUpload}
               handleBulkExcelUpload={handleBulkExcelUpload}
             />
+          )}
+          {activeTab === "training" && (
+            <SubcategoryTrainingOptionsTab formData={formData} setFormData={setFormData} />
+          )}
+          {activeTab === "exam" && (
+            <SubcategoryExamDetailsTab formData={formData} setFormData={setFormData} />
+          )}
+          {activeTab === "benefits" && (
+            <SubcategoryBenefitsTab formData={formData} setFormData={setFormData} />
           )}
           {activeTab === "tools" && (
             <SubcategoryToolsTab 
