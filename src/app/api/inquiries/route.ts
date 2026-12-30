@@ -1,4 +1,4 @@
-import { NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 import { connectToDatabase } from '@/lib/db';
 import Inquiry from '@/models/Inquiry';
 import { verifyLeadRequest } from '@/lib/leadGuard';
@@ -136,5 +136,22 @@ export async function POST(req: Request) {
       { success: false, message: 'Failed to save inquiry to database' },
       { status: 500 }
     );
+  }
+}
+
+export async function DELETE(req: NextRequest) {
+  try {
+    const id = req.nextUrl.searchParams.get("id")?.trim();
+    if (!id) {
+      return NextResponse.json({ success: false, message: "Missing id" }, { status: 400 });
+    }
+    await connectToDatabase();
+    const deleted = await Inquiry.findByIdAndDelete(id);
+    if (!deleted) {
+      return NextResponse.json({ success: false, message: "Not found" }, { status: 404 });
+    }
+    return NextResponse.json({ success: true }, { status: 200 });
+  } catch {
+    return NextResponse.json({ success: false, message: "Server Error" }, { status: 500 });
   }
 }

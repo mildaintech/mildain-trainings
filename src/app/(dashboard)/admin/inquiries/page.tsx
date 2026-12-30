@@ -163,9 +163,11 @@ export default function AdminInquiriesPage() {
 
   const commitDelete = async (id: string) => {
     try {
-      await fetch(`/api/inquiries?id=${encodeURIComponent(id)}`, {
-        method: "DELETE",
-      });
+      const res = await fetch(`/api/inquiries?id=${encodeURIComponent(id)}`, { method: "DELETE" });
+      if (!res.ok) {
+        const errText = await res.text().catch(() => "");
+        console.error("Delete failed:", res.status, errText);
+      }
     } catch (err) {
       console.error("Delete failed:", err);
     }

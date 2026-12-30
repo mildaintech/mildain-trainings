@@ -98,9 +98,11 @@ export default function AdminCorporateInquiriesPage() {
 
   const commitDelete = async (id: string) => {
     try {
-      await fetch(`/api/admin/corporate-inquiries?id=${encodeURIComponent(id)}`, {
-        method: "DELETE",
-      });
+      const res = await fetch(`/api/admin/corporate-inquiries?id=${encodeURIComponent(id)}`, { method: "DELETE" });
+      if (!res.ok) {
+        const errText = await res.text().catch(() => "");
+        console.error("Delete failed:", res.status, errText);
+      }
     } catch (err) {
       console.error("Delete failed:", err);
     }
