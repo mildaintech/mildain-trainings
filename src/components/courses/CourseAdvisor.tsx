@@ -162,7 +162,7 @@ export default function CourseAdvisor({
                         width={320}
                         height={320}
                         priority
-                        unoptimized={currentAdvisor.image.startsWith('/uploads/') || currentAdvisor.image.startsWith('http')}
+                        unoptimized={currentAdvisor.image.startsWith('/uploads/') || currentAdvisor.image.startsWith('/api/') || currentAdvisor.image.startsWith('http') || currentAdvisor.image.startsWith('data:')}
                         className="relative z-10 object-contain object-bottom h-[95%] sm:h-full w-auto max-w-[85%] sm:max-w-full scale-105 origin-bottom"
                       />
                     )}

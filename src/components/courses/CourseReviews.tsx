@@ -220,7 +220,7 @@ export default function CourseReviews({
               alt={videoImageLabel}
               title={videoImageLabel}
               fill
-              unoptimized={videoImage.startsWith('/uploads/') || videoImage.startsWith('http')}
+              unoptimized={videoImage.startsWith('/uploads/') || videoImage.startsWith('/api/') || videoImage.startsWith('http') || videoImage.startsWith('data:')}
               className={`object-cover transition-transform duration-700 ${
                 embedUrl ? 'group-hover:scale-105' : ''
               }`}
@@ -305,7 +305,7 @@ export default function CourseReviews({
                                   alt={reviewerLabel}
                                   title={reviewerLabel}
                                   fill
-                                  unoptimized={test.image.startsWith('/uploads/') || test.image.startsWith('http')}
+                                  unoptimized={test.image.startsWith('/uploads/') || test.image.startsWith('/api/') || test.image.startsWith('http') || test.image.startsWith('data:')}
                                   className="object-cover"
                                 />
                               ) : (
