@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import Image from 'next/image';
 import { Play, ChevronLeft, ChevronRight, Quote, X } from 'lucide-react';
 
 function resolveMediaLabel(
@@ -19,6 +18,13 @@ function resolveMediaLabel(
     if (baseName) return baseName;
   }
   return 'Mildain Alumni';
+}
+
+function resolveSafeImageSrc(src?: string): string {
+  if (!src) return '';
+  const trimmed = src.trim();
+  if (trimmed.startsWith('data:')) return '';
+  return trimmed;
 }
 
 export default function CourseReviews({
@@ -165,8 +171,7 @@ export default function CourseReviews({
   if (!course) return null;
 
   const videoImage =
-    subcategoryData?.successVideoImage ||
-    course.successVideoImage ||
+    resolveSafeImageSrc(subcategoryData?.successVideoImage || course.successVideoImage) ||
     '/images/home/success-story.webp';
 
   const videoImageLabel = resolveMediaLabel(
@@ -215,13 +220,13 @@ export default function CourseReviews({
               embedUrl ? 'cursor-pointer group' : ''
             }`}
           >
-            <Image
+            <img
               src={videoImage}
               alt={videoImageLabel}
               title={videoImageLabel}
-              fill
-              unoptimized={videoImage.startsWith('/uploads/') || videoImage.startsWith('/api/') || videoImage.startsWith('http') || videoImage.startsWith('data:')}
-              className={`object-cover transition-transform duration-700 ${
+              loading="eager"
+              decoding="async"
+              className={`w-full h-full object-cover transition-transform duration-700 ${
                 embedUrl ? 'group-hover:scale-105' : ''
               }`}
             />
@@ -235,12 +240,14 @@ export default function CourseReviews({
             </div>
 
             <div className="absolute top-6 right-8 z-10 flex items-center">
-              <Image
+              <img
                 src="/images/logo/logo.webp"
                 alt="Mildain Trainings Logo"
                 title="Mildain Trainings Logo"
                 width={140}
                 height={40}
+                loading="eager"
+                decoding="async"
                 className="h-7 md:h-9 w-auto object-contain drop-shadow-md"
               />
             </div>
@@ -273,17 +280,19 @@ export default function CourseReviews({
                   style={{ transform: `translateX(-${currentIndex * (100 / cardsToShow)}%)` }}
                 >
                   {reviews.map((test: any, index: number) => {
+                    const reviewerSrc = resolveSafeImageSrc(test.image);
                     const reviewerLabel = resolveMediaLabel(
                       test.imageAlt,
                       test.imageTitle,
                       test.name || 'Reviewer',
-                      test.image
+                      reviewerSrc
                     );
+                    const companyLogoSrc = resolveSafeImageSrc(test.logo);
                     const companyLogoLabel = resolveMediaLabel(
                       test.logoAlt,
                       test.logoTitle,
                       test.role || 'Company Logo',
-                      test.logo
+                      companyLogoSrc
                     );
 
                     return (
@@ -299,14 +308,14 @@ export default function CourseReviews({
 
                           <div className="flex items-start gap-5 md:gap-6 relative z-10">
                             <div className="relative w-16 h-16 md:w-20 md:h-20 rounded-full overflow-hidden shrink-0 border-[3px] border-primary/10 shadow-sm bg-background group-hover/card:border-primary/30 transition-colors duration-300 flex items-center justify-center">
-                              {test.image && !test.image.startsWith('data:') ? (
-                                <Image
-                                  src={test.image}
+                              {reviewerSrc ? (
+                                <img
+                                  src={reviewerSrc}
                                   alt={reviewerLabel}
                                   title={reviewerLabel}
-                                  fill
-                                  unoptimized={test.image.startsWith('/uploads/') || test.image.startsWith('/api/') || test.image.startsWith('http') || test.image.startsWith('data:')}
-                                  className="object-cover"
+                                  loading="lazy"
+                                  decoding="async"
+                                  className="w-full h-full object-cover"
                                 />
                               ) : (
                                 <span className="text-muted-foreground font-bold text-2xl">
@@ -319,12 +328,14 @@ export default function CourseReviews({
                               <p className="text-[1.2rem] text-foreground/80 mt-1 mb-0 opacity-90">
                                 {test.role}
                               </p>
-                              {test.logo && !test.logo.startsWith('data:') && (
+                              {companyLogoSrc && (
                                 <div className="h-10 md:h-12 w-auto mt-2 inline-flex items-center justify-start max-w-fit">
                                   <img
-                                    src={test.logo}
+                                    src={companyLogoSrc}
                                     alt={companyLogoLabel}
                                     title={companyLogoLabel}
+                                    loading="lazy"
+                                    decoding="async"
                                     className="h-full w-auto object-contain"
                                   />
                                 </div>

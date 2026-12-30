@@ -2,7 +2,6 @@
 
 import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import Image from 'next/image';
 import { Download } from 'lucide-react';
 import QuickInquiry from '@/components/shared/QuickInquiry';
 
@@ -53,7 +52,9 @@ function resolveMediaLabel(
 
 function resolveSafeImageSrc(src?: string): string {
   if (!src) return '';
-  return src.trim();
+  const trimmed = src.trim();
+  if (trimmed.startsWith('data:')) return '';
+  return trimmed;
 }
 
 function openOrDownloadBrochure(pdfUrl: string, filename: string) {
@@ -255,17 +256,13 @@ export default function CourseCareerSupport({
           <div className="bg-btn-gradient rounded-xl p-8 md:p-12 text-primary-foreground relative overflow-hidden flex flex-col justify-between min-h-[400px] shadow-lg">
             {bgImage && (
               <div className="absolute inset-0 z-0">
-                <Image
+                <img
                   src={bgImage}
                   alt={bgLabel}
                   title={bgLabel}
-                  fill
-                  unoptimized={
-                    bgImage.startsWith('data:') ||
-                    bgImage.startsWith('/uploads/') ||
-                    bgImage.startsWith('http')
-                  }
-                  className="object-cover opacity-90 mix-blend-normal"
+                  loading="eager"
+                  decoding="async"
+                  className="w-full h-full object-cover opacity-90 mix-blend-normal"
                 />
               </div>
             )}
@@ -309,17 +306,13 @@ export default function CourseCareerSupport({
                   <div key={idx} className="flex items-center gap-5 md:gap-6">
                     <div className="relative w-[120px] md:w-[140px] h-[70px] md:h-[80px] rounded-lg overflow-hidden shrink-0 bg-muted shadow-sm flex items-center justify-center">
                       {itemSrc ? (
-                        <Image
+                        <img
                           src={itemSrc}
                           alt={itemLabel}
                           title={itemLabel}
-                          fill
-                          unoptimized={
-                            itemSrc.startsWith('data:') ||
-                            itemSrc.startsWith('/uploads/') ||
-                            itemSrc.startsWith('http')
-                          }
-                          className="object-cover"
+                          loading="lazy"
+                          decoding="async"
+                          className="w-full h-full object-cover"
                         />
                       ) : (
                         <span className="text-muted-foreground text-xs">No Image</span>
