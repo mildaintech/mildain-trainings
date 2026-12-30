@@ -17,7 +17,7 @@ interface CareerBuildBannerProps {
 export default function CareerBuildBanner({
   brandPrefix = "Mildain",
   brandHighlight = "Careerbuild",
-  headline = "Become a Master of many with our Free Online Training Programs.",
+  headline = "Build in-demand skills and accelerate your career with expert-led online training programs.",
   ctaLabel = "Explore 100+ Courses.",
   ctaHref = "/courses",
   imageSrc = "/images/corporate/Training-5.webp",
