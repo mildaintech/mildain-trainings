@@ -52,7 +52,7 @@ export default function BlogCategoriesSidebar({
             return (
               <Link
                 key={cat._id}
-                href={`/category/${encodeURIComponent(cat.slug)}`}
+                href={`/blogs/category/${encodeURIComponent(cat.slug)}`}
                 className={`group relative overflow-hidden rounded-xl border px-4 py-3.5 text-sm leading-snug font-semibold transition-all duration-300 flex items-center shrink-0 cursor-pointer before:content-[''] before:absolute before:top-0 before:-left-full before:w-1/2 before:h-full before:bg-gradient-to-r before:from-transparent before:via-white/40 before:to-transparent before:skew-x-[-25deg] before:transition-all before:duration-700 hover:before:left-full ${
                   isActive
                     ? 'border-primary bg-btn-gradient text-primary-foreground shadow-sm shadow-primary/25'

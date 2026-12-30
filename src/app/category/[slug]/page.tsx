@@ -1,7 +1,6 @@
 import React from 'react';
 import { connectToDatabase } from "@/lib/db";
 import Course from "@/models/Course";
-import Navbar from "@/components/layout/Navbar";
 import CategoryBlogsSection from "@/components/blogs/CategoryBlogsSection";
 import Link from "next/link";
 
@@ -20,7 +19,6 @@ export default async function CategoryPage({ params }: { params: Promise<{ slug:
 
   return (
     <div className="w-full bg-[#F5FBF8] min-h-screen flex flex-col">
-      <Navbar />
       <div className="flex-grow pt-[100px] px-6 max-w-[1300px] mx-auto w-full mb-20">
         <h1 className="text-3xl md:text-4xl font-bold text-slate-900 mb-2 capitalize">
           {categoryName} <span className="text-primary">Courses</span>

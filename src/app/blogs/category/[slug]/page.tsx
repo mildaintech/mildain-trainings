@@ -40,7 +40,7 @@ export async function generateMetadata({
       `Explore expert articles, tutorials, and guides on ${c.name} by Mildain Trainings.`,
     keywords: c.focusKeyword || undefined,
     alternates: {
-      canonical: `https://mildaintrainings.com/category/${cleanSlug}`,
+      canonical: `https://mildaintrainings.com/blogs/blogs/category/${cleanSlug}`,
     },
     openGraph: {
       title: c.metaTitle || `${c.name} Blogs | Mildain Trainings`,

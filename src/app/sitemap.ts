@@ -62,7 +62,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       if (!catSlug) continue;
 
       addEntry(`/${catSlug}`, cat.updatedAt || cat.createdAt, "weekly", 0.85);
-      addEntry(`/category/${catSlug}`, cat.updatedAt || cat.createdAt, "weekly", 0.8);
+      addEntry(`/blogs/category/${catSlug}`, cat.updatedAt || cat.createdAt, "weekly", 0.8);
     }
 
     for (const course of courses as any[]) {
