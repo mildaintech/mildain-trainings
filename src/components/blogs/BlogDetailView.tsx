@@ -47,7 +47,7 @@ export default function BlogDetailView({
                 <>
                   <ChevronRight size={14} className="text-slate-400" />
                   <Link
-                    href={`/blogs/category/${encodeURIComponent(primaryCategory.slug)}`}
+                    href={`/category/${encodeURIComponent(primaryCategory.slug)}`}
                     className="text-slate-800 font-semibold hover:text-primary transition-colors"
                   >
                     {primaryCategory.name}
@@ -83,7 +83,7 @@ export default function BlogDetailView({
             <header className="rounded-2xl border border-slate-200/90 bg-white p-6 sm:p-8 shadow-sm">
               {primaryCategory && (
                 <Link
-                  href={`/blogs/category/${encodeURIComponent(primaryCategory.slug)}`}
+                  href={`/category/${encodeURIComponent(primaryCategory.slug)}`}
                   className="inline-flex items-center rounded-full bg-primary/10 px-3 py-1 text-xs font-bold text-primary hover:bg-primary hover:text-primary-foreground transition-colors mb-4"
                 >
                   {primaryCategory.name}
@@ -216,7 +216,7 @@ export default function BlogDetailView({
                         <Link
                           href={
                             primaryCategory
-                              ? `/blogs/category/${encodeURIComponent(primaryCategory.slug)}`
+                              ? `/category/${encodeURIComponent(primaryCategory.slug)}`
                               : '/blogs'
                           }
                         >
@@ -237,7 +237,7 @@ export default function BlogDetailView({
                   </h2>
                   {primaryCategory && (
                     <Link
-                      href={`/blogs/category/${encodeURIComponent(primaryCategory.slug)}`}
+                      href={`/category/${encodeURIComponent(primaryCategory.slug)}`}
                       className="text-sm font-bold text-primary hover:underline"
                     >
                       View All

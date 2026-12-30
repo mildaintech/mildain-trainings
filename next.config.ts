@@ -760,7 +760,12 @@ const nextConfig: NextConfig = {
     });
 
     return [
-      ...mapped.filter((rule) => 'has' in rule),
+            {
+        source: "/blogs/category/:slug",
+        destination: "/category/:slug",
+        permanent: true,
+      },
+...mapped.filter((rule) => 'has' in rule),
       ...mapped.filter((rule) => !('has' in rule)),
     ];
   },
