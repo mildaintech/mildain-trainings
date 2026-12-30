@@ -99,6 +99,7 @@ export async function GET(
             headers: {
               'Content-Type': 'image/webp',
               'Content-Length': String(optimized.length),
+              'Content-Disposition': 'inline',
               'Cache-Control': 'public, max-age=31536000, immutable',
             },
           });
