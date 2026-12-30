@@ -10,8 +10,6 @@ import {
   ChevronRight,
   Download,
   Trash2,
-  Eye,
-  EyeOff,
   Filter,
 } from "lucide-react";
 
@@ -61,7 +59,6 @@ export default function AdminUsersPage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [fromDate, setFromDate] = useState("");
   const [toDate, setToDate] = useState("");
-  const [includeAdmins, setIncludeAdmins] = useState(false);
   const [hideTestUsers, setHideTestUsers] = useState(false);
   const [rowsPerPage, setRowsPerPage] = useState(25);
   const [currentPage, setCurrentPage] = useState(1);
@@ -92,7 +89,7 @@ export default function AdminUsersPage() {
 
     return users.filter((user) => {
       const role = (user.role || "student").toLowerCase();
-      if (!includeAdmins && role === "admin") return false;
+      if (role === "admin") return false;
       if (hideTestUsers && isLikelyTestUser(user)) return false;
 
       if (query) {
@@ -112,13 +109,13 @@ export default function AdminUsersPage() {
 
       return true;
     });
-  }, [users, searchQuery, fromDate, toDate, includeAdmins, hideTestUsers]);
+  }, [users, searchQuery, fromDate, toDate, hideTestUsers]);
 
   const totalPages = Math.max(1, Math.ceil(filteredUsers.length / rowsPerPage));
 
   useEffect(() => {
     setCurrentPage(1);
-  }, [searchQuery, fromDate, toDate, includeAdmins, hideTestUsers, rowsPerPage]);
+  }, [searchQuery, fromDate, toDate, hideTestUsers, rowsPerPage]);
 
   useEffect(() => {
     if (currentPage > totalPages) setCurrentPage(totalPages);
@@ -195,21 +192,12 @@ export default function AdminUsersPage() {
         <div>
           <h1 className="text-2xl font-bold text-slate-900 tracking-tight">Registered Students</h1>
           <p className="text-sm text-slate-500 mt-0.5">
-            Showing {filteredUsers.length} {filteredUsers.length === 1 ? "account" : "accounts"} (Admin hidden by default)
+            Showing {filteredUsers.length} {filteredUsers.length === 1 ? "student account" : "student accounts"}
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
-          <button
-            type="button"
-            onClick={() => setIncludeAdmins((prev) => !prev)}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
-          >
-            {includeAdmins ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
-            {includeAdmins ? "Hide Admin" : "Show Admin"}
-          </button>
-
-          <button
+<button
             type="button"
             onClick={() => setHideTestUsers((prev) => !prev)}
             className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border text-xs font-semibold cursor-pointer ${

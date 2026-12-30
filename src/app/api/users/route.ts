@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 export async function GET() {
   try {
     await connectToDatabase();
-    const users = await User.find({})
+    const users = await User.find({ role: { $ne: "admin" } })
       .select("-password")
       .sort({ createdAt: -1 })
       .lean();
@@ -29,6 +29,13 @@ export async function DELETE(req: NextRequest) {
       return NextResponse.json({ error: "Valid user id is required" }, { status: 400 });
     }
     await connectToDatabase();
+    const target = await User.findById(id).select("role").lean();
+    if (!target) {
+      return NextResponse.json({ error: "User not found" }, { status: 404 });
+    }
+    if (String((target as any).role || "").toLowerCase() === "admin") {
+      return NextResponse.json({ error: "Cannot delete admin account" }, { status: 403 });
+    }
     const deleted = await User.findByIdAndDelete(id);
     if (!deleted) {
       return NextResponse.json({ error: "User not found" }, { status: 404 });
