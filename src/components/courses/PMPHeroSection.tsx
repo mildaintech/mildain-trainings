@@ -19,6 +19,14 @@ function getYouTubeEmbedUrl(rawUrl?: string): string {
   return '';
 }
 
+function normalizeProviderLogoUrl(rawUrl?: string): string {
+  const url = String(rawUrl || '').trim();
+  if (!url) return '';
+  const withoutOrigin = url.replace(/^https?:\/\/(www\.)?mildaintrainings\.com/i, '');
+  const withSlash = withoutOrigin.startsWith('/') ? withoutOrigin : `/${withoutOrigin}`;
+  return withSlash.replace(/^\/courses\//i, '/');
+}
+
 export default function PMPHeroSection({
   course,
   formattedCategory,
@@ -217,7 +225,7 @@ export default function PMPHeroSection({
             <div className="flex items-center hidden sm:flex">
               {course?.heroProviderLogo ? (
                 course?.heroProviderLogoUrl ? (
-                  <Link href={course.heroProviderLogoUrl}>
+                  <Link href={normalizeProviderLogoUrl(course.heroProviderLogoUrl)}>
                     <img
                       src={course.heroProviderLogo}
                       alt={course.heroProviderLogoAlt || 'Provider'}
