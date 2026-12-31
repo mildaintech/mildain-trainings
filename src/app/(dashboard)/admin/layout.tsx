@@ -39,6 +39,7 @@ const navGroups = [
       { name: "Manage Courses", href: "/admin/courses", icon: BookOpen },
       { name: "Categories", href: "/admin/categories", icon: Layers },
       { name: "Manage Blogs", href: "/admin/blogs", icon: FileText },
+      { name: "Blog Category SEO", href: "/admin/blogs/categories", icon: Search },
       { name: "Blog Authors", href: "/admin/authors", icon: UserCheck },
     ],
   },
