@@ -47,6 +47,9 @@ const categorySchema = new mongoose.Schema({
     type: String,
     default: ''
   },
+  blogMetaTitle: { type: String, default: "" },
+  blogMetaDescription: { type: String, default: "" },
+  blogFocusKeyword: { type: String, default: "" },
   metaDescription: {
     type: String,
     default: ''

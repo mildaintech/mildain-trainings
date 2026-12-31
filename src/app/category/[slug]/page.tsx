@@ -22,7 +22,7 @@ export async function generateMetadata({
   await connectToDatabase();
 
   const category = await Category.findOne({ slug: cleanSlug })
-    .select('name description metaTitle metaDescription focusKeyword ogImage')
+    .select('name description blogMetaTitle blogMetaDescription blogFocusKeyword ogImage')
     .lean();
 
   if (!category) {
@@ -33,18 +33,17 @@ export async function generateMetadata({
 
   const c = category as any;
   return {
-    title: c.metaTitle || `${c.name} Blogs & Articles | Mildain Trainings`,
+    title: c.blogMetaTitle || `${c.name} Blogs & Articles | Mildain Trainings`,
     description:
-      c.metaDescription ||
-      c.description ||
+      c.blogMetaDescription || `Explore expert articles, tutorials, and guides on ${c.name} by Mildain Trainings.` ||
       `Explore expert articles, tutorials, and guides on ${c.name} by Mildain Trainings.`,
-    keywords: c.focusKeyword || undefined,
+    keywords: c.blogFocusKeyword || `${c.name} Blogs`,
     alternates: {
       canonical: `https://mildaintrainings.com/category/${cleanSlug}`,
     },
     openGraph: {
-      title: c.metaTitle || `${c.name} Blogs | Mildain Trainings`,
-      description: c.metaDescription || c.description || undefined,
+      title: c.blogMetaTitle || `${c.name} Blogs | Mildain Trainings`,
+      description: c.blogMetaDescription || `Explore expert articles, tutorials, and guides on ${c.name} by Mildain Trainings.` || undefined,
       images: c.ogImage ? [c.ogImage] : undefined,
     },
   };
