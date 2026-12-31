@@ -35,6 +35,9 @@ const getCachedSeoRecord = unstable_cache(
 );
 
 export async function getDynamicSeoMetadata(currentPath: string, defaultMetadata?: Metadata): Promise<Metadata> {
+  if (currentPath.startsWith("/category/")) {
+    return defaultMetadata || { alternates: { canonical: currentPath } };
+  }
   const formattedPath = normalizePath(currentPath);
   const seoData = await getCachedSeoRecord(formattedPath);
 
