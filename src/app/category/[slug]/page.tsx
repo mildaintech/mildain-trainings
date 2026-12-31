@@ -33,17 +33,16 @@ export async function generateMetadata({
 
   const c = category as any;
   return {
-    title: c.blogMetaTitle || `${c.name} Blogs & Articles | Mildain Trainings`,
-    description:
-      c.blogMetaDescription || `Explore expert articles, tutorials, and guides on ${c.name} by Mildain Trainings.` ||
+    title: c.blogMetaTitle || "",
+    description: c.blogMetaDescription || "" ||
       `Explore expert articles, tutorials, and guides on ${c.name} by Mildain Trainings.`,
-    keywords: c.blogFocusKeyword || `${c.name} Blogs`,
+    keywords: c.blogFocusKeyword || undefined,
     alternates: {
       canonical: `https://mildaintrainings.com/category/${cleanSlug}`,
     },
     openGraph: {
-      title: c.blogMetaTitle || `${c.name} Blogs | Mildain Trainings`,
-      description: c.blogMetaDescription || `Explore expert articles, tutorials, and guides on ${c.name} by Mildain Trainings.` || undefined,
+      title: c.blogMetaTitle || "",
+      description: c.blogMetaDescription || "" || undefined,
       images: c.ogImage ? [c.ogImage] : undefined,
     },
   };
