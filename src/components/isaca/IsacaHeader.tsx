@@ -57,7 +57,7 @@ export default function IsacaHeader({
       <div className="absolute bottom-0 left-0 w-full h-24 bg-gradient-to-t from-black/20 to-transparent pointer-events-none" />
 
       <div className="w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-12 xl:px-16 relative z-20 py-14 lg:py-16">
-        <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] items-center gap-10 lg:gap-12">
+        <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] items-center gap-10 lg:gap-12">
           <div className="w-full max-w-[820px] flex flex-col items-start text-left">
             <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-2 mb-8">
               <Link
@@ -91,13 +91,11 @@ export default function IsacaHeader({
 
           {rightImage && (
             <div className="w-full flex justify-center lg:justify-end">
-              <div className="relative w-full max-w-[520px] rounded-2xl overflow-hidden border border-white/15 shadow-2xl">
-                <img
-                  src={rightImage}
-                  alt={`${name} certification`}
-                  className="block w-full h-auto object-cover"
-                />
-              </div>
+              <img
+                src={rightImage}
+                alt={`${name} certification`}
+                className="block w-full max-w-[660px] h-auto rounded-2xl object-cover"
+              />
             </div>
           )}
         </div>
