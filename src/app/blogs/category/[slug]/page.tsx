@@ -34,15 +34,14 @@ export async function generateMetadata({
   const c = category as any;
   return {
     title: c.blogMetaTitle || "",
-    description: c.blogMetaDescription || "" ||
-      `Explore expert articles, tutorials, and guides on ${c.name} by Mildain Trainings.`,
+    description: c.blogMetaDescription || undefined,
     keywords: c.blogFocusKeyword || undefined,
     alternates: {
       canonical: `https://mildaintrainings.com/category/${cleanSlug}`,
     },
     openGraph: {
       title: c.blogMetaTitle || "",
-      description: c.blogMetaDescription || "" || undefined,
+      description: c.blogMetaDescription || undefined,
       images: c.ogImage ? [c.ogImage] : undefined,
     },
   };
