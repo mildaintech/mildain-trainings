@@ -47,13 +47,13 @@ const navGroups = [
     label: "Operations",
     items: [
       { name: "Users", href: "/admin/users", icon: Users },
-      { name: "Transactions", href: "/admin/transactions", icon: Receipt },
+      // { name: "Transactions", href: "/admin/transactions", icon: Receipt },
       { name: "All Inquiries (Export)", href: "/admin/all-inquiries", icon: Mail },
       { name: "Inquiries", href: "/admin/inquiries", icon: Mail },
       { name: "Corporate Inquiries", href: "/admin/corporate-inquiries", icon: Building2 },
       { name: "Contact Inquiries", href: "/admin/contact-inquiries", icon: Users },
       { name: "Coupons & Offers", href: "/admin/coupons", icon: Tag },
-      { name: "Settings", href: "/admin/settings", icon: Settings },
+      // { name: "Settings", href: "/admin/settings", icon: Settings },
     ],
   },
 ];
