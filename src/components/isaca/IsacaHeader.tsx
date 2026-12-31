@@ -91,11 +91,11 @@ export default function IsacaHeader({
 
           {rightImage && (
             <div className="w-full flex justify-center lg:justify-end">
-              <div className="relative w-full max-w-[520px] rounded-2xl border border-white/15 bg-white/5 p-2.5 shadow-2xl backdrop-blur-sm">
+              <div className="relative w-full max-w-[520px] rounded-2xl overflow-hidden border border-white/15 shadow-2xl">
                 <img
                   src={rightImage}
                   alt={`${name} certification`}
-                  className="w-full h-[260px] sm:h-[320px] lg:h-[360px] object-cover rounded-xl"
+                  className="block w-full h-auto object-cover"
                 />
               </div>
             </div>
