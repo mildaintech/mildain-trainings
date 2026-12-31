@@ -16,47 +16,43 @@ export async function PUT(
     await connectDB();
     const { id } = await params;
     const body = await req.json();
-    const {
-      name,
-      slug,
-      displayOrder,
-      careerSupportPdf,
-      roles,
-      headerTitle,
-      headerSubtitle,
-      description,
-      bannerImage,
-      faqs,
-      metaTitle,
-      metaDescription,
-      focusKeyword,
-      ogImage,
-      ogImageAlt,
-      ogImageTitle,
-      schemaData,
-    } = body;
+
+    const updateData: Record<string, any> = {};
+    const fields = [
+      "name",
+      "slug",
+      "careerSupportPdf",
+      "roles",
+      "headerTitle",
+      "headerSubtitle",
+      "description",
+      "bannerImage",
+      "faqs",
+      "metaTitle",
+      "metaDescription",
+      "focusKeyword",
+      "blogMetaTitle",
+      "blogMetaDescription",
+      "blogFocusKeyword",
+      "ogImage",
+      "ogImageAlt",
+      "ogImageTitle",
+      "schemaData",
+    ];
+
+    for (const key of fields) {
+      if (body[key] !== undefined) {
+        updateData[key] = body[key];
+      }
+    }
+
+    if (body.displayOrder !== undefined) {
+      updateData.displayOrder = body.displayOrder !== "" ? Number(body.displayOrder) : 999;
+    }
 
     const category = await Category.findByIdAndUpdate(
       id,
-      {
-        name,
-        slug,
-        displayOrder: displayOrder !== undefined && displayOrder !== "" ? Number(displayOrder) : 999,
-        careerSupportPdf,
-        roles,
-        headerTitle,
-        headerSubtitle,
-        description,
-        bannerImage,
-        faqs,
-        metaTitle,
-        metaDescription,
-        focusKeyword,
-        ogImage,
-        ogImageAlt,
-        ogImageTitle,
-        schemaData,
-      },
+      { $set: updateData },
       { new: true }
     );
 
